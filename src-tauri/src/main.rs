@@ -39,6 +39,7 @@ static mut MOUSE_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
 static mut TX: Option<mpsc::Sender<HookEvent>> = None;
 
 // ---------- Shared app state ----------
+mod obsidian;
 mod mcp;
 mod ai;
 mod session;
@@ -529,6 +530,19 @@ async fn test_mcp_server(cfg: mcp::McpServerConfig) -> Result<usize, String> {
     client.list_tools().await.map(|t| t.len())
 }
 
+// ---------- Obsidian output ----------
+
+/// Save current session content to the vault. `ai_results`/`related` are passed in
+/// pre-evaluated by the caller for now ({{"..."}} AI blocks and {{related}} alias
+/// index are wired in render_template but the callers resolve them).
+#[tauri::command]
+fn save_to_obsidian(state: State<AppState>, payload: obsidian::SavePayload) -> Result<String, String> {
+    let cfg = state.config.lock().unwrap().clone();
+    let ob = cfg.obsidian.ok_or("obsidian not configured")?;
+    let path = obsidian::save(&ob, &payload, &[], &[])?;
+    Ok(path.to_string_lossy().to_string())
+}
+
 fn main() {
     let sessions = session::SessionStore::open().ok();
     let config = load_config();
@@ -560,7 +574,8 @@ fn main() {
             test_provider,
             list_mcp_tools,
             call_mcp_tool,
-            test_mcp_server
+            test_mcp_server,
+            save_to_obsidian
         ])
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(
