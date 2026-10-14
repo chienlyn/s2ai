@@ -57,12 +57,13 @@ pub fn render_prompt(template: Option<&str>, selected_text: &str, context_text: 
 
 /// Stream a chat completion; calls `on_event` per text delta.
 /// Uses OpenAI `stream: true` SSE — `data: {...}` lines, terminated by `data: [DONE]`.
+/// `messages` is the full history (OpenAI-format {role, content}); system prompt prepended if set.
 pub async fn stream_answer<F: FnMut(StreamEvent)>(
     provider: &AiProvider,
     system_prompt: Option<&str>,
-    user_prompt: &str,
+    messages: Vec<serde_json::Value>,
     on_event: F,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let base = provider.base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base);
     let api_key = provider
@@ -72,15 +73,15 @@ pub async fn stream_answer<F: FnMut(StreamEvent)>(
         .or_else(|| std::env::var("OPENAI_API_KEY").ok())
         .unwrap_or_else(|| "no-key".into());
 
-    let mut messages = Vec::new();
+    let mut msgs = Vec::new();
     if let Some(sys) = system_prompt {
-        messages.push(serde_json::json!({ "role": "system", "content": sys }));
+        msgs.push(serde_json::json!({ "role": "system", "content": sys }));
     }
-    messages.push(serde_json::json!({ "role": "user", "content": user_prompt }));
+    msgs.extend(messages);
 
     let body = serde_json::json!({
         "model": provider.model,
-        "messages": messages,
+        "messages": msgs,
         "stream": true,
     });
 
@@ -99,17 +100,17 @@ pub async fn stream_answer<F: FnMut(StreamEvent)>(
     parse_sse(resp.bytes_stream(), on_event).await
 }
 
-async fn parse_sse<S, E, F>(mut stream: S, mut on_event: F) -> Result<(), String>
+async fn parse_sse<S, E, F>(mut stream: S, mut on_event: F) -> Result<String, String>
 where
     S: futures_util::Stream<Item = Result<bytes::Bytes, E>> + Unpin,
     E: std::fmt::Display,
     F: FnMut(StreamEvent),
 {
     let mut buf = String::new();
+    let mut full = String::new();
     while let Some(chunk) = stream.next().await {
         let bytes = chunk.map_err(|e| format!("stream error: {}", e))?;
         buf.push_str(&String::from_utf8_lossy(&bytes));
-        // SSE frames are separated by blank lines
         while let Some(pos) = buf.find("\n\n") {
             let frame = buf[..pos].to_string();
             buf = buf[pos + 2..].to_string();
@@ -119,7 +120,7 @@ where
                     let data = data.trim();
                     if data == "[DONE]" {
                         on_event(StreamEvent::Done);
-                        return Ok(());
+                        return Ok(full);
                     }
                     if let Ok(v) = serde_json::from_str::<serde_json::Value>(data) {
                         if let Some(delta) = v
@@ -129,6 +130,7 @@ where
                             .and_then(|d| d.get("content"))
                             .and_then(|c| c.as_str())
                         {
+                            full.push_str(delta);
                             on_event(StreamEvent::Text { text: delta.to_string() });
                         }
                     }
@@ -137,5 +139,5 @@ where
         }
     }
     on_event(StreamEvent::Done);
-    Ok(())
+    Ok(full)
 }

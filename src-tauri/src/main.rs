@@ -40,6 +40,7 @@ static mut TX: Option<mpsc::Sender<HookEvent>> = None;
 
 // ---------- Shared app state ----------
 mod ai;
+mod session;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
@@ -51,6 +52,7 @@ struct LastSelection {
 struct AppState {
     config: Mutex<ai::AppConfig>,
     last_selection: Mutex<Option<LastSelection>>,
+    sessions: Mutex<Option<session::SessionStore>>,
 }
 
 fn config_path() -> std::path::PathBuf {
@@ -348,17 +350,115 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         let emit = |ev: ai::StreamEvent| {
             let _ = app2.emit_to("action", "ai.event", ev);
         };
-        if let Err(e) = ai::stream_answer(&provider, None, &prompt, emit).await {
+        let msgs = vec![serde_json::json!({ "role": "user", "content": prompt })];
+        if let Err(e) = ai::stream_answer(&provider, None, msgs, emit).await {
             let _ = app2.emit_to("action", "ai.event", ai::StreamEvent::Error { error: e });
         }
     });
     Ok(())
 }
 
+// ---------- Chat (port of chat-service / session-store) ----------
+
+#[tauri::command]
+fn show_chat(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("chat") {
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+#[tauri::command]
+fn new_session(state: State<AppState>) -> Result<String, String> {
+    let store = state.sessions.lock().unwrap();
+    let store = store.as_ref().ok_or("session store unavailable")?;
+    Ok(store.new_id())
+}
+
+#[tauri::command]
+fn list_sessions(state: State<AppState>) -> Result<Vec<session::SessionRow>, String> {
+    let store = state.sessions.lock().unwrap();
+    let store = store.as_ref().ok_or("session store unavailable")?;
+    store.list(100)
+}
+
+#[tauri::command]
+fn get_session(state: State<AppState>, id: String) -> Result<Option<session::SessionWithMessages>, String> {
+    let store = state.sessions.lock().unwrap();
+    let store = store.as_ref().ok_or("session store unavailable")?;
+    store.get(&id)
+}
+
+#[tauri::command]
+fn delete_session(state: State<AppState>, id: String) -> Result<(), String> {
+    let store = state.sessions.lock().unwrap();
+    let store = store.as_ref().ok_or("session store unavailable")?;
+    store.delete(&id)
+}
+
+#[tauri::command]
+async fn chat_send(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: String,
+    message: String,
+) -> Result<(), String> {
+    // lazily create session row, append user message, then stream reply and append it
+    let cfg = state.config.lock().unwrap().clone();
+    let provider = cfg
+        .default_provider_id
+        .as_ref()
+        .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
+        .or_else(|| cfg.ai_providers.first())
+        .cloned()
+        .ok_or("AI 未配置")?;
+
+    let history: Vec<session::ChatMessage> = {
+        let store = state.sessions.lock().unwrap();
+        let store = store.as_ref().ok_or("session store unavailable")?;
+        let user_msg = session::ChatMessage { role: "user".into(), content: message.clone() };
+        store.append(&session_id, "chat", &[user_msg])?;
+        store.get(&session_id)?.map(|s| s.messages).unwrap_or_default()
+    };
+
+    let msgs: Vec<serde_json::Value> = history
+        .iter()
+        .map(|m| serde_json::json!({ "role": m.role, "content": m.content }))
+        .collect();
+
+    let app2 = app.clone();
+    let sid = session_id.clone();
+    tauri::async_runtime::spawn(async move {
+        let emit = |ev: ai::StreamEvent| {
+            let _ = app2.emit_to("chat", "ai.event", ev);
+        };
+        match ai::stream_answer(&provider, None, msgs, emit).await {
+            Ok(full) => {
+                // append assistant reply
+                let state2 = app2.state::<AppState>();
+                let store = state2.sessions.lock().unwrap();
+                if let Some(store) = store.as_ref() {
+                    let _ = store.append(
+                        &sid,
+                        "chat",
+                        &[session::ChatMessage { role: "assistant".into(), content: full }],
+                    );
+                }
+            }
+            Err(e) => {
+                let _ = app2.emit_to("chat", "ai.event", ai::StreamEvent::Error { error: e });
+            }
+        }
+    });
+    Ok(())
+}
+
 fn main() {
+    let sessions = session::SessionStore::open().ok();
     let state = AppState {
         config: Mutex::new(load_config()),
         last_selection: Mutex::new(None),
+        sessions: Mutex::new(sessions),
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -369,7 +469,13 @@ fn main() {
             hide_toolbar,
             get_selection,
             get_config,
-            run_action
+            run_action,
+            show_chat,
+            new_session,
+            list_sessions,
+            get_session,
+            delete_session,
+            chat_send
         ])
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(
@@ -392,6 +498,15 @@ fn main() {
             .title("Select2AI")
             .inner_size(500.0, 400.0)
             .decorations(false)
+            .visible(false)
+            .build()?;
+            tauri::WebviewWindowBuilder::new(
+                app,
+                "chat",
+                tauri::WebviewUrl::App("chat.html".into()),
+            )
+            .title("Select2AI Chat")
+            .inner_size(700.0, 540.0)
             .visible(false)
             .build()?;
             Ok(())

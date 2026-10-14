@@ -1,0 +1,183 @@
+// Session store — port of session-store.ts. SQLite WAL, messages as a whole JSON array.
+// Sessions are lazily persisted: `new` only allocates an id; `append` writes on first message.
+
+use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatMessage {
+    pub role: String,
+    pub content: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionRow {
+    pub id: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub title: String,
+    pub profile_id: Option<String>,
+    pub model: Option<String>,
+    /// 'action' = from selection popup; 'chat' = chat window
+    pub source: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionWithMessages {
+    #[serde(flatten)]
+    pub row: SessionRow,
+    pub messages: Vec<ChatMessage>,
+}
+
+fn db_path() -> std::path::PathBuf {
+    let base = std::env::var("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    base.join("Select2AI").join("sessions.db")
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+fn new_id() -> String {
+    format!("{:x}-{:x}", now_ms(), std::process::id())
+}
+
+pub struct SessionStore {
+    conn: Connection,
+}
+
+impl SessionStore {
+    pub fn open() -> Result<Self, String> {
+        let path = db_path();
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        let conn = Connection::open(&path).map_err(|e| format!("open {}: {}", path.display(), e))?;
+        conn.pragma_update(None, "journal_mode", "WAL").map_err(|e| e.to_string())?;
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS sessions (
+                id TEXT PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                title TEXT NOT NULL DEFAULT '',
+                profile_id TEXT,
+                model TEXT,
+                source TEXT NOT NULL DEFAULT 'chat',
+                messages TEXT NOT NULL DEFAULT '[]'
+            );
+            CREATE INDEX IF NOT EXISTS idx_sessions_updated ON sessions(updated_at DESC);",
+        )
+        .map_err(|e| e.to_string())?;
+        // Migration: older db may lack `source`
+        let _ = conn.execute_batch("ALTER TABLE sessions ADD COLUMN source TEXT NOT NULL DEFAULT 'chat'");
+        Ok(Self { conn })
+    }
+
+    pub fn new_id(&self) -> String {
+        new_id()
+    }
+
+    fn ensure_exists(&self, id: &str, source: &str) -> Result<(), String> {
+        let exists: bool = self
+            .conn
+            .query_row("SELECT 1 FROM sessions WHERE id=?", params![id], |_| Ok(true))
+            .unwrap_or(false);
+        if !exists {
+            let now = now_ms();
+            self.conn
+                .execute(
+                    "INSERT INTO sessions (id, created_at, updated_at, title, source, messages) VALUES (?,?,?,'',?,'[]')",
+                    params![id, now, now, source],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    pub fn append(&self, id: &str, source: &str, new_msgs: &[ChatMessage]) -> Result<(), String> {
+        self.ensure_exists(id, source)?;
+        let existing = self.get(id)?;
+        let existing_title = existing
+            .as_ref()
+            .map(|s| s.row.title.clone())
+            .filter(|t| !t.is_empty());
+        let mut merged = existing.map(|s| s.messages).unwrap_or_default();
+        merged.extend(new_msgs.iter().cloned());
+
+        // title = first user message's first 40 chars, if not set
+        let title = existing_title
+            .or_else(|| {
+                new_msgs
+                    .iter()
+                    .find(|m| m.role == "user" && !m.content.trim().is_empty())
+                    .map(|m| m.content.chars().take(40).collect())
+            })
+            .unwrap_or_default();
+
+        self.conn
+            .execute(
+                "UPDATE sessions SET messages=?, updated_at=?, title=? WHERE id=?",
+                params![serde_json::to_string(&merged).unwrap(), now_ms(), title, id],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub fn get(&self, id: &str) -> Result<Option<SessionWithMessages>, String> {
+        let row = self
+            .conn
+            .query_row(
+                "SELECT id, created_at, updated_at, title, profile_id, model, source, messages FROM sessions WHERE id=?",
+                params![id],
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?,
+                        r.get::<_, String>(3)?, r.get::<_, Option<String>>(4)?,
+                        r.get::<_, Option<String>>(5)?, r.get::<_, String>(6)?,
+                        r.get::<_, String>(7)?,
+                    ))
+                },
+            )
+            .ok();
+        match row {
+            None => Ok(None),
+            Some((id, ca, ua, title, pid, model, source, msgs)) => Ok(Some(SessionWithMessages {
+                row: SessionRow { id, created_at: ca, updated_at: ua, title, profile_id: pid, model, source },
+                messages: serde_json::from_str(&msgs).unwrap_or_default(),
+            })),
+        }
+    }
+
+    pub fn list(&self, limit: i64) -> Result<Vec<SessionRow>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, created_at, updated_at, title, profile_id, model, source FROM sessions WHERE messages != '[]' ORDER BY updated_at DESC LIMIT ?",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![limit], |r| {
+                Ok(SessionRow {
+                    id: r.get(0)?, created_at: r.get(1)?, updated_at: r.get(2)?,
+                    title: r.get(3)?, profile_id: r.get(4)?, model: r.get(5)?, source: r.get(6)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .filter_map(|r| r.ok())
+            .collect();
+        Ok(rows)
+    }
+
+    pub fn delete(&self, id: &str) -> Result<(), String> {
+        self.conn.execute("DELETE FROM sessions WHERE id=?", params![id]).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}

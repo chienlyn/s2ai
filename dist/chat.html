@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.6 system-ui; background:#1c1c20; color:#e5e5ea; display:flex; height:100vh; }
+    .side { width:200px; border-right:1px solid #333; display:flex; flex-direction:column; }
+    .side .new { margin:8px; padding:6px; background:#2a4; border:none; color:#fff; border-radius:6px; cursor:pointer; }
+    .slist { flex:1; overflow-y:auto; }
+    .sitem { padding:8px 10px; font-size:12px; cursor:pointer; border-bottom:1px solid #26262a; }
+    .sitem:hover { background:#26262c; } .sitem.on { background:#2a2a33; }
+    .main { flex:1; display:flex; flex-direction:column; }
+    .msgs { flex:1; overflow-y:auto; padding:14px; }
+    .m { margin-bottom:12px; white-space:pre-wrap; }
+    .m.user { color:#9cf; } .m.assistant { color:#e5e5ea; }
+    .m .role { font-size:11px; color:#666; margin-bottom:2px; }
+    .in { display:flex; gap:8px; padding:10px; border-top:1px solid #333; }
+    .in input { flex:1; background:#26262c; border:1px solid #333; color:#eee; padding:8px 10px; border-radius:6px; }
+    .in button { padding:8px 14px; background:#2a4; border:none; color:#fff; border-radius:6px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="side">
+    <button class="new" onclick="newSession()">+ 新会话</button>
+    <div class="slist" id="slist"></div>
+  </div>
+  <div class="main">
+    <div class="msgs" id="msgs"></div>
+    <div class="in">
+      <input id="inp" placeholder="输入消息…" onkeydown="if(event.key==='Enter')send()"/>
+      <button onclick="send()">发送</button>
+    </div>
+  </div>
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    const { listen } = window.__TAURI__.event;
+    let sid = null, curAssistant = null;
+
+    async function newSession() {
+      sid = await invoke('new_session');
+      document.getElementById('msgs').innerHTML = '';
+      loadList();
+    }
+    async function loadList() {
+      const rows = await invoke('list_sessions');
+      document.getElementById('slist').innerHTML = rows.map(r =>
+        `<div class="sitem ${r.id===sid?'on':''}" onclick="openS('${r.id}')">${r.title||'(无标题)'}<div style="color:#666;font-size:10px">${new Date(r.updatedAt).toLocaleString()}</div></div>`
+      ).join('');
+    }
+    async function openS(id) {
+      sid = id;
+      const s = await invoke('get_session', { id });
+      document.getElementById('msgs').innerHTML = (s?.messages||[]).map(m =>
+        `<div class="m ${m.role}"><div class="role">${m.role}</div>${esc(m.content)}</div>`).join('');
+      loadList();
+      scrollBottom();
+    }
+    async function send() {
+      const inp = document.getElementById('inp');
+      const text = inp.value.trim(); if (!text) return;
+      inp.value = '';
+      if (!sid) sid = await invoke('new_session');
+      addMsg('user', text);
+      curAssistant = addMsg('assistant', '');
+      await invoke('chat_send', { sessionId: sid, message: text });
+    }
+    function addMsg(role, content) {
+      const d = document.createElement('div');
+      d.className = 'm ' + role;
+      d.innerHTML = `<div class="role">${role}</div><span class="c">${esc(content)}</span>`;
+      document.getElementById('msgs').appendChild(d);
+      scrollBottom();
+      return d;
+    }
+    function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function scrollBottom() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; }
+
+    listen('ai.event', (e) => {
+      if (!curAssistant) return;
+      const c = curAssistant.querySelector('.c');
+      const ev = e.payload;
+      if (ev.type === 'text') { c.textContent += ev.text; scrollBottom(); }
+      else if (ev.type === 'error') { c.textContent += '\n[error] ' + ev.error; }
+      else if (ev.type === 'done') { curAssistant = null; loadList(); }
+    });
+
+    newSession();
+  </script>
+</body>
+</html>
