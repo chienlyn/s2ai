@@ -15,14 +15,14 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KBDLLHOOKSTRUCT,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
     VK_CONTROL, VK_C, VK_LCONTROL, VK_RCONTROL,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, SetWindowsHookExW,
-    TranslateMessage, UnhookWindowsHookEx, HC_ACTION, HHOOK, WH_KEYBOARD_LL, WH_MOUSE_LL,
-    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEWHEEL,
-    WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, KBDLLHOOKSTRUCT,
+    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HC_ACTION, HHOOK,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MBUTTONDOWN, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
 // ---------- Ctrlkey state machine (ported from selection-service.ts) ----------
@@ -80,7 +80,10 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
             }
             _ => None,
         };
-        if let (Some(ev), Some(tx)) = (ev, &TX) {
+        // &*addr_of!(TX) borrows without moving — reads the Option<Sender> by ref.
+        // Safe here: TX is written once in start_hook before hooks are installed.
+        let tx_ref = &*std::ptr::addr_of!(TX);
+        if let (Some(ev), Some(tx)) = (ev, tx_ref) {
             let _ = tx.send(ev);
         }
     }
@@ -96,7 +99,8 @@ unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) 
             WM_LBUTTONUP => Some(HookEvent::MouseUp),
             _ => None,
         };
-        if let (Some(ev), Some(tx)) = (ev, &TX) {
+        let tx_ref = &*std::ptr::addr_of!(TX);
+        if let (Some(ev), Some(tx)) = (ev, tx_ref) {
             let _ = tx.send(ev);
         }
     }
