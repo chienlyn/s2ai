@@ -21,11 +21,13 @@ pub struct AppConfig {
     pub ai_providers: Vec<AiProvider>,
     #[serde(default)]
     pub default_provider_id: Option<String>,
+    #[serde(default)]
+    pub mcp_servers: Vec<crate::mcp::McpServerConfig>,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { ai_providers: vec![], default_provider_id: None }
+        Self { ai_providers: vec![], default_provider_id: None, mcp_servers: vec![] }
     }
 }
 

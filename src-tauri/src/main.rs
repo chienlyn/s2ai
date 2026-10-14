@@ -39,6 +39,7 @@ static mut MOUSE_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
 static mut TX: Option<mpsc::Sender<HookEvent>> = None;
 
 // ---------- Shared app state ----------
+mod mcp;
 mod ai;
 mod session;
 
@@ -53,6 +54,7 @@ struct AppState {
     config: Mutex<ai::AppConfig>,
     last_selection: Mutex<Option<LastSelection>>,
     sessions: Mutex<Option<session::SessionStore>>,
+    mcp: mcp::McpManager,
 }
 
 fn config_path() -> std::path::PathBuf {
@@ -304,6 +306,7 @@ fn get_config(state: State<AppState>) -> ai::AppConfig {
 
 #[tauri::command]
 fn save_config(state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
+    state.mcp.update_servers(config.mcp_servers.clone());
     *state.config.lock().unwrap() = config.clone();
     let path = config_path();
     if let Some(dir) = path.parent() {
@@ -498,12 +501,43 @@ async fn chat_send(
     Ok(())
 }
 
+// ---------- MCP ----------
+
+#[tauri::command]
+async fn list_mcp_tools(state: State<'_, AppState>, server_id: String) -> Result<Vec<mcp::McpTool>, String> {
+    state.mcp.get_tools(&server_id).await
+}
+
+#[tauri::command]
+async fn call_mcp_tool(
+    state: State<'_, AppState>,
+    server_id: String,
+    name: String,
+    args: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    state.mcp.call_tool(&server_id, &name, args).await
+}
+
+/// Probe an MCP server (connect + listTools, not pooled) — mirrors McpManager.testServer.
+#[tauri::command]
+async fn test_mcp_server(cfg: mcp::McpServerConfig) -> Result<usize, String> {
+    if cfg.transport == "stdio" {
+        return Err("stdio transport not yet implemented in Tauri build".into());
+    }
+    let client = mcp::McpClient::new(cfg)?;
+    client.initialize().await?;
+    client.list_tools().await.map(|t| t.len())
+}
+
 fn main() {
     let sessions = session::SessionStore::open().ok();
+    let config = load_config();
+    let mcp = mcp::McpManager::new(config.mcp_servers.clone());
     let state = AppState {
-        config: Mutex::new(load_config()),
+        config: Mutex::new(config),
         last_selection: Mutex::new(None),
         sessions: Mutex::new(sessions),
+        mcp,
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -523,7 +557,10 @@ fn main() {
             chat_send,
             save_config,
             show_settings,
-            test_provider
+            test_provider,
+            list_mcp_tools,
+            call_mcp_tool,
+            test_mcp_server
         ])
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(

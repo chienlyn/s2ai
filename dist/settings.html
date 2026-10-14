@@ -25,17 +25,23 @@
   <h3>AI 端点</h3>
   <div id="provs"></div>
   <button class="ghost" onclick="addProv()">+ 添加端点</button>
+
+  <h3 style="margin-top:22px">MCP 服务器</h3>
+  <div id="mcps"></div>
+  <button class="ghost" onclick="addMcp()">+ 添加 MCP</button>
+
   <div class="bar">
     <button onclick="save()">保存</button>
     <div class="msg" id="msg"></div>
   </div>
   <script>
     const { invoke } = window.__TAURI__.core;
-    let cfg = { aiProviders: [], defaultProviderId: null };
+    let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
 
     async function load() {
       cfg = await invoke('get_config');
       render();
+      renderMcp();
     }
     function render() {
       document.getElementById('provs').innerHTML = cfg.aiProviders.map((p, i) => `
@@ -77,6 +83,44 @@
         document.getElementById('msg').textContent = '保存失败: ' + e;
         document.getElementById('msg').className = 'msg err';
       }
+    }
+
+    // ---------- MCP ----------
+    function renderMcp() {
+      document.getElementById('mcps').innerHTML = (cfg.mcpServers||[]).map((s, i) => `
+        <div class="prov">
+          <button class="del" onclick="delMcp(${i})">删除</button>
+          <div class="row">
+            <input placeholder="id" value="${s.id}" onchange="um(${i},'id',this.value)"/>
+            <input placeholder="名称" value="${s.name}" onchange="um(${i},'name',this.value)"/>
+          </div>
+          <label>Transport
+            <select onchange="um(${i},'transport',this.value)">
+              <option value="http" ${s.transport==='http'?'selected':''}>http</option>
+              <option value="sse" ${s.transport==='sse'?'selected':''}>sse</option>
+              <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio (未实现)</option>
+            </select>
+          </label>
+          <label>URL<input value="${s.url||''}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
+          <label><input type="checkbox" ${s.enabled?'checked':''} onchange="um(${i},'enabled',this.checked)"/> 启用</label>
+          <button class="test" onclick="testMcp(${i})">测试连接</button>
+          <div class="models" id="mtest-${i}"></div>
+        </div>`).join('');
+    }
+    function um(i, k, v) { cfg.mcpServers[i][k] = v; }
+    function addMcp() {
+      cfg.mcpServers = cfg.mcpServers || [];
+      cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
+      renderMcp();
+    }
+    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); }
+    async function testMcp(i) {
+      const el = document.getElementById('mtest-'+i);
+      el.textContent = '…';
+      try {
+        const n = await invoke('test_mcp_server', { cfg: cfg.mcpServers[i] });
+        el.textContent = `✓ ${n} tools`;
+      } catch(e) { el.textContent = '✗ ' + e; }
     }
     load();
   </script>
