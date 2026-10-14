@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><title>Select2AI</title></head>
+<body>
+  <div id="app">
+    <h3>Select2AI Tauri Prototype</h3>
+    <p>Trigger: hold <b>Ctrl</b> for ≥350ms while text is selected.</p>
+    <p id="status">hook starting…</p>
+    <pre id="log" style="font-size:11px;color:#888"></pre>
+  </div>
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    const { listen } = window.__TAURI__.event;
+    const log = (m) => {
+      document.getElementById('log').textContent =
+        `[${new Date().toLocaleTimeString()}] ${m}\n` +
+        document.getElementById('log').textContent;
+    };
+    invoke('start_hook').then(
+      () => document.getElementById('status').textContent = 'hook active — hold Ctrl to test',
+      (e) => document.getElementById('status').textContent = 'hook FAILED: ' + e
+    );
+    listen('selection', (e) => {
+      const { x, y, text } = e.payload;
+      log('selection: ' + text.slice(0, 80));
+      invoke('show_toolbar', { x, y });
+    });
+  </script>
+</body>
+</html>

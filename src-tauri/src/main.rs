@@ -1,0 +1,274 @@
+// select2ai-tauri prototype
+// Validate on Windows (tc):
+//   1. Ctrl long-press state machine (WH_KEYBOARD_LL, ported from Electron selection-service.ts)
+//   2. Selection text via clipboard fallback (Ctrl+C + read) — UIA comes later
+//   3. Toolbar window shown at cursor
+// Trigger validated here is 'ctrlkey' (hold Ctrl ≥350ms). 'selected' (every left-button
+// release) is deliberately not wired: without UIA text extraction it false-fires on
+// every click, which is expected at this stage.
+
+use std::sync::atomic::{AtomicI64, AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+use tauri::{AppHandle, Emitter, Manager};
+use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KBDLLHOOKSTRUCT,
+    VK_CONTROL, VK_C, VK_LCONTROL, VK_RCONTROL,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, SetWindowsHookExW,
+    TranslateMessage, UnhookWindowsHookEx, HC_ACTION, HHOOK, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEWHEEL,
+    WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP,
+};
+
+// ---------- Ctrlkey state machine (ported from selection-service.ts) ----------
+// CTRL_STATE: 0 = ready (waiting first Ctrl keydown)
+//             >0 = holding (ms timestamp of first keydown; 350ms timer armed)
+//             -1 = fired or voided this hold; resets on Ctrl key-up
+static CTRL_STATE: AtomicI64 = AtomicI64::new(0);
+static CTRL_KEYCODE: AtomicU64 = AtomicU64::new(0);
+// bumped to cancel any pending hold-timer/retry chain (mirrors selectionRequestId)
+static REQUEST_ID: AtomicUsize = AtomicUsize::new(0);
+
+static mut KB_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
+static mut MOUSE_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
+static mut TX: Option<mpsc::Sender<HookEvent>> = None;
+
+#[derive(Debug)]
+enum HookEvent {
+    CtrlKeyDown { vk: u64, injected: bool },
+    CtrlKeyUp { vk: u64 },
+    OtherKeyDown,
+    MouseInterfere, // wheel / button-down while holding Ctrl → void the hold
+    MouseUp,        // reserved for future 'selected' mode
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+fn is_ctrl_vk(vk: u64) -> bool {
+    vk == VK_LCONTROL.0 as u64 || vk == VK_RCONTROL.0 as u64 || vk == VK_CONTROL.0 as u64
+}
+
+unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
+        // LLKHF_INJECTED = 0x10 — marks our own SendInput Ctrl+C so we don't
+        // mistake the synthetic Ctrl for the user's hold (mirrors Electron's
+        // isReaderCopyKey: injected events carry a zero scan code + 0x10 flag).
+        let injected = (kb.flags.0 & 0x10) != 0;
+        let vk = kb.vkCode as u64;
+
+        let ev = match wparam.0 as u32 {
+            WM_KEYDOWN | WM_SYSKEYDOWN => {
+                if is_ctrl_vk(vk) {
+                    Some(HookEvent::CtrlKeyDown { vk, injected })
+                } else {
+                    Some(HookEvent::OtherKeyDown)
+                }
+            }
+            WM_KEYUP | WM_SYSKEYUP => {
+                if is_ctrl_vk(vk) { Some(HookEvent::CtrlKeyUp { vk }) } else { None }
+            }
+            _ => None,
+        };
+        if let (Some(ev), Some(tx)) = (ev, &TX) {
+            let _ = tx.send(ev);
+        }
+    }
+    CallNextHookEx(KB_HOOK, code, wparam, lparam)
+}
+
+unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        let ev = match wparam.0 as u32 {
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_MOUSEWHEEL => {
+                Some(HookEvent::MouseInterfere)
+            }
+            WM_LBUTTONUP => Some(HookEvent::MouseUp),
+            _ => None,
+        };
+        if let (Some(ev), Some(tx)) = (ev, &TX) {
+            let _ = tx.send(ev);
+        }
+    }
+    CallNextHookEx(MOUSE_HOOK, code, wparam, lparam)
+}
+
+// ---------- Selection grab: simulated Ctrl+C → clipboard ----------
+fn grab_selection_clipboard() -> Option<String> {
+    unsafe {
+        let mk = |vk: u16, up: bool| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(vk),
+                    wScan: 0,
+                    dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() },
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let inputs = [
+            mk(VK_CONTROL.0, false),
+            mk(VK_C.0, false),
+            mk(VK_C.0, true),
+            mk(VK_CONTROL.0, true),
+        ];
+        SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+        std::thread::sleep(Duration::from_millis(80));
+        arboard::Clipboard::new()
+            .ok()?
+            .get_text()
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+    }
+}
+
+fn get_cursor_pos() -> (i32, i32) {
+    unsafe {
+        let mut p = POINT::default();
+        let _ = GetCursorPos(&mut p);
+        (p.x, p.y)
+    }
+}
+
+// ---------- Threads ----------
+fn spawn_hook_thread() {
+    thread::spawn(|| unsafe {
+        KB_HOOK = SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook), None, 0)
+            .expect("SetWindowsHookExW keyboard failed");
+        MOUSE_HOOK = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), None, 0)
+            .expect("SetWindowsHookExW mouse failed");
+        let mut msg = windows::Win32::UI::WindowsAndMessaging::MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).into() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        let _ = UnhookWindowsHookEx(KB_HOOK);
+        let _ = UnhookWindowsHookEx(MOUSE_HOOK);
+    });
+}
+
+/// State machine + grab + emit. Mirrors handleKeyDownCtrlkey / handleKeyUpCtrlkey /
+/// handleMouseInterfereCtrlkey / pullSelectionWithRetry from the Electron version.
+fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
+    thread::spawn(move || {
+        while let Ok(ev) = rx.recv() {
+            match ev {
+                HookEvent::CtrlKeyDown { vk, injected } => {
+                    // Skip our own SendInput Ctrl+C (injected), and auto-repeat keydowns
+                    // (state>0 already means holding).
+                    if injected { continue; }
+                    let state = CTRL_STATE.load(Ordering::SeqCst);
+                    if state == -1 { continue; }
+                    if state == 0 {
+                        CTRL_STATE.store(now_ms(), Ordering::SeqCst);
+                        CTRL_KEYCODE.store(vk, Ordering::SeqCst);
+                        let app2 = app.clone();
+                        let req = REQUEST_ID.fetch_add(1, Ordering::SeqCst) + 1;
+                        thread::spawn(move || {
+                            thread::sleep(Duration::from_millis(350));
+                            // fire only if the hold is still valid (untouched timestamp)
+                            if CTRL_STATE.load(Ordering::SeqCst) > 0
+                                && req == REQUEST_ID.load(Ordering::SeqCst)
+                            {
+                                CTRL_STATE.store(-1, Ordering::SeqCst);
+                                pull_selection_with_retry(&app2, 0);
+                            }
+                        });
+                    }
+                }
+                HookEvent::CtrlKeyUp { vk } => {
+                    if vk != CTRL_KEYCODE.load(Ordering::SeqCst) { continue; }
+                    CTRL_STATE.store(0, Ordering::SeqCst);
+                    CTRL_KEYCODE.store(0, Ordering::SeqCst);
+                }
+                HookEvent::OtherKeyDown | HookEvent::MouseInterfere => {
+                    // Ctrl+C/V shortcut, Ctrl+wheel zoom, Ctrl+drag multi-select → void.
+                    if CTRL_STATE.load(Ordering::SeqCst) > 0 {
+                        CTRL_STATE.store(-1, Ordering::SeqCst);
+                        REQUEST_ID.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+                HookEvent::MouseUp => { /* 'selected' mode — intentionally inert */ }
+            }
+        }
+    });
+}
+
+/// Clipboard-fallback grab may miss on first try — retry 3×100ms like Electron.
+fn pull_selection_with_retry(app: &AppHandle, attempt: u32) {
+    if let Some(text) = grab_selection_clipboard() {
+        let (x, y) = get_cursor_pos();
+        let _ = app.emit("selection", serde_json::json!({ "text": text, "x": x, "y": y }));
+        return;
+    }
+    if attempt < 3 {
+        let app2 = app.clone();
+        let req = REQUEST_ID.load(Ordering::SeqCst);
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(100));
+            if req == REQUEST_ID.load(Ordering::SeqCst) {
+                pull_selection_with_retry(&app2, attempt + 1);
+            }
+        });
+    }
+}
+
+// ---------- Tauri commands ----------
+#[tauri::command]
+fn start_hook(app: AppHandle) {
+    let (tx, rx) = mpsc::channel::<HookEvent>();
+    unsafe { TX = Some(tx) };
+    spawn_hook_thread();
+    spawn_worker(app, rx);
+}
+
+#[tauri::command]
+fn show_toolbar(app: AppHandle, x: i32, y: i32) {
+    if let Some(w) = app.get_webview_window("toolbar") {
+        let _ = w.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y: y + 12 }));
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+#[tauri::command]
+fn hide_toolbar(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("toolbar") {
+        let _ = w.hide();
+    }
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![start_hook, show_toolbar, hide_toolbar])
+        .setup(|app| {
+            tauri::WebviewWindowBuilder::new(
+                app,
+                "toolbar",
+                tauri::WebviewUrl::App("toolbar.html".into()),
+            )
+            .title("Select2AI Toolbar")
+            .inner_size(280.0, 44.0)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .visible(false)
+            .build()?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

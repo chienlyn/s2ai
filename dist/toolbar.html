@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <style>
+    body { margin:0; font:13px system-ui; background:rgba(28,28,32,.9); color:#e5e5ea; border-radius:10px; overflow:hidden; }
+    .bar { display:flex; gap:4px; padding:6px; align-items:center; }
+    button { background:none; border:none; color:#fff; cursor:pointer; padding:4px 8px; font-size:12px; border-radius:4px; }
+    button:hover { background:rgba(255,255,255,.1); }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button onclick="doAction('explain')">Explain</button>
+    <button onclick="doAction('translate')">Translate</button>
+    <button onclick="doAction('copy')">Copy</button>
+    <button onclick="hide()">✕</button>
+  </div>
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    function doAction(name) {
+      invoke('hide_toolbar');
+      // TODO: forward to action window
+      console.log('action:', name);
+    }
+    function hide() { invoke('hide_toolbar'); }
+  </script>
+</body>
+</html>

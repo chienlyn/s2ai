@@ -1,0 +1,7 @@
+{
+  "package": {
+    "productName": "Select2AI",
+    "version": "0.1.0"
+  },
+  "tauri": {}
+}
