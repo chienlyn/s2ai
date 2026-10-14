@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.5 system-ui; background:#1c1c20; color:#e5e5ea; padding:18px; }
+    h3 { margin:0 0 14px; font-size:14px; color:#aaa; font-weight:500; }
+    .prov { border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:10px; }
+    .prov input { width:100%; background:#26262c; border:1px solid #333; color:#eee; padding:7px 9px; border-radius:5px; margin:4px 0; font-size:13px; }
+    .prov .row { display:flex; gap:8px; }
+    .prov .row input { flex:1; }
+    label { font-size:11px; color:#888; display:block; margin-top:6px; }
+    button { background:#2a4; border:none; color:#fff; padding:7px 14px; border-radius:6px; cursor:pointer; font-size:13px; }
+    button.ghost { background:#333; }
+    button.test { background:#246; padding:4px 10px; font-size:12px; }
+    .msg { font-size:12px; margin:8px 0; min-height:18px; }
+    .msg.ok { color:#6c6; } .msg.err { color:#e66; }
+    .models { font-size:11px; color:#8ac; max-height:60px; overflow-y:auto; margin-top:4px; }
+    .bar { display:flex; gap:8px; margin-top:14px; }
+    .del { float:right; background:none; border:none; color:#e66; cursor:pointer; font-size:12px; }
+  </style>
+</head>
+<body>
+  <h3>AI 端点</h3>
+  <div id="provs"></div>
+  <button class="ghost" onclick="addProv()">+ 添加端点</button>
+  <div class="bar">
+    <button onclick="save()">保存</button>
+    <div class="msg" id="msg"></div>
+  </div>
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    let cfg = { aiProviders: [], defaultProviderId: null };
+
+    async function load() {
+      cfg = await invoke('get_config');
+      render();
+    }
+    function render() {
+      document.getElementById('provs').innerHTML = cfg.aiProviders.map((p, i) => `
+        <div class="prov">
+          <button class="del" onclick="delProv(${i})">删除</button>
+          <div class="row">
+            <input placeholder="id" value="${p.id}" onchange="u(${i},'id',this.value)"/>
+            <input placeholder="名称" value="${p.name}" onchange="u(${i},'name',this.value)"/>
+          </div>
+          <label>Base URL<input value="${p.baseUrl}" onchange="u(${i},'baseUrl',this.value)" placeholder="https://api.openai.com/v1"/></label>
+          <label>API Key<input type="password" value="${p.apiKey||''}" onchange="u(${i},'apiKey',this.value)"/></label>
+          <label>模型<input value="${p.model}" onchange="u(${i},'model',this.value)"/></label>
+          <label><input type="radio" name="def" ${cfg.defaultProviderId===p.id?'checked':''} onchange="setDefault('${p.id}')"/> 默认</label>
+          <button class="test" onclick="test(${i})">测试连接</button>
+          <div class="models" id="models-${i}"></div>
+        </div>`).join('');
+    }
+    function u(i, k, v) { cfg.aiProviders[i][k] = v; }
+    function setDefault(id) { cfg.defaultProviderId = id; }
+    function addProv() {
+      cfg.aiProviders.push({ id: 'prov'+Date.now(), name: '', baseUrl: '', apiKey: '', model: '' });
+      render();
+    }
+    function delProv(i) { cfg.aiProviders.splice(i, 1); render(); }
+    async function test(i) {
+      const el = document.getElementById('models-'+i);
+      el.textContent = '…';
+      try {
+        const models = await invoke('test_provider', { provider: cfg.aiProviders[i] });
+        el.textContent = models.length ? '✓ ' + models.join(', ') : '✓ connected (no models listed)';
+      } catch(e) { el.textContent = '✗ ' + e; }
+    }
+    async function save() {
+      try {
+        await invoke('save_config', { config: cfg });
+        document.getElementById('msg').textContent = '已保存';
+        document.getElementById('msg').className = 'msg ok';
+      } catch(e) {
+        document.getElementById('msg').textContent = '保存失败: ' + e;
+        document.getElementById('msg').className = 'msg err';
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

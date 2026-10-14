@@ -302,6 +302,51 @@ fn get_config(state: State<AppState>) -> ai::AppConfig {
     state.config.lock().unwrap().clone()
 }
 
+#[tauri::command]
+fn save_config(state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
+    *state.config.lock().unwrap() = config.clone();
+    let path = config_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&path, serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn show_settings(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Probe a provider: GET {baseUrl}/models — mirrors AiService.testConnection.
+#[tauri::command]
+async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> {
+    let url = format!("{}/models", provider.base_url.trim_end_matches('/'));
+    let api_key = provider
+        .api_key
+        .clone()
+        .or_else(|| std::env::var("CLIPROXY_API_KEY").ok())
+        .or_else(|| std::env::var("OPENAI_API_KEY").ok())
+        .unwrap_or_default();
+    let client = reqwest::Client::new();
+    let mut req = client.get(&url).timeout(std::time::Duration::from_secs(8));
+    if !api_key.is_empty() {
+        req = req.header("Authorization", format!("Bearer {}", api_key));
+    }
+    let resp = req.send().await.map_err(|e| format!("request failed: {}", e))?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status()));
+    }
+    let v: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+    Ok(v.get("data")
+        .and_then(|d| d.as_array())
+        .map(|a| a.iter().filter_map(|m| m.get("id").and_then(|i| i.as_str()).map(String::from)).take(50).collect())
+        .unwrap_or_default())
+}
+
 /// Run an action on the last selection: render prompt → stream into action window.
 /// `action_id` is 'explain' | 'translate' for now (built-in prompts mirror Electron's DEFAULT_ACTION_ITEMS).
 #[tauri::command]
@@ -475,7 +520,10 @@ fn main() {
             list_sessions,
             get_session,
             delete_session,
-            chat_send
+            chat_send,
+            save_config,
+            show_settings,
+            test_provider
         ])
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(
@@ -507,6 +555,15 @@ fn main() {
             )
             .title("Select2AI Chat")
             .inner_size(700.0, 540.0)
+            .visible(false)
+            .build()?;
+            tauri::WebviewWindowBuilder::new(
+                app,
+                "settings",
+                tauri::WebviewUrl::App("settings.html".into()),
+            )
+            .title("Select2AI Settings")
+            .inner_size(640.0, 520.0)
             .visible(false)
             .build()?;
             Ok(())
