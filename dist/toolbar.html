@@ -13,15 +13,19 @@
   <div class="bar">
     <button onclick="doAction('explain')">Explain</button>
     <button onclick="doAction('translate')">Translate</button>
-    <button onclick="doAction('copy')">Copy</button>
+    <button onclick="doCopy()">Copy</button>
     <button onclick="hide()">✕</button>
   </div>
   <script>
     const { invoke } = window.__TAURI__.core;
-    function doAction(name) {
+    function doAction(id) {
       invoke('hide_toolbar');
-      // TODO: forward to action window
-      console.log('action:', name);
+      invoke('run_action', { actionId: id }).catch(e => console.error('run_action:', e));
+    }
+    async function doCopy() {
+      const sel = await invoke('get_selection');
+      if (sel?.text) await navigator.clipboard.writeText(sel.text);
+      invoke('hide_toolbar');
     }
     function hide() { invoke('hide_toolbar'); }
   </script>

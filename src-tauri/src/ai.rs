@@ -1,0 +1,141 @@
+// OpenAI-compat streaming client — port of ai-service.ts.
+// Endpoint is user-configured (config.json `aiProviders`); no defaults, no hardwired keys.
+
+use futures_util::StreamExt;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiProvider {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub api_key: Option<String>,
+    pub model: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppConfig {
+    #[serde(default)]
+    pub ai_providers: Vec<AiProvider>,
+    #[serde(default)]
+    pub default_provider_id: Option<String>,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self { ai_providers: vec![], default_provider_id: None }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum StreamEvent {
+    Text { text: String },
+    Done,
+    Error { error: String },
+}
+
+/// Render an action prompt template: `{{text}}` → selected text, `{{context}}` → context.
+/// If the template has neither placeholder, selected text is appended (mirrors Electron).
+pub fn render_prompt(template: Option<&str>, selected_text: &str, context_text: Option<&str>) -> String {
+    match template {
+        None => selected_text.to_string(),
+        Some(t) => {
+            let rendered = t
+                .replace("{{text}}", selected_text)
+                .replace("{{context}}", context_text.unwrap_or(""));
+            if !t.contains("{{text}}") && !t.contains("{{context}}") {
+                format!("{}\n\n{}", rendered, selected_text)
+            } else {
+                rendered
+            }
+        }
+    }
+}
+
+/// Stream a chat completion; calls `on_event` per text delta.
+/// Uses OpenAI `stream: true` SSE — `data: {...}` lines, terminated by `data: [DONE]`.
+pub async fn stream_answer<F: FnMut(StreamEvent)>(
+    provider: &AiProvider,
+    system_prompt: Option<&str>,
+    user_prompt: &str,
+    on_event: F,
+) -> Result<(), String> {
+    let base = provider.base_url.trim_end_matches('/');
+    let url = format!("{}/chat/completions", base);
+    let api_key = provider
+        .api_key
+        .clone()
+        .or_else(|| std::env::var("CLIPROXY_API_KEY").ok())
+        .or_else(|| std::env::var("OPENAI_API_KEY").ok())
+        .unwrap_or_else(|| "no-key".into());
+
+    let mut messages = Vec::new();
+    if let Some(sys) = system_prompt {
+        messages.push(serde_json::json!({ "role": "system", "content": sys }));
+    }
+    messages.push(serde_json::json!({ "role": "user", "content": user_prompt }));
+
+    let body = serde_json::json!({
+        "model": provider.model,
+        "messages": messages,
+        "stream": true,
+    });
+
+    let client = reqwest::Client::new();
+    let mut req = client.post(&url).json(&body);
+    if !api_key.is_empty() && api_key != "no-key" {
+        req = req.header("Authorization", format!("Bearer {}", api_key));
+    }
+    let resp = req.send().await.map_err(|e| format!("request failed: {}", e))?;
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("HTTP {}: {}", status, &text[..text.len().min(300)]));
+    }
+
+    parse_sse(resp.bytes_stream(), on_event).await
+}
+
+async fn parse_sse<S, E, F>(mut stream: S, mut on_event: F) -> Result<(), String>
+where
+    S: futures_util::Stream<Item = Result<bytes::Bytes, E>> + Unpin,
+    E: std::fmt::Display,
+    F: FnMut(StreamEvent),
+{
+    let mut buf = String::new();
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(|e| format!("stream error: {}", e))?;
+        buf.push_str(&String::from_utf8_lossy(&bytes));
+        // SSE frames are separated by blank lines
+        while let Some(pos) = buf.find("\n\n") {
+            let frame = buf[..pos].to_string();
+            buf = buf[pos + 2..].to_string();
+            for line in frame.lines() {
+                let line = line.trim();
+                if let Some(data) = line.strip_prefix("data:") {
+                    let data = data.trim();
+                    if data == "[DONE]" {
+                        on_event(StreamEvent::Done);
+                        return Ok(());
+                    }
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(data) {
+                        if let Some(delta) = v
+                            .get("choices")
+                            .and_then(|c| c.get(0))
+                            .and_then(|c| c.get("delta"))
+                            .and_then(|d| d.get("content"))
+                            .and_then(|c| c.as_str())
+                        {
+                            on_event(StreamEvent::Text { text: delta.to_string() });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    on_event(StreamEvent::Done);
+    Ok(())
+}

@@ -8,11 +8,11 @@
 // every click, which is expected at this stage.
 
 use std::sync::atomic::{AtomicI64, AtomicU64, AtomicUsize, Ordering};
-use std::sync::mpsc;
+use std::sync::{mpsc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, State};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
@@ -37,6 +37,37 @@ static REQUEST_ID: AtomicUsize = AtomicUsize::new(0);
 static mut KB_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
 static mut MOUSE_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
 static mut TX: Option<mpsc::Sender<HookEvent>> = None;
+
+// ---------- Shared app state ----------
+mod ai;
+
+#[derive(Debug, Clone, serde::Serialize)]
+struct LastSelection {
+    text: String,
+    x: i32,
+    y: i32,
+}
+
+struct AppState {
+    config: Mutex<ai::AppConfig>,
+    last_selection: Mutex<Option<LastSelection>>,
+}
+
+fn config_path() -> std::path::PathBuf {
+    // %APPDATA%\Select2AI\config.json — mirrors the Electron build's location
+    let base = std::env::var("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    base.join("Select2AI").join("config.json")
+}
+
+fn load_config() -> ai::AppConfig {
+    let path = config_path();
+    std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
 
 #[derive(Debug)]
 enum HookEvent {
@@ -214,6 +245,11 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
 fn pull_selection_with_retry(app: &AppHandle, attempt: u32) {
     if let Some(text) = grab_selection_clipboard() {
         let (x, y) = get_cursor_pos();
+        {
+            let state = app.state::<AppState>();
+            *state.last_selection.lock().unwrap() =
+                Some(LastSelection { text: text.clone(), x, y });
+        }
         let _ = app.emit("selection", serde_json::json!({ "text": text, "x": x, "y": y }));
         return;
     }
@@ -254,10 +290,87 @@ fn hide_toolbar(app: AppHandle) {
     }
 }
 
+#[tauri::command]
+fn get_selection(state: State<AppState>) -> Option<LastSelection> {
+    state.last_selection.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn get_config(state: State<AppState>) -> ai::AppConfig {
+    state.config.lock().unwrap().clone()
+}
+
+/// Run an action on the last selection: render prompt → stream into action window.
+/// `action_id` is 'explain' | 'translate' for now (built-in prompts mirror Electron's DEFAULT_ACTION_ITEMS).
+#[tauri::command]
+async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String) -> Result<(), String> {
+    let sel = state
+        .last_selection
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("no selection")?;
+    let cfg = state.config.lock().unwrap().clone();
+    let provider = cfg
+        .default_provider_id
+        .as_ref()
+        .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
+        .or_else(|| cfg.ai_providers.first())
+        .cloned()
+        .ok_or("AI 未配置——在 %APPDATA%\\Select2AI\\config.json 填 aiProviders")?;
+
+    let prompt = match action_id.as_str() {
+        "explain" => ai::render_prompt(
+            Some("选中内容：{{text}}\n\n请用中文简明解释选中内容。"),
+            &sel.text,
+            None,
+        ),
+        "translate" => ai::render_prompt(
+            Some("Translate the following into English (keep it if already English, improve fluency).\n\n{{text}}"),
+            &sel.text,
+            None,
+        ),
+        _ => sel.text.clone(),
+    };
+
+    // show action window, then stream events into it
+    if let Some(w) = app.get_webview_window("action") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        let _ = w.emit("action.init", serde_json::json!({
+            "actionId": action_id,
+            "selectedText": sel.text,
+        }));
+    }
+
+    let app2 = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let emit = |ev: ai::StreamEvent| {
+            let _ = app2.emit_to("action", "ai.event", ev);
+        };
+        if let Err(e) = ai::stream_answer(&provider, None, &prompt, emit).await {
+            let _ = app2.emit_to("action", "ai.event", ai::StreamEvent::Error { error: e });
+        }
+    });
+    Ok(())
+}
+
 fn main() {
+    let state = AppState {
+        config: Mutex::new(load_config()),
+        last_selection: Mutex::new(None),
+    };
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![start_hook, show_toolbar, hide_toolbar])
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![
+            start_hook,
+            show_toolbar,
+            hide_toolbar,
+            get_selection,
+            get_config,
+            run_action
+        ])
         .setup(|app| {
             tauri::WebviewWindowBuilder::new(
                 app,
@@ -269,6 +382,16 @@ fn main() {
             .decorations(false)
             .always_on_top(true)
             .skip_taskbar(true)
+            .visible(false)
+            .build()?;
+            tauri::WebviewWindowBuilder::new(
+                app,
+                "action",
+                tauri::WebviewUrl::App("action.html".into()),
+            )
+            .title("Select2AI")
+            .inner_size(500.0, 400.0)
+            .decorations(false)
             .visible(false)
             .build()?;
             Ok(())
