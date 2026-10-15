@@ -52,6 +52,7 @@ mod tests {
         let original = json!({
             "triggerMode": "ctrlkey",
             "chatHotkey": "Alt+X",
+            "actionHotkey": "Alt+Y",
             "promptProfiles": [{"id": "research", "systemPrompt": "保留", "future":9}],
             "actionItems": [{"id": "custom", "name":"Custom", "enabled":true, "isBuiltIn":false, "prompt": "{{text}}", "future":7}],
             "future": {"nested": [1, {"keep": true}]},
@@ -79,7 +80,7 @@ mod tests {
         fs::write(&path, latest.to_string()).unwrap();
         let saved = save(&path, &edits).unwrap();
         let result: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        for key in ["triggerMode", "chatHotkey", "future", "obsidian"] {
+        for key in ["triggerMode", "chatHotkey", "actionHotkey", "future", "obsidian"] {
             assert_eq!(result[key], latest[key], "changed {key}");
         }
         assert_eq!(saved.chat_hotkey, "Control+Alt+F11");

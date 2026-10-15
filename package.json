@@ -1,7 +1,7 @@
 {
   "package": {
     "productName": "Select2AI",
-    "version": "0.3.0-alpha.9"
+    "version": "0.3.0-alpha.10"
   },
   "private": true,
   "scripts": {

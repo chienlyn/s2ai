@@ -12,7 +12,7 @@ The chat header has a gear icon for Settings. Closing chat hides it to the
 background tray; Ctrl selection remains available. Single left-click the tray
 icon to restore chat. Right-click the tray for Open chat, Settings or Exit;
 choose **退出** to stop the app and its background hooks.
-**Ctrl+Shift+Space** also restores chat, including from minimized or Settings.
+**Ctrl+Shift+Space** toggles chat visibility and restores it if minimized.
 It reads the existing `chatHotkey` configuration at startup; an empty string
 disables the shortcut. Invalid/occupied shortcuts show an error in chat.
 Settings saves do not overwrite the shortcut; manual changes require restart.
@@ -28,6 +28,13 @@ header shows a text speech-bubble icon (**划词回答**) to reopen its current 
 without generating again.
 Closing or right-clicking the action window hides it; reopen it from the chat
 header. Editable fields and selected text keep their native context menus.
+Drag the action header/name to move it. **Ctrl+Alt+Space** toggles its visibility
+without restarting the answer; the conversation, draft and position are retained.
+Before the first action, the shortcut does nothing. Override `actionHotkey` in
+config.json and restart; an empty string disables it.
+Ctrl-hold rejects unchanged clipboard contents and blank text, including whitespace.
+Selecting text identical to the old clipboard is valid. Editors that copy an
+entire line on Ctrl+C without a selection remain a clipboard-fallback limitation.
 Inputs start blank, with no placeholder. Enter sends; Shift+Enter inserts a newline.
 Buttons use icons: paper plane (Send), overlapping sheets (Copy), circular arrow
 (Regenerate), gear (Settings), text speech bubble (Action answer) and bookmark

@@ -21,7 +21,7 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.9
+### Next local preview: 0.3.0-alpha.10
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -47,9 +47,18 @@ Closing chat now hides it to the background tray. Single left-click restores
 chat; the tray menu offers Open chat, Settings and Exit. Use Exit to stop the app.
 The global chat shortcut reads `chatHotkey` at startup (default
 `CommandOrControl+Shift+Space`, Windows Ctrl+Shift+Space; empty disables it).
-It restores the same window from hidden/minimized/settings without sending a
-message. Invalid or occupied shortcuts show an error in chat. Settings saves
-preserve the disk-side shortcut; editing it manually requires restarting the app.
+It toggles the same window between visible and hidden, restoring it if minimized,
+without sending a message. Tray Open chat remains show-only.
+Action windows can be moved using their header/name, without affecting buttons
+or body text selection. Ctrl+Alt+Space toggles the current action answer; before
+the first action it does nothing. This reads `actionHotkey` at startup (default
+`CommandOrControl+Alt+Space`, empty disables). Hiding retains the answer, draft,
+position and ongoing generation. Invalid or occupied shortcuts show an error in
+chat. Settings saves preserve disk-side shortcuts; manual changes require restart.
+Ctrl-hold acquisition now rejects unchanged clipboard contents and blank text.
+Copying a selection identical to the old clipboard is still accepted. Editors
+that implement Ctrl+C as “copy current line” without a selection remain a known
+limitation of clipboard-based acquisition.
 The published alpha.1 link above is retained until this preview is released.
 
 ### Chat Profiles and MCP (local alpha.8)

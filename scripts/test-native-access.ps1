@@ -1,9 +1,11 @@
 param(
     [Parameter(Mandatory=$true)][int]$ProcessId,
-    [ValidateSet('Probe','Left','Menu','Hotkey')][string]$Operation = 'Probe',
+    [ValidateSet('Probe','Left','Menu','Hotkey','Drag')][string]$Operation = 'Probe',
     [int]$MenuIndex = -1,
     [string]$Screenshot,
-    [int]$Key = 32
+    [int]$Key = 32,
+    [int]$Modifier = 16,
+    [long]$WindowHandle = 0
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding
@@ -21,6 +23,8 @@ public class NativeAccess {
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point p);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect rect);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
     [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr menu);
@@ -60,9 +64,25 @@ public class NativeAccess {
 }
 '@
 if($Operation -eq 'Hotkey'){
-    # Default Ctrl+Shift+Space or test-configured Ctrl+Shift+F11.
-    foreach($code in @(17,16,$Key)){[NativeAccess]::keybd_event($code,0,0,[UIntPtr]::Zero)}
-    foreach($code in @($Key,16,17)){[NativeAccess]::keybd_event($code,0,2,[UIntPtr]::Zero)}
+    foreach($code in @(17,$Modifier,$Key)){[NativeAccess]::keybd_event($code,0,0,[UIntPtr]::Zero)}
+    foreach($code in @($Key,$Modifier,17)){[NativeAccess]::keybd_event($code,0,2,[UIntPtr]::Zero)}
+    Write-Output '{}'; exit
+}
+if($Operation -eq 'Drag'){
+    $rect=New-Object NativeAccess+Rect; $original=New-Object NativeAccess+Point
+    [NativeAccess]::GetWindowRect([IntPtr]$WindowHandle,[ref]$rect)|Out-Null
+    [NativeAccess]::GetCursorPos([ref]$original)|Out-Null
+    try {
+        [NativeAccess]::SetForegroundWindow([IntPtr]$WindowHandle)|Out-Null
+        [NativeAccess]::SetCursorPos(($rect.left+40),($rect.top+20))|Out-Null
+        [NativeAccess]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 200
+        [NativeAccess]::SetCursorPos(($rect.left+130),($rect.top+80))|Out-Null
+        Start-Sleep -Milliseconds 200
+    } finally {
+        [NativeAccess]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+        [NativeAccess]::SetCursorPos($original.x,$original.y)|Out-Null
+    }
     Write-Output '{}'; exit
 }
 $icon = [NativeAccess]::Probe($ProcessId)

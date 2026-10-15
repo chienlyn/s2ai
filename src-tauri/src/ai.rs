@@ -21,6 +21,8 @@ pub struct AppConfig {
     pub action_items: Vec<ActionItem>,
     #[serde(default = "default_chat_hotkey")]
     pub chat_hotkey: String,
+    #[serde(default = "default_action_hotkey")]
+    pub action_hotkey: String,
     #[serde(default)]
     pub ai_providers: Vec<AiProvider>,
     #[serde(default)]
@@ -37,11 +39,12 @@ pub struct AppConfig {
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, obsidian: None }
+        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), action_hotkey: default_action_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, obsidian: None }
     }
 }
 
 fn default_chat_hotkey() -> String { "CommandOrControl+Shift+Space".into() }
+fn default_action_hotkey() -> String { "CommandOrControl+Alt+Space".into() }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

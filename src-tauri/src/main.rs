@@ -9,7 +9,7 @@
 // release) is deliberately not wired: without UIA text extraction it false-fires on
 // every click, which is expected at this stage.
 
-use std::sync::atomic::{AtomicI64, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::thread;
 use std::time::Duration;
@@ -62,6 +62,7 @@ struct LastSelection {
 struct AppState {
     config: Mutex<ai::AppConfig>,
     shortcut_error: Mutex<Option<String>>,
+    action_ready: AtomicBool,
     last_selection: Mutex<Option<LastSelection>>,
     sessions: Mutex<Option<session::SessionStore>>,
     mcp: mcp::McpManager,
@@ -157,6 +158,9 @@ unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) 
 // ---------- Selection grab: simulated Ctrl+C → clipboard ----------
 fn grab_selection_clipboard() -> Option<String> {
     unsafe {
+        // Copying the same selected text still changes the sequence number.
+        // A no-op Ctrl+C must never reuse unrelated clipboard contents.
+        let before = windows::Win32::System::DataExchange::GetClipboardSequenceNumber();
         let mk = |vk: u16, up: bool| INPUT {
             r#type: INPUT_KEYBOARD,
             Anonymous: INPUT_0 {
@@ -176,7 +180,16 @@ fn grab_selection_clipboard() -> Option<String> {
             mk(VK_CONTROL.0, true),
         ];
         SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
-        std::thread::sleep(Duration::from_millis(80));
+        // Sources may process WM_COPY after the old fixed 80 ms delay.
+        for _ in 0..25 {
+            std::thread::sleep(Duration::from_millis(10));
+            if windows::Win32::System::DataExchange::GetClipboardSequenceNumber() != before {
+                break;
+            }
+        }
+        if windows::Win32::System::DataExchange::GetClipboardSequenceNumber() == before {
+            return None;
+        }
         arboard::Clipboard::new()
             .ok()?
             .get_text()
@@ -333,8 +346,24 @@ fn hide_action(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 fn show_action(app: AppHandle) -> Result<(), String> {
     let window = app.get_webview_window("action").ok_or("action unavailable")?;
+    window.unminimize().map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())
+}
+
+fn toggle_window(app: &AppHandle, label: &str) {
+    if label == "action" && !app.state::<AppState>().action_ready.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window(label) {
+        if window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false) {
+            let _ = window.hide();
+        } else if label == "chat" {
+            show_chat(app.clone());
+        } else {
+            let _ = show_action(app.clone());
+        }
+    }
 }
 
 #[tauri::command]
@@ -434,6 +463,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         }
     }
     let w = app.get_webview_window("action").ok_or("action window unavailable")?;
+    w.unminimize().map_err(|e| e.to_string())?;
     w.show().map_err(|e| e.to_string())?;
     w.set_focus().map_err(|e| e.to_string())?;
     app.emit("action-init", serde_json::json!({
@@ -443,6 +473,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
         "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
     })).map_err(|e| e.to_string())?;
+    state.action_ready.store(true, Ordering::Relaxed);
     Ok(())
 }
 
@@ -683,6 +714,7 @@ fn main() {
     let state = AppState {
         config: Mutex::new(config),
         shortcut_error: Mutex::new(None),
+        action_ready: AtomicBool::new(false),
         last_selection: Mutex::new(None),
         sessions: Mutex::new(sessions),
         mcp,
@@ -720,15 +752,21 @@ fn main() {
             save_to_obsidian
         ])
         .setup(|app| {
-            let hotkey = app.state::<AppState>().config.lock().unwrap().chat_hotkey.clone();
-            if !hotkey.trim().is_empty() {
-                if let Err(error) = app.global_shortcut().on_shortcut(hotkey.as_str(), |app, _, event| {
-                    if event.state == ShortcutState::Pressed { show_chat(app.clone()); }
-                }) {
-                    let message = format!("主窗口快捷键 {hotkey} 注册失败（可能无效或已被占用）：{error}");
-                    dbg_log(&message);
-                    *app.state::<AppState>().shortcut_error.lock().unwrap() = Some(message);
+            let config = app.state::<AppState>().config.lock().unwrap().clone();
+            let mut errors = Vec::new();
+            for (label, name, hotkey) in [("chat", "主窗口", config.chat_hotkey), ("action", "Action 窗口", config.action_hotkey)] {
+                if !hotkey.trim().is_empty() {
+                    if let Err(error) = app.global_shortcut().on_shortcut(hotkey.as_str(), move |app, _, event| {
+                        if event.state == ShortcutState::Pressed { toggle_window(app, label); }
+                    }) {
+                        let message = format!("{name}快捷键 {hotkey} 注册失败（可能无效或已被占用）：{error}");
+                        dbg_log(&message);
+                        errors.push(message);
+                    }
                 }
+            }
+            if !errors.is_empty() {
+                *app.state::<AppState>().shortcut_error.lock().unwrap() = Some(errors.join("\n"));
             }
             tauri::WebviewWindowBuilder::new(
                 app,
@@ -816,6 +854,54 @@ fn main() {
 mod hook_tests {
     use super::*;
     use windows::Win32::UI::WindowsAndMessaging::KBDLLHOOKSTRUCT_FLAGS;
+
+    #[test]
+    #[ignore = "opens WPF source and temporarily uses clipboard; run on Windows desktop"]
+    fn clipboard_selection_rejects_stale_text_but_accepts_identical_copy() {
+        use std::io::{BufRead, BufReader};
+        use std::os::windows::process::CommandExt;
+        use std::process::{Command, Stdio};
+        let script = r#"
+            $ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8
+            Add-Type -AssemblyName PresentationFramework,System.Windows.Forms
+            $old=[Windows.Forms.Clipboard]::GetDataObject();$saved=New-Object Windows.Forms.DataObject
+            if($old){foreach($format in $old.GetFormats($false)){$saved.SetData($format,$old.GetData($format,$false))}}
+            try {
+                $window=New-Object Windows.Window;$window.Title='Select2AI copy fixture';$window.Width=500;$window.Height=180;$window.Topmost=$true
+                $text=New-Object Windows.Controls.TextBox;$text.Text='Same selection   Different';$window.Content=$text
+                $script:stage=0
+                $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(2)
+                $timer.Add_Tick({
+                    $window.Activate()|Out-Null;$text.Focus()|Out-Null
+                    switch($script:stage){
+                        0 {[Windows.Forms.Clipboard]::SetText('stale clipboard');$text.Select(0,0)}
+                        1 {[Windows.Forms.Clipboard]::SetText('Same selection');$text.Select(0,14)}
+                        2 {$text.Select(14,3)}
+                        3 {$text.Select(17,9)}
+                        4 {$timer.Stop();$window.Close();return}
+                    }
+                    [Console]::WriteLine($script:stage);$script:stage++
+                })
+                $window.Add_ContentRendered({$timer.Start()});$window.ShowDialog()|Out-Null
+            } finally {if($old){[Windows.Forms.Clipboard]::SetDataObject($saved,$true)}else{[Windows.Forms.Clipboard]::Clear()}}
+        "#;
+        let mut child = Command::new("powershell.exe").args(["-NoProfile", "-STA", "-Command", script])
+            .creation_flags(0x08000000).stdout(Stdio::piped()).spawn().unwrap();
+        let stdout = child.stdout.take().unwrap();
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || { for line in BufReader::new(stdout).lines() { if let Ok(line) = line { let _ = tx.send(line); } } });
+        let result = std::panic::catch_unwind(|| {
+            for (stage, expected) in [None, Some("Same selection"), None, Some("Different")].into_iter().enumerate() {
+                let line = rx.recv_timeout(Duration::from_secs(15)).expect("source fixture ready");
+                assert_eq!(line.trim_start_matches('\u{feff}').trim(), stage.to_string());
+                eprintln!("stage {stage}, foreground {:?}", context::foreground());
+                assert_eq!(grab_selection_clipboard().as_deref(), expected, "selection stage {stage}");
+            }
+        });
+        // Let the fixture restore all clipboard formats, including on assertion failure.
+        assert!(child.wait().unwrap().success(), "clipboard fixture failed");
+        if let Err(error) = result { std::panic::resume_unwind(error); }
+    }
 
     #[test]
     fn synthetic_copy_release_must_not_end_the_physical_ctrl_hold() {

@@ -68,6 +68,8 @@ let browserChild, browserPage;
 let requestCount = 0;
 let finishFirstStream;
 const firstStreamGate = new Promise(resolve => { finishFirstStream = resolve; });
+let finishActionStream;
+const actionStreamGate = new Promise(resolve => { finishActionStream = resolve; });
 const requests = [];
 const mcpCalls = [];
 const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + answer;
@@ -75,6 +77,8 @@ const clients = [];
 function nativeTray(operation, menuIndex = -1, screenshot) {
   const args = ['-NoProfile','-File',path.join(__dirname,'test-native-access.ps1'),'-ProcessId',String(child.pid),'-Operation',operation,'-MenuIndex',String(menuIndex)];
   if (operation === 'Hotkey') args.push('-Key',process.env.TAURI_TEST_HOTKEY === 'Control+Shift+F11' ? '122' : '32');
+  if (operation === 'ActionHotkey') { args[args.indexOf('ActionHotkey')] = 'Hotkey'; args.push('-Modifier','18','-Key',process.env.TAURI_TEST_ACTION_HOTKEY === 'Control+Alt+Space' ? '32' : '123'); }
+  if (operation === 'Drag') args.push('-WindowHandle',String(nativeWindows(child.pid).find(w=>w.title==='Select2AI' && w.visible).handle));
   if (screenshot) args.push('-Screenshot',path.join(artifacts,screenshot+'.png'));
   return JSON.parse(execFileSync('powershell.exe', args, {encoding:'utf8',windowsHide:true}));
 }
@@ -173,7 +177,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(503); res.end('fixture unavailable'); return;
   }
   res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-  const gate = requestCount === 1 ? firstStreamGate : Promise.resolve();
+  const gate = requestCount === 1 ? firstStreamGate : lastUser.includes('完整来源，不得截断。') ? actionStreamGate : Promise.resolve();
   const response = request.messages.at(-1).content.startsWith('追问') ? followAnswer : answer;
   for (let i = 0; i < response.length; i += 17) {
     res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: response.slice(i, i + 17) } }] }) + '\n\n');
@@ -200,6 +204,7 @@ const server = http.createServer(async (req, res) => {
   };
   if (process.env.TAURI_TEST_HOTKEY !== undefined) config.chatHotkey = process.env.TAURI_TEST_HOTKEY;
   if (shortcutDisabled) config.chatHotkey = '';
+  config.actionHotkey = process.env.TAURI_TEST_ACTION_HOTKEY || 'Control+Alt+F12';
   fs.writeFileSync(configPath, JSON.stringify(config));
   if (process.env.TAURI_TEST_CONFLICT === '1') {
     hotkeyOwner = spawn('powershell.exe',['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Reserve{[DllImport("user32.dll")]public static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);[DllImport("user32.dll")]public static extern bool UnregisterHotKey(IntPtr h,int id);}';if(![Reserve]::RegisterHotKey([IntPtr]::Zero,1,6,32)){throw 'Cannot reserve fixture hotkey'};try{[Console]::WriteLine('ready');[Console]::ReadLine()|Out-Null}finally{[Reserve]::UnregisterHotKey([IntPtr]::Zero,1)|Out-Null}`],{windowsHide:true});
@@ -341,6 +346,9 @@ const server = http.createServer(async (req, res) => {
   await chat.screenshot('parity-chat-collapsed');
   await chat.evaluate('toggleSide()');
   const action = await page('action');
+  nativeTray('ActionHotkey');
+  await sleep(300);
+  assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'shortcut before first action never opens an empty window');
   await checkIconControls(action, {send:'发送',copy:'复制',regen:'重新生成'}, '追问');
   assert.equal(await action.evaluate(`Promise.all(Array.from({length:200}, () => window.__TAURI__.core.invoke('new_session'))).then(ids => new Set(ids).size)`), 200, 'rapid session allocation cannot merge independent actions');
   const selected = '原文选区\n' + '完整来源，不得截断。'.repeat(22);
@@ -349,8 +357,32 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await action.evaluate('document.querySelector("#regen").disabled && document.querySelector("#send").disabled'), true);
   await action.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'foreign',event:{type:'text',text:'MUST NOT APPEAR'}})`);
   await action.screenshot('parity-action-streaming');
-  await until(() => action.evaluate('!!document.querySelector("#out .diagram svg")'), 'action diagram');
-  await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'action completed');
+  await until(() => action.evaluate('out.textContent.includes("B[回答]")'), 'action stream received before completion gate');
+  const actionPosition = await action.evaluate('window.__TAURI__.window.getCurrentWindow().outerPosition()');
+  nativeTray('Drag');
+  await until(async () => (await action.evaluate('window.__TAURI__.window.getCurrentWindow().outerPosition()')).x !== actionPosition.x, 'native drag moves frameless action title');
+  const draggedPosition = await action.evaluate('window.__TAURI__.window.getCurrentWindow().outerPosition()');
+  assert.equal(await action.evaluate('document.querySelector("#copy").hasAttribute("data-tauri-drag-region")'), false, 'buttons excluded from drag region');
+  const beforeToggle = requestCount;
+  const actionSnapshot = await action.evaluate('({sid,requestId,text:out.textContent})');
+  await action.evaluate('document.querySelector("#inp").value="Toggle draft"');
+  nativeTray('ActionHotkey');
+  await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'action shortcut hides');
+  nativeTray('ActionHotkey');
+  await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'action shortcut restores');
+  assert.equal(await action.evaluate('sid'), actionSnapshot.sid);
+  assert.equal(await action.evaluate('requestId'), actionSnapshot.requestId);
+  assert.equal(await action.evaluate('busy'), true, 'generation stays active across hide/show');
+  const movedPosition = await action.evaluate('window.__TAURI__.window.getCurrentWindow().outerPosition()');
+  assert.deepEqual(movedPosition,draggedPosition, 'toggle retains dragged position');
+  assert.equal(await action.evaluate('document.querySelector("#inp").value'), 'Toggle draft');
+  assert.equal(requestCount,beforeToggle,'toggle does not generate another answer');
+  await action.evaluate('document.querySelector("#inp").value=""');
+  assert.equal(await action.evaluate('out.textContent'), actionSnapshot.text);
+  finishActionStream();
+  await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'same generation completes after toggle');
+  await until(() => action.evaluate('!!document.querySelector("#out .diagram svg")'), 'action diagram after completion');
+  console.log('PASS: action native drag and toggle retain position, draft, session and active generation; no extra AI requests; no empty startup action window.');
   assert.equal(await action.evaluate('document.querySelector("#out").textContent.includes("MUST NOT APPEAR")'), false);
   const actionSid = await action.evaluate(`window.__TAURI__.core.invoke('list_sessions').then(rows => rows.find(r => r.source === 'action').id)`);
   const seed = '> ' + selected.replaceAll('\n', '\n> ') + '\n\n请解释 ' + selected;
@@ -866,7 +898,9 @@ const server = http.createServer(async (req, res) => {
     await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'global shortcut restores hidden chat');
     assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
     nativeTray('Hotkey');
-    assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'repeated shortcut never toggles hide');
+    await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'repeated shortcut hides chat');
+    nativeTray('Hotkey');
+    await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'third shortcut restores chat');
     await chat.evaluate('showSettings()');
   }
   assert.equal(requestCount,beforeShortcut,'shortcut never sends an AI request');
