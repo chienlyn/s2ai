@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { spawn } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const scratch = path.join(root, '.amp', 'in');
 const artifacts = path.join(scratch, 'artifacts');
@@ -21,9 +21,11 @@ async function connect(target) {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let id = 0;
+  const events = [];
   const waiting = new Map();
   ws.onmessage = event => {
     const msg = JSON.parse(event.data);
+    if (['Runtime.consoleAPICalled', 'Runtime.exceptionThrown', 'Runtime.executionContextCreated'].includes(msg.method)) { events.push(msg); if (events.length > 100) events.shift(); }
     if (!waiting.has(msg.id)) return;
     const { resolve, reject, timer } = waiting.get(msg.id);
     waiting.delete(msg.id); clearTimeout(timer);
@@ -31,12 +33,12 @@ async function connect(target) {
   };
   const call = (method, params = {}) => new Promise((resolve, reject) => {
     const key = ++id;
-    const timer = setTimeout(() => { waiting.delete(key); reject(new Error(method + ' timeout')); }, 20000);
+    const timer = setTimeout(() => { waiting.delete(key); reject(new Error(method + ' timeout at ' + target.url + ': ' + (params.expression || ''))); }, 20000);
     waiting.set(key, { resolve, reject, timer });
     ws.send(JSON.stringify({ id: key, method, params }));
   });
   return {
-    call, close: () => ws.close(),
+    call, events, close: () => ws.close(),
     async evaluate(expression) {
       const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
@@ -49,11 +51,17 @@ async function connect(target) {
   };
 }
 let child;
+let browserChild, browserPage;
 let requestCount = 0;
 const requests = [];
 const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + answer;
 const clients = [];
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/context-fixture') {
+    res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
+    res.end('<!doctype html><title>Context parity fixture</title><p>Before: the copper bridge.</p><p><span id="selected">RiverlightChrome选区</span> is a tram stop, not a company.</p><p>After: the river district.</p>'); return;
+  }
+  if (req.method === 'GET') { res.writeHead(204); res.end(); return; }
   let body = '';
   for await (const chunk of req) body += chunk;
   requestCount++;
@@ -93,6 +101,7 @@ const server = http.createServer(async (req, res) => {
   const debugPort = reservation.address().port;
   await new Promise(resolve => reservation.close(resolve));
   child = spawn(exe, [], { env: { ...process.env, APPDATA: profile,
+    SELECT2AI_CONTEXT_PORT: '0',
     WEBVIEW2_USER_DATA_FOLDER: path.join(profile, 'webview'),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}` }, stdio: 'ignore' });
   child.on('error', error => console.error(error));
@@ -110,6 +119,11 @@ const server = http.createServer(async (req, res) => {
   };
   const chat = await page('chat');
   await until(() => chat.evaluate('typeof MarkdownView !== "undefined" && !!window.__TAURI__'), 'Markdown loaded');
+  const contextAddress = await chat.evaluate('window.__TAURI__.core.invoke("get_context_status")');
+  assert.equal(await (await fetch(`http://${contextAddress}/ping`)).text(), 'ok');
+  const main = await page('main');
+  await until(() => main.evaluate('document.querySelector("#log").textContent.includes("context bridge:")'), 'bridge status visible');
+  await main.screenshot('parity-context-status');
   await chat.evaluate('window.__TAURI__.core.invoke("show_chat")');
   await chat.evaluate('document.querySelector("#inp").focus(); document.querySelector("#inp").value = "请验证 Markdown"; document.querySelector("#inp").setSelectionRange(document.querySelector("#inp").value.length,document.querySelector("#inp").value.length)');
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',modifiers:8,windowsVirtualKeyCode:13});
@@ -303,12 +317,151 @@ const server = http.createServer(async (req, res) => {
   await until(() => toolbar.evaluate('document.querySelectorAll("button[data-id]").length === 2'), 'deleted action removed');
   assert.equal(JSON.parse(fs.readFileSync(configPath, 'utf8')).actionItems.some(a => a.id === added.id), false);
   assert.equal(await settings.evaluate('document.querySelector("#actions [data-id=copy] .del").disabled'), true);
+  if (process.env.TAURI_CONTEXT_APPS === '1') {
+    // The browser uses a disposable profile. CDP creates selections only in this fixture;
+    // production context must travel through the real MV3 content/background scripts and HTTP.
+    await action.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => {c.actionItems.find(a => a.id==='keep').enabled=true;return window.__TAURI__.core.invoke('save_config',{config:c})})`);
+    const extension = path.join(profile, 'extension'); fs.cpSync(path.join(root, 'extension'), extension, {recursive:true});
+    const background = path.join(extension, 'background.js');
+    fs.writeFileSync(background, fs.readFileSync(background, 'utf8').replaceAll('localhost:9527', contextAddress));
+    const browserProfile = path.join(profile, 'chrome');
+    browserChild = spawn(process.env.TAURI_TEST_BROWSER || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', [
+      '--user-data-dir='+browserProfile, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
+      '--disable-sync', '--enable-unsafe-extension-debugging', '--remote-debugging-pipe',
+      `http://127.0.0.1:${port}/context-fixture`
+    ], {stdio:['ignore','ignore','ignore','pipe','pipe']});
+    // Extension installation is deliberately available only on Chrome's pipe transport.
+    const loaded = await new Promise((resolve, reject) => {
+      let buffer = '';
+      const timer = setTimeout(() => reject(new Error('Chrome pipe extension installation timeout')), 20000);
+      browserChild.stdio[4].on('data', chunk => {
+        buffer += chunk.toString();
+        let end;
+        while ((end = buffer.indexOf('\0')) !== -1) {
+          const message = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
+          if (message.id !== 1) continue;
+          clearTimeout(timer);
+          if (message.error) reject(new Error(JSON.stringify(message.error))); else resolve(message.result);
+        }
+      });
+      browserChild.stdio[3].write(JSON.stringify({id:1,method:'Extensions.loadUnpacked',params:{path:extension}})+'\0');
+    });
+    const browserPort = await until(() => {
+      try { return Number(fs.readFileSync(path.join(browserProfile, 'DevToolsActivePort'), 'utf8').split('\n')[0]); } catch { return false; }
+    }, 'isolated browser debugging port');
+    const browserTargets = () => fetch(`http://127.0.0.1:${browserPort}/json/list`).then(r => r.json());
+    const target = await until(async () => (await browserTargets()).find(t => t.url.includes('/context-fixture')), 'isolated browser fixture');
+    browserPage = await connect(target); clients.push(browserPage);
+    // Built-in Chrome extensions also have workers; require the exact loaded companion ID.
+    const workerTarget = await until(async () => (await browserTargets()).find(t => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${loaded.id}/`)), 'real MV3 extension loaded');
+    const worker = await connect(workerTarget); clients.push(worker);
+    await worker.call('Runtime.enable'); await browserPage.call('Runtime.enable');
+    await until(() => worker.evaluate('typeof chrome !== "undefined" && !!chrome.runtime'), 'extension worker runtime initialized');
+    assert.equal(await worker.evaluate('chrome.runtime.getManifest().name'), 'Select2AI Context Bridge');
+    await browserPage.call('Page.reload');
+    await until(() => browserPage.evaluate('!!document.querySelector("#selected")'), 'content script fixture reload');
+    await sleep(500);
+    await browserPage.evaluate(`const range=document.createRange();range.selectNodeContents(document.querySelector('#selected'));getSelection().removeAllRanges();getSelection().addRange(range)`);
+    let pushed;
+    try {
+      pushed = await until(async () => {
+        const snapshot = await (await fetch(`http://${contextAddress}/context`)).json();
+        return snapshot.selectedText === 'RiverlightChrome选区' && snapshot;
+      }, 'Chrome content → background → Tauri HTTP push');
+    } catch (error) {
+      const diagnostics = {page:await browserPage.evaluate('({selected:getSelection().toString(),url:location.href})'),
+        worker:await worker.evaluate('({manifest:chrome.runtime.getManifest().name,url:typeof SELECT2AI_URL === "undefined" ? null:SELECT2AI_URL,latest:typeof lastContext === "undefined" ? null:lastContext})'),
+        ping:await worker.evaluate(`fetch(${JSON.stringify('http://'+contextAddress+'/ping')}).then(async r => ({status:r.status,body:await r.text()})).catch(e=>String(e))`),
+        pageEvents:browserPage.events, workerEvents:worker.events};
+      fs.writeFileSync(path.join(artifacts,'context-chrome-diagnostics.json'), JSON.stringify(diagnostics,null,2));
+      console.error(JSON.stringify(diagnostics)); throw error;
+    }
+    assert.equal(pushed.source, 'chrome-extension');
+    assert.equal(pushed.contextText, 'RiverlightChrome选区 is a tram stop, not a company.\n\nBefore: the copper bridge.\n\nAfter: the river district.');
+    await browserPage.call('Page.bringToFront');
+    const ps = source => execFileSync('powershell.exe', ['-NoProfile','-EncodedCommand', Buffer.from("$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"+source,'utf16le').toString('base64')], {encoding:'utf8',windowsHide:true}).trim();
+    // Click only the disposable source window's title bar, without synthetic Alt menus.
+    const focusNative = `
+      Add-Type -AssemblyName System.Windows.Forms
+      Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Focus{[StructLayout(LayoutKind.Sequential)]public struct Rect{public int Left,Top,Right,Bottom;}[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int hgt,uint flags);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out Rect r);[DllImport("user32.dll")]public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();}'
+      $saved=[Windows.Forms.Cursor]::Position;$rect=New-Object Focus+Rect
+      try {
+        [Focus]::SetWindowPos($target,[IntPtr](-1),0,0,0,0,0x43)|Out-Null
+        [Focus]::GetWindowRect($target,[ref]$rect)|Out-Null
+        [Windows.Forms.Cursor]::Position=New-Object Drawing.Point(($rect.Left+($rect.Right-$rect.Left)/2),($rect.Top+12))
+        [Focus]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[Focus]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 200
+        [Focus]::GetForegroundWindow() -eq $target
+      } finally {[Focus]::SetWindowPos($target,[IntPtr](-2),0,0,0,0,3)|Out-Null;[Windows.Forms.Cursor]::Position=$saved}
+    `;
+    const focusBrowser = () => ps(`$target=(Get-Process -Id ${browserChild.pid}).MainWindowHandle;`+focusNative);
+    assert.equal(focusBrowser(), 'True', 'source browser must really be foreground, not merely its active tab');
+    let beforeContext = requestCount;
+    await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:'keep',selectedText:'RiverlightChrome选区'})`);
+    await until(() => requestCount > beforeContext, 'Chrome contextual request started');
+    await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'Chrome contextual action completed');
+    assert.equal(await action.evaluate('document.querySelector("#context-source").textContent'), 'chrome-extension');
+    assert.equal(await action.evaluate('document.querySelector("#context-text").textContent'), pushed.contextText);
+    assert.equal(requests.at(-1).messages[0].content, '> RiverlightChrome选区\n\n请解释 RiverlightChrome选区\n\n上下文（用于理解选中内容）：\n'+pushed.contextText);
+    await action.evaluate('document.querySelector("#context-panel").open=false; document.querySelector("#out").scrollTop=0');
+    await action.screenshot('parity-context-default');
+    await action.evaluate('document.querySelector("#context-panel").open=true; document.querySelector("#out").scrollTop=0');
+    await action.screenshot('parity-context-chrome');
+    assert.equal(await action.evaluate('document.querySelector("#out").scrollTop=document.querySelector("#out").scrollHeight; document.querySelector("#out").scrollTop>0 && document.querySelector("#out").getBoundingClientRect().bottom <= document.querySelector(".in").getBoundingClientRect().top'), true, 'expanded context leaves a separate scrollable answer above composer');
+    await action.screenshot('parity-context-scrolled');
+    await action.call('Emulation.setDeviceMetricsOverride', {width:360,height:500,deviceScaleFactor:1,mobile:false});
+    assert.equal(await action.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#out").clientHeight>100 && document.querySelector("#send").getBoundingClientRect().bottom<=innerHeight'), true, 'expanded context fits narrow window with accessible answer and composer');
+    await action.screenshot('parity-context-narrow');
+    await action.call('Emulation.clearDeviceMetricsOverride');
+    await browserPage.call('Page.bringToFront');
+    assert.equal(focusBrowser(), 'True');
+    beforeContext = requestCount;
+    await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:'keep',selectedText:'unrelated selection'})`);
+    await until(() => requestCount > beforeContext, 'mismatched selection request started');
+    await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'mismatched context rejected');
+    assert.equal(await action.evaluate('document.querySelector("#context-panel").hidden'), true);
+    assert.equal(requests.at(-1).messages[0].content, '> unrelated selection\n\n请解释 unrelated selection');
+    await browserPage.call('Browser.close'); browserPage = null;
+
+    const wordSetup = JSON.parse(ps(`
+      $created=$false;try{$w=[Runtime.InteropServices.Marshal]::GetActiveObject('Word.Application')}catch{$w=New-Object -ComObject Word.Application;$created=$true}
+      $w.Visible=$true;$oldName='';$start=0;$end=0
+      if($w.Documents.Count -gt 0){$oldName=$w.ActiveDocument.Name;$start=$w.Selection.Start;$end=$w.Selection.End}
+      $doc=$w.Documents.Add();$doc.Content.Text="Unrelated first paragraph.\rRiverlightWord选区 is a tram stop beside the copper bridge.\rUnrelated last paragraph."
+      @{name=$doc.Name;oldName=$oldName;start=$start;end=$end;created=$created;index=$doc.Content.Text.IndexOf('RiverlightWord选区')}|ConvertTo-Json -Compress`));
+    const name = wordSetup.name.replaceAll("'", "''"), old = wordSetup.oldName.replaceAll("'", "''");
+    try {
+      await action.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => {c.actionItems.find(a=>a.id==='keep').prompt=${JSON.stringify('选区：{{text}}\n语境：{{context}}\n请解释。')};return window.__TAURI__.core.invoke('save_config',{config:c})})`);
+      assert.equal(ps(`$w=[Runtime.InteropServices.Marshal]::GetActiveObject('Word.Application');$doc=$w.Documents.Item('${name}');$doc.Activate();$doc.Range(${wordSetup.index},${wordSetup.index+'RiverlightWord选区'.length}).Select();$target=[IntPtr]$w.ActiveWindow.Hwnd;`+focusNative), 'True', 'Word source document must be foreground');
+      beforeContext = requestCount;
+      await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:'keep',selectedText:'RiverlightWord选区'})`);
+      await until(() => requestCount > beforeContext, 'Word contextual request started');
+      await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'Word contextual action completed');
+      assert.equal(await action.evaluate('document.querySelector("#context-source").textContent'), 'word-paragraph');
+      assert.equal(requests.at(-1).messages[0].content, '> RiverlightWord选区\n\n选区：RiverlightWord选区\n语境：RiverlightWord选区 is a tram stop beside the copper bridge.\n请解释。');
+      await action.evaluate('document.querySelector("#context-panel").open=true; document.querySelector("#out").scrollTop=0');
+      await action.screenshot('parity-context-word');
+      await action.evaluate('regenerate()');
+      await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'context retained during regeneration');
+      assert.ok(requests.at(-1).messages[0].content.includes('tram stop beside the copper bridge.'));
+    } finally {
+      ps(`$w=[Runtime.InteropServices.Marshal]::GetActiveObject('Word.Application');$w.Documents.Item('${name}').Close(0);if('${old}'){$doc=$w.Documents.Item('${old}');$doc.Activate();$doc.Range(${wordSetup.start},${wordSetup.end}).Select()};if($${wordSetup.created}){$w.Quit(0)}`);
+    }
+    console.log('PASS: real Chrome MV3 push → Tauri contextual action; mismatched selection rejected; real Word paragraph → prompt → answer; regeneration retains captured context.');
+  }
   fs.writeFileSync(configPath, '{broken');
   assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(async c => {c.aiProviders[0].name='Must not publish';try {await window.__TAURI__.core.invoke('save_config',{config:c});return false}catch{return true}})`), true);
   assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => c.aiProviders[0].name)`), 'Edited');
   assert.equal(fs.readFileSync(configPath, 'utf8'), '{broken');
   console.log('PASS: WebView2 chat/action streaming, multiline follow-up, action persistence, regeneration into new session with old history retained, configured actions add/edit/disable/reorder/delete/hot reload, request isolation, history reload/deletion, error recovery, Markdown/Mermaid, inert HTML, configuration IPC success/failure.');
-})().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
+})().catch(error => {
+  console.error(error);
+  const logPath = path.join(appDir, 'debug.log');
+  if (fs.existsSync(logPath)) console.error(fs.readFileSync(logPath, 'utf8'));
+  process.exitCode = 1;
+}).finally(async () => {
+  if (browserPage) { try { await browserPage.call('Browser.close'); } catch {} }
+  else if (browserChild) browserChild.kill();
   for (const c of clients) c.close();
   if (child) { child.kill(); await sleep(3000); }
   server.closeAllConnections(); server.close();

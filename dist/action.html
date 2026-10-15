@@ -33,6 +33,7 @@
     <button onclick="closeAction()" aria-label="关闭">✕</button>
   </div>
   <details class="src"><summary>原文</summary><div class="sel" id="sel"></div></details>
+  <details class="src" id="context-panel" hidden><summary>上下文 <span id="context-source"></span></summary><div class="sel" id="context-text"></div></details>
   <div id="err" role="alert" hidden></div>
   <div class="body" id="out"></div>
   <div class="in">
@@ -72,6 +73,10 @@
       document.getElementById('aid').textContent = item.name || item.actionId;
       document.getElementById('aid').title = item.name || item.actionId;
       document.getElementById('sel').textContent = item.selectedText;
+      document.getElementById('context-panel').hidden = !item.context?.contextText;
+      document.getElementById('context-source').textContent = item.context?.source || '';
+      document.getElementById('context-text').textContent = item.context?.contextText || '';
+      document.getElementById('context-text').title = item.context?.url || '';
       document.getElementById('inp').value = '';
       run(item);
     });

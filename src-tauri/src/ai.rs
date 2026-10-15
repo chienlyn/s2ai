@@ -79,9 +79,11 @@ pub fn render_prompt(template: Option<&str>, selected_text: &str, context_text: 
     match template {
         None => selected_text.to_string(),
         Some(t) => {
-            let rendered = t
-                .replace("{{text}}", selected_text)
-                .replace("{{context}}", context_text.unwrap_or(""));
+            // Replace template tokens once; never interpret tokens inside source text.
+            let rendered = regex::Regex::new(r"\{\{(text|context)\}\}").unwrap()
+                .replace_all(t, |captures: &regex::Captures| {
+                    if &captures[1] == "text" { selected_text } else { context_text.unwrap_or("") }
+                }).into_owned();
             if !t.contains("{{text}}") && !t.contains("{{context}}") {
                 format!("{}\n\n{}", rendered, selected_text)
             } else {
@@ -176,4 +178,17 @@ where
     }
     on_event(StreamEvent::Done);
     Ok(full)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn action_template_preserves_literal_tokens_inside_selection_and_context() {
+        assert_eq!(render_prompt(Some("{{text}} / {{context}} / {{text}}"), "原文 {{context}} $1", Some("语境 {{text}}")),
+            "原文 {{context}} $1 / 语境 {{text}} / 原文 {{context}} $1");
+        assert_eq!(render_prompt(Some("Explain"), "选区", None), "Explain\n\n选区");
+        assert_eq!(render_prompt(None, "选区", Some("语境")), "选区");
+    }
 }

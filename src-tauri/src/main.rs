@@ -1,7 +1,7 @@
 // select2ai-tauri prototype
 // Validate on Windows (tc):
 //   1. Ctrl long-press state machine (WH_KEYBOARD_LL, ported from Electron selection-service.ts)
-//   2. Selection text via clipboard fallback (Ctrl+C + read) — UIA comes later
+//   2. Clipboard selection with Chrome extension / Word / UIA context snapshots
 //   3. Toolbar window shown at cursor
 // Trigger validated here is 'ctrlkey' (hold Ctrl ≥350ms). 'selected' (every left-button
 // release) is deliberately not wired: without UIA text extraction it false-fires on
@@ -44,12 +44,14 @@ mod mcp;
 mod ai;
 mod session;
 mod config;
+mod context;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
     text: String,
     x: i32,
     y: i32,
+    context: Option<context::Snapshot>,
 }
 
 struct AppState {
@@ -57,6 +59,7 @@ struct AppState {
     last_selection: Mutex<Option<LastSelection>>,
     sessions: Mutex<Option<session::SessionStore>>,
     mcp: mcp::McpManager,
+    context: context::ContextBridge,
 }
 
 fn config_path() -> std::path::PathBuf {
@@ -249,13 +252,18 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
 
 /// Clipboard-fallback grab may miss on first try — retry 3×100ms like Electron.
 fn pull_selection_with_retry(app: &AppHandle, attempt: u32) {
+    let (program, title) = context::foreground();
+    let req = REQUEST_ID.load(Ordering::SeqCst);
     if let Some(text) = grab_selection_clipboard() {
         dbg_log(&format!("[pull] got selection len={}", text.len()));
         let (x, y) = get_cursor_pos();
+        // Snapshot before showing/focusing the toolbar, while the source is still active.
+        let captured = app.state::<AppState>().context.capture(&text, x, y, &program, &title);
+        if req != REQUEST_ID.load(Ordering::SeqCst) { return; }
         {
             let state = app.state::<AppState>();
             *state.last_selection.lock().unwrap() =
-                Some(LastSelection { text: text.clone(), x, y });
+                Some(LastSelection { text: text.clone(), x, y, context: captured });
         }
         let _ = app.emit("selection", serde_json::json!({ "text": text, "x": x, "y": y }));
         return;
@@ -315,6 +323,11 @@ fn get_selection(state: State<AppState>) -> Option<LastSelection> {
 }
 
 #[tauri::command]
+fn get_context_status(state: State<AppState>) -> Result<String, String> {
+    state.context.address.clone()
+}
+
+#[tauri::command]
 fn get_config(state: State<AppState>) -> ai::AppConfig {
     state.config.lock().unwrap().clone()
 }
@@ -365,8 +378,9 @@ async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> 
 
 /// Initialize a configured action. The action window owns its conversation lifecycle.
 #[tauri::command]
-fn run_action(app: AppHandle, state: State<AppState>, action_id: String, selected_text: Option<String>) -> Result<(), String> {
-    let text = selected_text.or_else(|| state.last_selection.lock().unwrap().as_ref().map(|s| s.text.clone()))
+async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String, selected_text: Option<String>) -> Result<(), String> {
+    let selection = state.last_selection.lock().unwrap().clone();
+    let text = selected_text.or_else(|| selection.as_ref().map(|s| s.text.clone()))
         .filter(|s| !s.trim().is_empty()).ok_or("no selection")?;
     let cfg = state.config.lock().unwrap().clone();
     let item = cfg.action_items.iter().find(|a| a.id == action_id && a.enabled).ok_or("action unavailable")?;
@@ -374,12 +388,30 @@ fn run_action(app: AppHandle, state: State<AppState>, action_id: String, selecte
     if item.id == "search" || item.search_engine.is_some() {
         return Err("请通过工具条的搜索按钮打开搜索链接".into());
     }
-    let prompt = ai::render_prompt(item.prompt.as_deref().filter(|s| !s.is_empty()), &text, None);
+    let mut captured = selection.filter(|s| s.text.trim() == text.trim()).and_then(|s| s.context);
+    // Direct action IPC can originate in the source app, without a toolbar capture.
+    if captured.is_none() {
+        let (program, title) = context::foreground();
+        if matches!(program.to_ascii_lowercase().as_str(), "winword.exe" | "chrome.exe" | "msedge.exe" | "brave.exe" | "opera.exe" | "vivaldi.exe") {
+            let (x, y) = get_cursor_pos();
+            let app2 = app.clone(); let selected = text.clone();
+            captured = tauri::async_runtime::spawn_blocking(move || app2.state::<AppState>().context.capture(&selected, x, y, &program, &title))
+                .await.map_err(|e| e.to_string())?;
+        }
+    }
+    let context_text = captured.as_ref().map(|s| s.context_text.as_str());
+    let mut prompt = ai::render_prompt(item.prompt.as_deref().filter(|s| !s.is_empty()), &text, context_text);
+    if let Some(context) = context_text {
+        if !item.prompt.as_deref().unwrap_or("").contains("{{context}}") {
+            prompt.push_str(&format!("\n\n上下文（用于理解选中内容）：\n{}", context));
+        }
+    }
     let w = app.get_webview_window("action").ok_or("action window unavailable")?;
     w.show().map_err(|e| e.to_string())?;
     w.set_focus().map_err(|e| e.to_string())?;
     app.emit("action-init", serde_json::json!({
         "actionId": item.id, "name": item.name, "selectedText": text,
+        "context": captured,
         "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
     })).map_err(|e| e.to_string())?;
     Ok(())
@@ -586,6 +618,7 @@ fn main() {
         last_selection: Mutex::new(None),
         sessions: Mutex::new(sessions),
         mcp,
+        context: context::ContextBridge::start(std::env::var("SELECT2AI_CONTEXT_PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(9527)),
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -597,6 +630,7 @@ fn main() {
             resize_toolbar,
             hide_action,
             get_selection,
+            get_context_status,
             get_config,
             run_action,
             show_chat,

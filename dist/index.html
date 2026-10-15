@@ -26,6 +26,7 @@
       const { listen } = window.__TAURI__.event;
       window.invoke = invoke;
       window.listen = listen;
+      invoke('get_context_status').then(addr => log('context bridge: ' + addr), e => log('context bridge FAILED: ' + e));
       invoke('start_hook').then(
         () => document.getElementById('status').textContent = 'hook active — hold Ctrl to test',
         (e) => document.getElementById('status').textContent = 'hook FAILED: ' + e
