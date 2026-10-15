@@ -21,7 +21,7 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.6
+### Next local preview: 0.3.0-alpha.7
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -38,6 +38,18 @@ appears after the first action and reopens its answer without another AI request
 Chat and action inputs have no placeholder text. Send, Copy, Regenerate,
 Settings, Action answer and Save to Obsidian use monochrome icons with Chinese
 hover hints and accessible names. Enter sends; Shift+Enter inserts a newline.
+Settings now has parallel AI endpoints / selection actions / MCP categories,
+collapsible entries and a fixed Save/feedback footer. Category switches preserve
+drafts and reading positions; narrow windows use horizontal tabs.
+Right-clicking the action window hides it, except in editable fields or while
+text is selected, where native context menus remain available.
+Closing chat now hides it to the background tray. Single left-click restores
+chat; the tray menu offers Open chat, Settings and Exit. Use Exit to stop the app.
+The global chat shortcut reads `chatHotkey` at startup (default
+`CommandOrControl+Shift+Space`, Windows Ctrl+Shift+Space; empty disables it).
+It restores the same window from hidden/minimized/settings without sending a
+message. Invalid or occupied shortcuts show an error in chat. Settings saves
+preserve the disk-side shortcut; editing it manually requires restarting the app.
 The published alpha.1 link above is retained until this preview is released.
 
 ### Two development tracks
@@ -45,8 +57,8 @@ The published alpha.1 link above is retained until this preview is released.
 This release and README describe **`main`**, the Electron-parity track. The
 repository's default **`master`** branch preserves the separate
 `v0.2.0-alpha.1` native mouse-gesture/UIA/tray experiment. Their histories have
-not been merged. Do not assume that mouse-only activation, single-instance or
-tray behavior from that experiment is present in this preview. Conversely,
+not been merged. This preview implements its own tray; mouse-only activation
+and single-instance behavior from that experiment are not included. Conversely,
 that older track does not contain this preview's chat/action reading experience.
 
 ## What this validates on real hardware (tc)
@@ -66,8 +78,8 @@ that older track does not contain this preview's chat/action reading experience.
   answers remain raw Markdown. Mermaid is rendered after streaming completes;
   invalid diagrams retain their source text.
 - Chat, action and the current settings forms use Electron's light palette;
-  the floating toolbar remains dark. Settings categories and profiles still
-  need further parity work.
+  the floating toolbar remains dark. Settings uses grouped, collapsible categories;
+  profiles still need further parity work.
 - Chat supports multiline input (Shift+Enter), generation locking, request-scoped
   stream events, source/day history groups, deletion, Ctrl+B sidebar toggle and
   recoverable errors. Completion is emitted only after the answer is saved.

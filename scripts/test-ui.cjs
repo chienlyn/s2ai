@@ -11,6 +11,7 @@ fs.mkdirSync(artifacts, { recursive: true });
 const profile = fs.mkdtempSync(path.join(scratch, 'parity-'));
 const appDir = path.join(profile, 'Select2AI');
 fs.mkdirSync(appDir);
+const shortcutDisabled = process.env.TAURI_TEST_DISABLE_HOTKEY === '1';
 const answer = '# 阅读视图验证\n\n**重点**与*说明*，包含 `inline code`。\n\n- 中文列表\n- English item\n\n| 项目 | 结果 |\n| --- | --- |\n| Markdown | 正常 |\n\n```js\nconst value = "<safe>";\n```\n\n```mermaid\ngraph LR\n A[选区] --> B[回答]\n```';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(fn, description) {
@@ -62,6 +63,7 @@ async function connect(target) {
   };
 }
 let child;
+let hotkeyOwner;
 let browserChild, browserPage;
 let requestCount = 0;
 let finishFirstStream;
@@ -71,6 +73,7 @@ const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + ans
 const clients = [];
 function nativeTray(operation, menuIndex = -1, screenshot) {
   const args = ['-NoProfile','-File',path.join(__dirname,'test-native-access.ps1'),'-ProcessId',String(child.pid),'-Operation',operation,'-MenuIndex',String(menuIndex)];
+  if (operation === 'Hotkey') args.push('-Key',process.env.TAURI_TEST_HOTKEY === 'Control+Shift+F11' ? '122' : '32');
   if (screenshot) args.push('-Screenshot',path.join(artifacts,screenshot+'.png'));
   return JSON.parse(execFileSync('powershell.exe', args, {encoding:'utf8',windowsHide:true}));
 }
@@ -142,7 +145,14 @@ const server = http.createServer(async (req, res) => {
     ],
     future: { nested: [1, 7] }, obsidian: { enabled: false, future: { keep: true } }
   };
+  if (process.env.TAURI_TEST_HOTKEY !== undefined) config.chatHotkey = process.env.TAURI_TEST_HOTKEY;
+  if (shortcutDisabled) config.chatHotkey = '';
   fs.writeFileSync(configPath, JSON.stringify(config));
+  if (process.env.TAURI_TEST_CONFLICT === '1') {
+    hotkeyOwner = spawn('powershell.exe',['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Reserve{[DllImport("user32.dll")]public static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint key);[DllImport("user32.dll")]public static extern bool UnregisterHotKey(IntPtr h,int id);}';if(![Reserve]::RegisterHotKey([IntPtr]::Zero,1,6,32)){throw 'Cannot reserve fixture hotkey'};try{[Console]::WriteLine('ready');[Console]::ReadLine()|Out-Null}finally{[Reserve]::UnregisterHotKey([IntPtr]::Zero,1)|Out-Null}`],{windowsHide:true});
+    let ready=''; hotkeyOwner.stdout.on('data',chunk=>ready+=chunk);
+    await until(()=>ready.includes('ready'),'fixture owns default shortcut');
+  }
   const exe = path.join(profile, 'parity.exe');
   fs.copyFileSync(process.env.TAURI_TEST_EXE || path.join(root, 'src-tauri/target/release/select2ai-tauri.exe'), exe);
   const reservation = http.createServer();
@@ -426,6 +436,7 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('document.querySelector("#err").hidden'), true);
   await settings.evaluate(`invoke('get_config').then(c => {c.aiProviders[0].name='Edited';return invoke('save_config',{config:c})})`);
   const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  assert.equal(saved.chatHotkey, config.chatHotkey, 'settings never writes a default or overrides disk hotkey');
   for (const key of ['promptProfiles', 'actionItems', 'future', 'obsidian']) assert.deepEqual(saved[key], config[key]);
   // Edit through the actual form, save, and verify toolbar hot reload and disk preservation.
   await chat.evaluate('document.querySelector("#settings").click()');
@@ -612,6 +623,29 @@ const server = http.createServer(async (req, res) => {
   `], {windowsHide:true});
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'closing main window hides to tray');
   assert.equal(child.exitCode, null, 'background process remains available');
+  const shortcutFailure = process.env.TAURI_TEST_CONFLICT === '1' || process.env.TAURI_TEST_HOTKEY === 'not-a-valid-key';
+  assert.equal(await chat.evaluate('!document.querySelector("#shortcut-error").hidden'), shortcutFailure, 'shortcut registration feedback');
+  if (shortcutFailure) {
+    assert.match(await chat.evaluate('document.querySelector("#shortcut-error").textContent'), /注册失败/);
+    await chat.evaluate('showChat()');
+    assert.equal(await chat.evaluate('const el=document.querySelector("#shortcut-error"); el.scrollHeight<=el.clientHeight && el.getBoundingClientRect().bottom<=document.querySelector("#msgs").getBoundingClientRect().top'), true, 'long error text does not shrink or overlap chat');
+    await chat.evaluate('document.querySelector("#msgs").scrollTop=0');
+    await chat.screenshot(process.env.TAURI_TEST_CONFLICT === '1' ? 'parity-shortcut-conflict' : 'parity-shortcut-invalid');
+    await chat.evaluate('showSettings()');
+  }
+  const beforeShortcut = requestCount;
+  nativeTray('Hotkey');
+  if (shortcutFailure || shortcutDisabled) {
+    await sleep(500);
+    assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'failed/disabled shortcut cannot restore window');
+  } else {
+    await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'global shortcut restores hidden chat');
+    assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
+    nativeTray('Hotkey');
+    assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'repeated shortcut never toggles hide');
+    await chat.evaluate('showSettings()');
+  }
+  assert.equal(requestCount,beforeShortcut,'shortcut never sends an AI request');
   const trayIcon = nativeTray('Probe');
   assert.ok(trayIcon.rect.right > trayIcon.rect.left, 'Shell registered this process tray icon');
   nativeTray('Left');
@@ -623,7 +657,8 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'native tray Settings opens embedded page');
   execFileSync('powershell.exe', ['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Minimize{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}';[Minimize]::PostMessage([IntPtr]${chatHandle},0x112,[IntPtr]0xf020,[IntPtr]::Zero)|Out-Null`], {windowsHide:true});
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isMinimized()'), 'native system minimize');
-  nativeTray('Menu',0);
+  if (!shortcutFailure && !shortcutDisabled) nativeTray('Hotkey');
+  else nativeTray('Menu',0);
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isMinimized().then(v=>!v)'), 'tray Open restores minimized window');
   assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), 'Tray draft');
@@ -643,6 +678,7 @@ const server = http.createServer(async (req, res) => {
   else if (browserChild) browserChild.kill();
   for (const c of clients) c.close();
   if (child) { child.kill(); await sleep(3000); }
+  if (hotkeyOwner) hotkeyOwner.stdin.end('\n');
   server.closeAllConnections(); server.close();
   await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
 });

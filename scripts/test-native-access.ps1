@@ -1,8 +1,9 @@
 param(
     [Parameter(Mandatory=$true)][int]$ProcessId,
-    [ValidateSet('Probe','Left','Menu')][string]$Operation = 'Probe',
+    [ValidateSet('Probe','Left','Menu','Hotkey')][string]$Operation = 'Probe',
     [int]$MenuIndex = -1,
-    [string]$Screenshot
+    [string]$Screenshot,
+    [int]$Key = 32
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding
@@ -21,6 +22,7 @@ public class NativeAccess {
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point p);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr menu);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetMenuString(IntPtr menu, uint item, StringBuilder text, int max, uint flags);
     [DllImport("user32.dll")] public static extern bool GetMenuItemRect(IntPtr window, IntPtr menu, uint item, out Rect rect);
@@ -57,6 +59,12 @@ public class NativeAccess {
     }
 }
 '@
+if($Operation -eq 'Hotkey'){
+    # Default Ctrl+Shift+Space or test-configured Ctrl+Shift+F11.
+    foreach($code in @(17,16,$Key)){[NativeAccess]::keybd_event($code,0,0,[UIntPtr]::Zero)}
+    foreach($code in @($Key,16,17)){[NativeAccess]::keybd_event($code,0,2,[UIntPtr]::Zero)}
+    Write-Output '{}'; exit
+}
 $icon = [NativeAccess]::Probe($ProcessId)
 if ($Operation -eq 'Probe') { $icon | ConvertTo-Json -Compress; exit }
 $original = New-Object NativeAccess+Point

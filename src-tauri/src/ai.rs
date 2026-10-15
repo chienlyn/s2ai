@@ -19,6 +19,8 @@ pub struct AiProvider {
 pub struct AppConfig {
     #[serde(default = "default_actions")]
     pub action_items: Vec<ActionItem>,
+    #[serde(default = "default_chat_hotkey")]
+    pub chat_hotkey: String,
     #[serde(default)]
     pub ai_providers: Vec<AiProvider>,
     #[serde(default)]
@@ -31,9 +33,11 @@ pub struct AppConfig {
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { action_items: default_actions(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], obsidian: None }
+        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], obsidian: None }
     }
 }
+
+fn default_chat_hotkey() -> String { "CommandOrControl+Shift+Space".into() }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

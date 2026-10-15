@@ -17,6 +17,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
@@ -60,6 +61,7 @@ struct LastSelection {
 
 struct AppState {
     config: Mutex<ai::AppConfig>,
+    shortcut_error: Mutex<Option<String>>,
     last_selection: Mutex<Option<LastSelection>>,
     sessions: Mutex<Option<session::SessionStore>>,
     mcp: mcp::McpManager,
@@ -351,6 +353,11 @@ fn get_config(state: State<AppState>) -> ai::AppConfig {
 }
 
 #[tauri::command]
+fn get_shortcut_error(state: State<AppState>) -> Option<String> {
+    state.shortcut_error.lock().unwrap().clone()
+}
+
+#[tauri::command]
 fn save_config(app: AppHandle, state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
     let mut current = state.config.lock().unwrap();
     let saved = config::save(&config_path(), &config)?;
@@ -637,6 +644,7 @@ fn main() {
     let mcp = mcp::McpManager::new(config.mcp_servers.clone());
     let state = AppState {
         config: Mutex::new(config),
+        shortcut_error: Mutex::new(None),
         last_selection: Mutex::new(None),
         sessions: Mutex::new(sessions),
         mcp,
@@ -655,6 +663,7 @@ fn main() {
             get_selection,
             get_context_status,
             get_config,
+            get_shortcut_error,
             run_action,
             show_chat,
             new_session,
@@ -673,6 +682,16 @@ fn main() {
             save_to_obsidian
         ])
         .setup(|app| {
+            let hotkey = app.state::<AppState>().config.lock().unwrap().chat_hotkey.clone();
+            if !hotkey.trim().is_empty() {
+                if let Err(error) = app.global_shortcut().on_shortcut(hotkey.as_str(), |app, _, event| {
+                    if event.state == ShortcutState::Pressed { show_chat(app.clone()); }
+                }) {
+                    let message = format!("主窗口快捷键 {hotkey} 注册失败（可能无效或已被占用）：{error}");
+                    dbg_log(&message);
+                    *app.state::<AppState>().shortcut_error.lock().unwrap() = Some(message);
+                }
+            }
             tauri::WebviewWindowBuilder::new(
                 app,
                 "toolbar",

@@ -51,6 +51,7 @@ mod tests {
         let path = dir.join("config.json");
         let original = json!({
             "triggerMode": "ctrlkey",
+            "chatHotkey": "Alt+X",
             "promptProfiles": [{"id": "research", "systemPrompt": "保留"}],
             "actionItems": [{"id": "custom", "name":"Custom", "enabled":true, "isBuiltIn":false, "prompt": "{{text}}", "future":7}],
             "future": {"nested": [1, {"keep": true}]},
@@ -70,14 +71,16 @@ mod tests {
         edits.action_items[0].prompt = Some("Revised {{text}}".into());
         // Simulate an Electron edit after the Tauri settings window was opened.
         let mut latest = original.clone();
+        latest["chatHotkey"] = json!("Control+Alt+F11");
         latest["obsidian"]["vaultPath"] = json!("new-vault");
         latest["actionItems"][0]["future"] = json!(12);
         fs::write(&path, latest.to_string()).unwrap();
         let saved = save(&path, &edits).unwrap();
         let result: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        for key in ["triggerMode", "promptProfiles", "future", "obsidian"] {
+        for key in ["triggerMode", "chatHotkey", "promptProfiles", "future", "obsidian"] {
             assert_eq!(result[key], latest[key], "changed {key}");
         }
+        assert_eq!(saved.chat_hotkey, "Control+Alt+F11");
         assert_eq!(result["aiProviders"].as_array().unwrap().len(), 1);
         assert_eq!(result["aiProviders"][0]["model"], "new");
         assert_eq!(result["aiProviders"][0]["future"], json!({"keep": 9}));

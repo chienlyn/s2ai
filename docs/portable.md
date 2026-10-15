@@ -8,16 +8,26 @@
 5. Select text in another app, hold Ctrl for at least 350 ms, and choose an action.
    Chat and action answers display Markdown in a light reading view.
 
-The chat header has a gear icon for Settings. Closing the chat window exits this build
-and stops its background hooks; it does not leave an invisible tray process.
+The chat header has a gear icon for Settings. Closing chat hides it to the
+background tray; Ctrl selection remains available. Single left-click the tray
+icon to restore chat. Right-click the tray for Open chat, Settings or Exit;
+choose **退出** to stop the app and its background hooks.
+**Ctrl+Shift+Space** also restores chat, including from minimized or Settings.
+It reads the existing `chatHotkey` configuration at startup; an empty string
+disables the shortcut. Invalid/occupied shortcuts show an error in chat.
+Settings saves do not overwrite the shortcut; manual changes require restart.
 Only chat appears in the taskbar. The gear opens Settings inside the chat window;
 use **返回聊天** to return without losing the conversation, draft or reading position.
 Generation continues while Settings is open; unsaved form edits survive switching.
 Settings changes take effect when saved. There is no separate settings window.
+AI endpoints, selection actions and MCP have separate categories with collapsible
+entries and a fixed Save/feedback footer. Switching categories retains drafts and
+scroll positions; narrow windows use horizontal tabs.
 Action answers remain floating windows without taskbar entries. After using an action, the chat
 header shows a text speech-bubble icon (**划词回答**) to reopen its current answer
 without generating again.
-Closing the action window hides it; reopen it from the chat header.
+Closing or right-clicking the action window hides it; reopen it from the chat
+header. Editable fields and selected text keep their native context menus.
 Inputs start blank, with no placeholder. Enter sends; Shift+Enter inserts a newline.
 Buttons use icons: paper plane (Send), overlapping sheets (Copy), circular arrow
 (Regenerate), gear (Settings), text speech bubble (Action answer) and bookmark
@@ -50,8 +60,8 @@ to selected text.
 - No Rust, Node.js or Tauri CLI is needed to run this package.
 - This is an unsigned prerelease, not a production installer.
 - This is the **main-branch Electron-parity track**, not the older master-branch
-  native mouse-gesture/tray experiment. Its tray/single-instance and mouse-only
-  activation features are not included in this build.
+  native mouse-gesture/tray experiment. This build has its own tray; single-instance
+  enforcement and mouse-only activation are not included.
 - Profiles, AI tool execution through MCP and full Obsidian parity remain open.
 - Automated verification uses isolated app data and a local AI fixture. Real
   Chrome extension and Word context requests, Word COM and WPF UIA were tested.
