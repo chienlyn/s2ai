@@ -1,6 +1,6 @@
 import mermaid from 'mermaid';
 
-mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
+mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', suppressErrorRendering: true });
 
 const revisions = new WeakMap();
 let diagramId = 0;

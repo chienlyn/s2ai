@@ -28,6 +28,10 @@
   <div id="provs"></div>
   <button class="ghost" onclick="addProv()">+ 添加端点</button>
 
+  <h3 style="margin-top:22px" id="actions-heading">划词动作</h3>
+  <div id="actions"></div>
+  <button class="ghost" onclick="addAction()">+ 添加动作</button>
+
   <h3 style="margin-top:22px">MCP 服务器</h3>
   <div id="mcps"></div>
   <button class="ghost" onclick="addMcp()">+ 添加 MCP</button>
@@ -44,6 +48,34 @@
       cfg = await invoke('get_config');
       render();
       renderMcp();
+      renderActions();
+    }
+    function renderActions() {
+      const list = document.getElementById('actions'); list.replaceChildren();
+      cfg.actionItems.forEach((action, i) => {
+        const card = document.createElement('div'); card.className = 'prov'; card.dataset.id = action.id;
+        const remove = document.createElement('button'); remove.className = 'del'; remove.textContent = '删除'; remove.disabled = action.isBuiltIn;
+        remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions(); }; card.append(remove);
+        const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => action.name = name.value; card.append(name);
+        const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
+        enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
+        if (action.id !== 'copy') {
+          const label = document.createElement('label'), field = document.createElement(action.id === 'search' || action.searchEngine ? 'input' : 'textarea');
+          const search = field.tagName === 'INPUT'; label.textContent = search ? '搜索引擎（name|https://…{{queryString}}）' : '提示词（支持 {{text}}、{{context}}）';
+          if (!search) field.rows = 4;
+          field.value = (search ? action.searchEngine : action.prompt) || '';
+          field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
+          label.append(field); card.append(label);
+        }
+        for (const [title, delta] of [['上移', -1], ['下移', 1]]) {
+          const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title; button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
+          button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions(); }; card.append(button, ' ');
+        }
+        list.append(card);
+      });
+    }
+    function addAction() {
+      cfg.actionItems.push({id:'a-'+crypto.randomUUID(), name:'新动作', enabled:true, isBuiltIn:false, prompt:''}); renderActions();
     }
     function render() {
       document.getElementById('provs').innerHTML = cfg.aiProviders.map((p, i) => `

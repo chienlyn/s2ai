@@ -4,30 +4,44 @@
   <meta charset="utf-8"/>
   <style>
     body { margin:0; font:13px system-ui; background:rgba(28,28,32,.9); color:#e5e5ea; border-radius:10px; overflow:hidden; }
-    .bar { display:flex; gap:4px; padding:6px; align-items:center; }
-    button { background:none; border:none; color:#fff; cursor:pointer; padding:4px 8px; font-size:12px; border-radius:4px; }
+    .bar { display:flex; gap:4px; padding:6px; align-items:center; height:44px; box-sizing:border-box; overflow-x:auto; scrollbar-width:thin; }
+    button { flex:none; white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis; background:none; border:none; color:#fff; cursor:pointer; padding:4px 8px; font-size:12px; border-radius:4px; }
     button:hover { background:rgba(255,255,255,.1); }
   </style>
 </head>
 <body>
-  <div class="bar">
-    <button onclick="doAction('explain')">Explain</button>
-    <button onclick="doAction('translate')">Translate</button>
-    <button onclick="doCopy()">Copy</button>
-    <button onclick="hide()">✕</button>
-  </div>
+  <div class="bar" id="bar"></div>
   <script>
     const { invoke } = window.__TAURI__.core;
-    function doAction(id) {
-      invoke('hide_toolbar');
-      invoke('run_action', { actionId: id, requestId: crypto.randomUUID() }).catch(e => alert('执行失败: ' + e));
+    async function refresh() {
+      const cfg = await invoke('get_config'), bar = document.getElementById('bar');
+      bar.replaceChildren();
+      for (const action of cfg.actionItems.filter(a => a.enabled)) {
+        const button = document.createElement('button'); button.textContent = action.name || action.id; button.title = button.textContent;
+        button.dataset.id = action.id; button.onclick = () => doAction(action); bar.append(button);
+      }
+      const close = document.createElement('button'); close.textContent = '✕'; close.title = '关闭'; close.onclick = hide; bar.append(close);
+      const width = [...bar.children].reduce((n, b) => n + b.getBoundingClientRect().width + 4, 8);
+      await invoke('resize_toolbar', {width:Math.min(screen.availWidth, width)});
     }
-    async function doCopy() {
-      const sel = await invoke('get_selection');
-      if (sel?.text) await navigator.clipboard.writeText(sel.text);
-      invoke('hide_toolbar');
+    async function doAction(action) {
+      try {
+        const sel = await invoke('get_selection');
+        if (!sel?.text?.trim()) throw new Error('未检测到选区');
+        if (action.id === 'copy') await invoke('write_clipboard', {text:sel.text});
+        else if (action.id === 'search' || action.searchEngine) {
+          const template = action.searchEngine?.split('|').at(-1);
+          if (!template) throw new Error('未配置搜索 URL');
+          const url = template.replaceAll('{{queryString}}', encodeURIComponent(sel.text.trim()));
+          await invoke('open_search', {url});
+        } else await invoke('run_action', {actionId:action.id, selectedText:sel.text});
+        await invoke('hide_toolbar');
+      } catch (e) { alert('执行失败: ' + e); }
     }
     function hide() { invoke('hide_toolbar'); }
+    window.__TAURI__.event.listen('toolbar-refresh', () => refresh().catch(console.error));
+    window.__TAURI__.event.listen('config-changed', () => refresh().catch(console.error));
+    refresh().catch(console.error);
   </script>
 </body>
 </html>

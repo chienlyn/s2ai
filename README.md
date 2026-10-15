@@ -13,7 +13,7 @@ Tauri prototype — validate that the Windows global-selection pipeline can be r
 
 ## Current parity work
 
-- Settings saves update providers/default provider/MCP only, preserving Electron
+- Settings saves update providers/default provider/MCP/actions only, preserving Electron
   settings and unknown fields in the shared configuration file.
 - Chat and action answers use a shared local Markdown/Mermaid renderer. Stored
   answers remain raw Markdown. Mermaid is rendered after streaming completes;
@@ -24,6 +24,12 @@ Tauri prototype — validate that the Windows global-selection pipeline can be r
 - Chat supports multiline input (Shift+Enter), generation locking, request-scoped
   stream events, source/day history groups, deletion, Ctrl+B sidebar toggle and
   recoverable errors. Completion is emitted only after the answer is saved.
+- Actions support editable names/prompts, enable/disable, ordering and custom
+  add/delete. The toolbar reloads saved actions and sizes to fit (scrolling when
+  needed). Copy and HTTP(S) search links are available without an AI provider.
+- Action answers are saved as selection sessions, support multiline follow-up,
+  copy the latest raw answer and expose the full original selection. Regeneration
+  starts a new session from the original prompt and retains the old conversation.
 - Shared Electron histories containing structured/non-text message content are
   not yet supported. They now fail explicitly rather than silently becoming an
   empty conversation that a subsequent send could overwrite.
@@ -31,9 +37,10 @@ Tauri prototype — validate that the Windows global-selection pipeline can be r
 ## Not yet at Electron parity
 
 - `selected` (every mouse-up) trigger — without UIA text extraction it false-fires on every click.
-- Basic action execution, streaming chat/history, endpoint settings and Obsidian
-  writes exist. Action follow-up, profiles, context extraction, AI tool execution
-  through MCP and full Obsidian template/index integration remain incomplete.
+- Profiles, context extraction, AI tool execution through MCP and full Obsidian
+  template/index integration remain incomplete. `{{context}}` is currently empty;
+  only the selected text is available. Search does not yet directly open a
+  selected URL/file path as Electron does; only HTTP(S) search templates are supported.
 
 ## Build on tc
 
@@ -54,8 +61,11 @@ node scripts\test-ui.cjs
 ```
 
 The Windows UI regression runs a separate Tauri/WebView2 instance with disposable
-app data and a local SSE provider. It covers rendering, history reload, raw-text
-persistence and configuration-save success/failure. It does not call real AI
+app data and a local SSE provider. It covers rendering, action CRUD/hot reload,
+follow-up/regeneration/history, raw-text persistence, clipboard copy (restoring
+the original clipboard) and configuration-save success/failure. Selection text
+is supplied through the action IPC; native selection/context capture and browser
+search launching are not covered by this test. It does not call real AI
 providers or modify live settings/history. Captures go under `.amp/in/artifacts/`;
 ensure `/.amp/in/` is in the repository-local Git exclude file before running.
 

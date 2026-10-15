@@ -47,7 +47,8 @@ fn now_ms() -> i64 {
 }
 
 fn new_id() -> String {
-    format!("{:x}-{:x}", now_ms(), std::process::id())
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    format!("{:x}-{:x}-{:x}", now_ms(), std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
 }
 
 pub struct SessionStore {

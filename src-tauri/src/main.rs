@@ -283,6 +283,7 @@ fn start_hook(app: AppHandle) {
 
 #[tauri::command]
 fn show_toolbar(app: AppHandle, x: i32, y: i32) {
+    let _ = app.emit("toolbar-refresh", ());
     if let Some(w) = app.get_webview_window("toolbar") {
         let _ = w.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y: y + 12 }));
         let _ = w.show();
@@ -298,6 +299,17 @@ fn hide_toolbar(app: AppHandle) {
 }
 
 #[tauri::command]
+fn resize_toolbar(app: AppHandle, width: f64) -> Result<(), String> {
+    let w = app.get_webview_window("toolbar").ok_or("toolbar unavailable")?;
+    w.set_size(tauri::Size::Logical(tauri::LogicalSize::new(width.clamp(80.0, 800.0), 44.0))).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn hide_action(app: AppHandle) -> Result<(), String> {
+    app.get_webview_window("action").ok_or("action unavailable")?.hide().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn get_selection(state: State<AppState>) -> Option<LastSelection> {
     state.last_selection.lock().unwrap().clone()
 }
@@ -308,11 +320,12 @@ fn get_config(state: State<AppState>) -> ai::AppConfig {
 }
 
 #[tauri::command]
-fn save_config(state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
+fn save_config(app: AppHandle, state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
     let mut current = state.config.lock().unwrap();
     let saved = config::save(&config_path(), &config)?;
     state.mcp.update_servers(saved.mcp_servers.clone());
     *current = saved;
+    let _ = app.emit("config-changed", ());
     Ok(())
 }
 
@@ -350,72 +363,40 @@ async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> 
         .unwrap_or_default())
 }
 
-/// Run an action on the last selection: render prompt → stream into action window.
-/// `action_id` is 'explain' | 'translate' for now (built-in prompts mirror Electron's DEFAULT_ACTION_ITEMS).
+/// Initialize a configured action. The action window owns its conversation lifecycle.
 #[tauri::command]
-async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String, request_id: String) -> Result<(), String> {
-    dbg_log(&format!("[run_action] called action_id={}", action_id));
-    let sel = state
-        .last_selection
-        .lock()
-        .unwrap()
-        .clone()
-        .ok_or("no selection")?;
+fn run_action(app: AppHandle, state: State<AppState>, action_id: String, selected_text: Option<String>) -> Result<(), String> {
+    let text = selected_text.or_else(|| state.last_selection.lock().unwrap().as_ref().map(|s| s.text.clone()))
+        .filter(|s| !s.trim().is_empty()).ok_or("no selection")?;
     let cfg = state.config.lock().unwrap().clone();
-    let provider = cfg
-        .default_provider_id
-        .as_ref()
-        .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
-        .or_else(|| cfg.ai_providers.first())
-        .cloned();
-    let provider = match provider {
-        Some(p) => p,
-        None => {
-            return Err("AI 未配置".into());
-        }
-    };
-
-    let prompt = match action_id.as_str() {
-        "explain" => ai::render_prompt(
-            Some("选中内容：{{text}}\n\n请用中文简明解释选中内容。"),
-            &sel.text,
-            None,
-        ),
-        "translate" => ai::render_prompt(
-            Some("Translate the following into English (keep it if already English, improve fluency).\n\n{{text}}"),
-            &sel.text,
-            None,
-        ),
-        _ => sel.text.clone(),
-    };
-
-    // show action window, then stream events into it
-    if let Some(w) = app.get_webview_window("action") {
-        let _ = w.show();
-        let _ = w.set_focus();
-        let _ = app.emit("action-init", serde_json::json!({
-            "actionId": action_id,
-            "selectedText": sel.text,
-            "requestId": request_id,
-        }));
+    let item = cfg.action_items.iter().find(|a| a.id == action_id && a.enabled).ok_or("action unavailable")?;
+    if item.id == "copy" { return write_clipboard(text); }
+    if item.id == "search" || item.search_engine.is_some() {
+        return Err("请通过工具条的搜索按钮打开搜索链接".into());
     }
+    let prompt = ai::render_prompt(item.prompt.as_deref().filter(|s| !s.is_empty()), &text, None);
+    let w = app.get_webview_window("action").ok_or("action window unavailable")?;
+    w.show().map_err(|e| e.to_string())?;
+    w.set_focus().map_err(|e| e.to_string())?;
+    app.emit("action-init", serde_json::json!({
+        "actionId": item.id, "name": item.name, "selectedText": text,
+        "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
+    })).map_err(|e| e.to_string())?;
+    Ok(())
+}
 
-    let app2 = app.clone();
-    tauri::async_runtime::spawn(async move {
-        dbg_log(&format!("[run_action] provider='{}' model='{}' url='{}/chat/completions'",
-                  provider.name, provider.model, provider.base_url.trim_end_matches('/')));
-        let emit = |ev: ai::StreamEvent| {
-            emit_ai(&app2, &request_id, ev);
-        };
-        let msgs = vec![serde_json::json!({ "role": "user", "content": prompt })];
-        match ai::stream_answer(&provider, None, msgs, emit).await {
-            Ok(_) => dbg_log("[run_action] stream done"),
-            Err(e) => {
-                dbg_log(&format!("[run_action] stream error: {}", e));
-                emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
-            }
-        }
-    });
+#[tauri::command]
+fn write_clipboard(text: String) -> Result<(), String> {
+    arboard::Clipboard::new().map_err(|e| e.to_string())?.set_text(text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_search(url: String) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(&url).map_err(|e| e.to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") { return Err("Only HTTP(S) search URLs are supported".into()); }
+    let wide: Vec<u16> = url.encode_utf16().chain(Some(0)).collect();
+    let result = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("open"), windows::core::PCWSTR(wide.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
+    if result.0 as isize <= 32 { return Err("Cannot open search URL".into()); }
     Ok(())
 }
 
@@ -469,6 +450,7 @@ async fn chat_send(
     session_id: String,
     message: String,
     request_id: String,
+    source: Option<String>,
 ) -> Result<(), String> {
     // lazily create session row, append user message, then stream reply and append it
     let cfg = state.config.lock().unwrap().clone();
@@ -489,7 +471,7 @@ async fn chat_send(
         let store = state.sessions.lock().unwrap();
         let store = store.as_ref().ok_or("session store unavailable")?;
         let user_msg = session::ChatMessage { role: "user".into(), content: message.clone() };
-        store.append(&session_id, "chat", &[user_msg])?;
+        store.append(&session_id, if source.as_deref() == Some("action") { "action" } else { "chat" }, &[user_msg])?;
         store.get(&session_id)?.map(|s| s.messages).unwrap_or_default()
     };
 
@@ -612,6 +594,8 @@ fn main() {
             start_hook,
             show_toolbar,
             hide_toolbar,
+            resize_toolbar,
+            hide_action,
             get_selection,
             get_config,
             run_action,
@@ -621,6 +605,8 @@ fn main() {
             get_session,
             delete_session,
             chat_send,
+            write_clipboard,
+            open_search,
             save_config,
             show_settings,
             test_provider,

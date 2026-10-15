@@ -17,6 +17,8 @@ pub struct AiProvider {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
+    #[serde(default = "default_actions")]
+    pub action_items: Vec<ActionItem>,
     #[serde(default)]
     pub ai_providers: Vec<AiProvider>,
     #[serde(default)]
@@ -29,8 +31,38 @@ pub struct AppConfig {
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], obsidian: None }
+        Self { action_items: default_actions(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], obsidian: None }
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionItem {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default = "enabled")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub is_built_in: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub search_engine: Option<String>,
+}
+
+fn enabled() -> bool { true }
+
+fn default_actions() -> Vec<ActionItem> {
+    serde_json::from_value(serde_json::json!([
+        {"id":"copy", "name":"Copy", "enabled":true, "isBuiltIn":true},
+        {"id":"search", "name":"Search", "enabled":true, "isBuiltIn":true,
+         "searchEngine":"google|https://www.google.com/search?q={{queryString}}"},
+        {"id":"explain", "name":"Explain", "enabled":true, "isBuiltIn":false,
+         "prompt":"选中内容：{{text}}\n\n语境：\n{{context}}\n\n请结合语境，用中文简明解释选中内容。优先依据语境判断人物、术语或指代；语境不足时明确说明。"},
+        {"id":"translate", "name":"Translate", "enabled":true, "isBuiltIn":false,
+         "prompt":"Translate the following into English (keep it if already English, improve fluency). Context is provided for accuracy.\n\nContext:\n{{context}}\n\nText to translate: {{text}}"}
+    ])).unwrap()
 }
 
 #[derive(Debug, Clone, Serialize)]

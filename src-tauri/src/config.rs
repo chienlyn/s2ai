@@ -13,7 +13,7 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
         return Err("Configuration must be a JSON object".into());
     }
     let updates = serde_json::to_value(updated).map_err(|e| e.to_string())?;
-    for key in ["aiProviders", "defaultProviderId", "mcpServers"] {
+    for key in ["aiProviders", "defaultProviderId", "mcpServers", "actionItems"] {
         let mut value = updates[key].clone();
         if let Some(entries) = value.as_array_mut() {
             for entry in entries {
@@ -52,7 +52,7 @@ mod tests {
         let original = json!({
             "triggerMode": "ctrlkey",
             "promptProfiles": [{"id": "research", "systemPrompt": "保留"}],
-            "actionItems": [{"id": "custom", "prompt": "{{text}}"}],
+            "actionItems": [{"id": "custom", "name":"Custom", "enabled":true, "isBuiltIn":false, "prompt": "{{text}}", "future":7}],
             "future": {"nested": [1, {"keep": true}]},
             "obsidian": {"enabled": true, "vaultPath": "vault", "future": {"keep": 7}},
             "aiProviders": [
@@ -67,13 +67,15 @@ mod tests {
         edits.ai_providers[0].model = "new".into();
         edits.default_provider_id = Some("keep".into());
         edits.mcp_servers[0].name = "after".into();
+        edits.action_items[0].prompt = Some("Revised {{text}}".into());
         // Simulate an Electron edit after the Tauri settings window was opened.
         let mut latest = original.clone();
         latest["obsidian"]["vaultPath"] = json!("new-vault");
+        latest["actionItems"][0]["future"] = json!(12);
         fs::write(&path, latest.to_string()).unwrap();
         let saved = save(&path, &edits).unwrap();
         let result: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        for key in ["triggerMode", "promptProfiles", "actionItems", "future", "obsidian"] {
+        for key in ["triggerMode", "promptProfiles", "future", "obsidian"] {
             assert_eq!(result[key], latest[key], "changed {key}");
         }
         assert_eq!(result["aiProviders"].as_array().unwrap().len(), 1);
@@ -82,17 +84,21 @@ mod tests {
         assert_eq!(result["defaultProviderId"], "keep");
         assert_eq!(result["mcpServers"][0]["name"], "after");
         assert_eq!(result["mcpServers"][0]["future"], json!({"keep": 11}));
+        assert_eq!(result["actionItems"][0]["future"], 12);
+        assert_eq!(result["actionItems"][0]["prompt"], "Revised {{text}}");
         assert_eq!(saved.obsidian.unwrap().vault_path, "new-vault");
 
         // Removing all entries must not resurrect disk-side entries.
         edits.ai_providers.clear();
         edits.mcp_servers.clear();
         edits.default_provider_id = None;
+        edits.action_items.clear();
         save(&path, &edits).unwrap();
         let result: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(result["aiProviders"], json!([]));
         assert_eq!(result["mcpServers"], json!([]));
         assert_eq!(result["defaultProviderId"], Value::Null);
+        assert_eq!(result["actionItems"], json!([]));
 
         for invalid in ["{broken", "[]", "null"] {
             fs::write(&path, invalid).unwrap();
