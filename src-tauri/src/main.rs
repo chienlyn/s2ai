@@ -367,8 +367,16 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         .as_ref()
         .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
         .or_else(|| cfg.ai_providers.first())
-        .cloned()
-        .ok_or("AI 未配置——在 %APPDATA%\\Select2AI\\config.json 填 aiProviders")?;
+        .cloned();
+    let provider = match provider {
+        Some(p) => p,
+        None => {
+            let _ = app.emit_to("action", "ai.event", ai::StreamEvent::Error {
+                error: "AI 未配置——在 %APPDATA%\\Select2AI\\config.json 填 aiProviders".into(),
+            });
+            return Err("AI 未配置".into());
+        }
+    };
 
     let prompt = match action_id.as_str() {
         "explain" => ai::render_prompt(
@@ -396,12 +404,18 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
 
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
+        eprintln!("[run_action] streaming with provider '{}' model '{}'", provider.name, provider.model);
         let emit = |ev: ai::StreamEvent| {
-            let _ = app2.emit_to("action", "ai.event", ev);
+            let r = app2.emit_to("action", "ai.event", ev);
+            if let Err(e) = &r { eprintln!("[run_action] emit_to failed: {}", e); }
         };
         let msgs = vec![serde_json::json!({ "role": "user", "content": prompt })];
-        if let Err(e) = ai::stream_answer(&provider, None, msgs, emit).await {
-            let _ = app2.emit_to("action", "ai.event", ai::StreamEvent::Error { error: e });
+        match ai::stream_answer(&provider, None, msgs, emit).await {
+            Ok(_) => eprintln!("[run_action] stream done"),
+            Err(e) => {
+                eprintln!("[run_action] stream error: {}", e);
+                let _ = app2.emit_to("action", "ai.event", ai::StreamEvent::Error { error: e });
+            }
         }
     });
     Ok(())
@@ -459,8 +473,16 @@ async fn chat_send(
         .as_ref()
         .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
         .or_else(|| cfg.ai_providers.first())
-        .cloned()
-        .ok_or("AI 未配置")?;
+        .cloned();
+    let provider = match provider {
+        Some(p) => p,
+        None => {
+            let _ = app.emit_to("chat", "ai.event", ai::StreamEvent::Error {
+                error: "AI 未配置".into(),
+            });
+            return Err("AI 未配置".into());
+        }
+    };
 
     let history: Vec<session::ChatMessage> = {
         let store = state.sessions.lock().unwrap();
@@ -618,6 +640,19 @@ fn main() {
             .inner_size(640.0, 520.0)
             .visible(false)
             .build()?;
+            // Intercept close on auxiliary windows → hide instead of destroy.
+            // Without this, get_webview_window returns None after first close.
+            for label in &["toolbar", "action", "chat", "settings"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    let wl = w.clone();
+                    w.on_window_event(move |ev| {
+                        if let tauri::WindowEvent::CloseRequested { api, .. } = ev {
+                            api.prevent_close();
+                            let _ = wl.hide();
+                        }
+                    });
+                }
+            }
             Ok(())
         })
         .run(tauri::generate_context!())
