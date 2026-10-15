@@ -43,6 +43,7 @@ mod obsidian;
 mod mcp;
 mod ai;
 mod session;
+mod config;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
@@ -308,14 +309,11 @@ fn get_config(state: State<AppState>) -> ai::AppConfig {
 
 #[tauri::command]
 fn save_config(state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
-    state.mcp.update_servers(config.mcp_servers.clone());
-    *state.config.lock().unwrap() = config.clone();
-    let path = config_path();
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    std::fs::write(&path, serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    let mut current = state.config.lock().unwrap();
+    let saved = config::save(&config_path(), &config)?;
+    state.mcp.update_servers(saved.mcp_servers.clone());
+    *current = saved;
+    Ok(())
 }
 
 #[tauri::command]
