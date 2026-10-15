@@ -123,7 +123,17 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await (await fetch(`http://${contextAddress}/ping`)).text(), 'ok');
   const main = await page('main');
   await until(() => main.evaluate('document.querySelector("#log").textContent.includes("context bridge:")'), 'bridge status visible');
-  await main.screenshot('parity-context-status');
+  assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'chat is shown automatically at startup');
+  assert.equal(await main.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'prototype diagnostics never appear on normal startup');
+  await until(() => main.evaluate('document.querySelector("#status").textContent === "hook active — hold Ctrl to test"'), 'hidden diagnostics still initialize the selection hook');
+  await chat.screenshot('parity-startup-chat');
+  const startupToolbar = await page('toolbar');
+  await main.evaluate(`window.__TAURI__.event.emit('selection', {text:'startup fixture',x:100,y:100})`);
+  await until(() => startupToolbar.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'selection event opens menu even with diagnostics hidden');
+  await until(() => startupToolbar.evaluate('document.querySelectorAll("button[data-id]").length === 3'), 'startup toolbar actions loaded');
+  await startupToolbar.screenshot('parity-startup-menu');
+  await startupToolbar.evaluate('hide()');
+  assert.equal(await main.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false);
   await chat.evaluate('window.__TAURI__.core.invoke("show_chat")');
   await chat.evaluate('document.querySelector("#inp").focus(); document.querySelector("#inp").value = "请验证 Markdown"; document.querySelector("#inp").setSelectionRange(document.querySelector("#inp").value.length,document.querySelector("#inp").value.length)');
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',modifiers:8,windowsVirtualKeyCode:13});

@@ -80,7 +80,7 @@ fn load_config() -> ai::AppConfig {
 
 #[derive(Debug)]
 enum HookEvent {
-    CtrlKeyDown { vk: u64, injected: bool },
+    CtrlKeyDown { vk: u64 },
     CtrlKeyUp { vk: u64 },
     OtherKeyDown,
     MouseInterfere, // wheel / button-down while holding Ctrl → void the hold
@@ -101,16 +101,17 @@ fn is_ctrl_vk(vk: u64) -> bool {
 unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
-        // LLKHF_INJECTED = 0x10 — marks our own SendInput Ctrl+C so we don't
-        // mistake the synthetic Ctrl for the user's hold (mirrors Electron's
-        // isReaderCopyKey: injected events carry a zero scan code + 0x10 flag).
-        let injected = (kb.flags.0 & 0x10) != 0;
+        // Ignore both halves of injected input. Our Ctrl+C key-up must not reset
+        // a physical hold and let its auto-repeat arm another selection request.
+        if (kb.flags.0 & 0x10) != 0 {
+            return CallNextHookEx(KB_HOOK, code, wparam, lparam);
+        }
         let vk = kb.vkCode as u64;
 
         let ev = match wparam.0 as u32 {
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 if is_ctrl_vk(vk) {
-                    Some(HookEvent::CtrlKeyDown { vk, injected })
+                    Some(HookEvent::CtrlKeyDown { vk })
                 } else {
                     Some(HookEvent::OtherKeyDown)
                 }
@@ -209,10 +210,9 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
     thread::spawn(move || {
         while let Ok(ev) = rx.recv() {
             match ev {
-                HookEvent::CtrlKeyDown { vk, injected } => {
-                    // Skip our own SendInput Ctrl+C (injected), and auto-repeat keydowns
-                    // (state>0 already means holding).
-                    if injected { continue; }
+                HookEvent::CtrlKeyDown { vk } => {
+                    // Injected input is filtered by the hook. Ignore auto-repeat;
+                    // this physical hold has already armed or fired its timer.
                     let state = CTRL_STATE.load(Ordering::SeqCst);
                     if state == -1 { continue; }
                     if state == 0 {
@@ -227,6 +227,7 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
                                 && req == REQUEST_ID.load(Ordering::SeqCst)
                             {
                                 CTRL_STATE.store(-1, Ordering::SeqCst);
+                                dbg_log("[hold] Ctrl threshold reached");
                                 pull_selection_with_retry(&app2, 0);
                             }
                         });
@@ -259,7 +260,10 @@ fn pull_selection_with_retry(app: &AppHandle, attempt: u32) {
         let (x, y) = get_cursor_pos();
         // Snapshot before showing/focusing the toolbar, while the source is still active.
         let captured = app.state::<AppState>().context.capture(&text, x, y, &program, &title);
-        if req != REQUEST_ID.load(Ordering::SeqCst) { return; }
+        if req != REQUEST_ID.load(Ordering::SeqCst) {
+            dbg_log("[pull] superseded before menu display");
+            return;
+        }
         {
             let state = app.state::<AppState>();
             *state.last_selection.lock().unwrap() =
@@ -294,7 +298,10 @@ fn show_toolbar(app: AppHandle, x: i32, y: i32) {
     let _ = app.emit("toolbar-refresh", ());
     if let Some(w) = app.get_webview_window("toolbar") {
         let _ = w.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y: y + 12 }));
-        let _ = w.show();
+        match w.show() {
+            Ok(()) => dbg_log("[toolbar] shown"),
+            Err(error) => dbg_log(&format!("[toolbar] show failed: {error}")),
+        }
         let _ = w.set_focus();
     }
 }
@@ -679,7 +686,7 @@ fn main() {
             )
             .title("Select2AI Chat")
             .inner_size(700.0, 540.0)
-            .visible(false)
+            .visible(true)
             .build()?;
             tauri::WebviewWindowBuilder::new(
                 app,
@@ -707,4 +714,32 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod hook_tests {
+    use super::*;
+    use windows::Win32::UI::WindowsAndMessaging::KBDLLHOOKSTRUCT_FLAGS;
+
+    #[test]
+    fn synthetic_copy_release_must_not_end_the_physical_ctrl_hold() {
+        let (tx, rx) = mpsc::channel();
+        // Exercise the Windows hook boundary without injecting input into live apps.
+        let previous = unsafe { std::ptr::replace(std::ptr::addr_of_mut!(TX), Some(tx)) };
+        let mut key = KBDLLHOOKSTRUCT {
+            vkCode: VK_LCONTROL.0 as u32,
+            flags: KBDLLHOOKSTRUCT_FLAGS(0x10),
+            ..Default::default()
+        };
+        unsafe { keyboard_hook(HC_ACTION as i32, WPARAM(WM_KEYUP as usize), LPARAM(&key as *const _ as isize)); }
+        let synthetic = rx.try_recv();
+        key.flags = KBDLLHOOKSTRUCT_FLAGS(0);
+        unsafe { keyboard_hook(HC_ACTION as i32, WPARAM(WM_KEYUP as usize), LPARAM(&key as *const _ as isize)); }
+        let physical = rx.try_recv();
+        unsafe { *std::ptr::addr_of_mut!(TX) = previous; }
+        assert!(matches!(synthetic, Err(mpsc::TryRecvError::Empty)),
+            "injected Ctrl+C release must never reset the physical hold state");
+        assert!(matches!(physical, Ok(HookEvent::CtrlKeyUp { vk }) if vk == VK_LCONTROL.0 as u64),
+            "real Ctrl release must still reset the hold");
+    }
 }

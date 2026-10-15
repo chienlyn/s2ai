@@ -21,6 +21,14 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
+### Next local preview: 0.3.0-alpha.2
+
+Normal startup now opens chat directly; the prototype diagnostic page stays
+hidden but continues initializing the selection hook and forwarding menu events.
+Injected keyboard events (including Ctrl+C key-up) no longer reset physical
+Ctrl-hold state. Keep only one Select2AI/Praxis process running during testing.
+The published alpha.1 link above is retained until this preview is released.
+
 ### Two development tracks
 
 This release and README describe **`main`**, the Electron-parity track. The

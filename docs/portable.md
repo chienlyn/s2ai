@@ -2,7 +2,8 @@
 
 1. Extract the **entire ZIP** to a writable folder, not the ZIP preview.
 2. Close other Praxis / Select2AI instances to avoid hotkey and port conflicts.
-3. Double-click **Start-Select2AI.cmd**. No app installation or admin rights.
+3. Double-click **Start-Select2AI.cmd** to open chat directly; the prototype
+   diagnostic window stays hidden. No app installation or admin rights.
 4. Open Settings and configure your OpenAI-compatible base URL, model and API key.
 5. Select text in another app, hold Ctrl for at least 350 ms, and choose an action.
    Chat and action answers display Markdown in a light reading view.
@@ -42,3 +43,8 @@ to selected text.
   Physical Ctrl-hold acquisition still needs manual desktop testing.
 
 See `BUILD.txt` for the source revision, version and executable SHA256.
+
+If the Ctrl-hold menu does not appear, close other Select2AI/Praxis instances and
+test selected text in a normal, non-elevated source window. Inspect
+`data\Select2AI\debug.log` for hold, selection and toolbar messages. Do not start
+multiple copies while troubleshooting; they share global input and the bridge port.
