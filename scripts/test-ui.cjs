@@ -355,7 +355,12 @@ const server = http.createServer(async (req, res) => {
   assert.deepEqual(oldAction.messages.slice(0,4), originalAction.messages, 'old conversation retained unchanged');
   await chat.evaluate(`openS(${JSON.stringify(actionSid)})`);
   await until(() => chat.evaluate('document.querySelectorAll(".assistant .diagram svg").length === 2'), 'action history reopens in chat');
-  await action.evaluate('closeAction()');
+  assert.equal(await action.evaluate('document.querySelector("#inp").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), true, 'input keeps native context menu');
+  assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true);
+  assert.equal(await action.evaluate('const range=document.createRange(); range.selectNodeContents(document.querySelector("#out h2")); window.getSelection().removeAllRanges(); window.getSelection().addRange(range); document.querySelector("#out").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), true, 'selected answer keeps native copy menu');
+  assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true);
+  assert.equal(await action.evaluate('window.getSelection().removeAllRanges(); document.querySelector(".hdr").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), false, 'right click outside editable/selected text is handled');
+  await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'right click hides action');
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'action close hides without ACL error');
   const beforeReopen = requestCount;
   const answerBeforeReopen = await action.evaluate('document.querySelector("#out").textContent');

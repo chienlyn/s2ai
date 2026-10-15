@@ -117,6 +117,10 @@
       catch (error) { showError(error); }
     }
     function closeAction() { invoke('hide_action').catch(showError); }
+    document.addEventListener('contextmenu', event => {
+      if (event.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])') || window.getSelection()?.toString()) return;
+      event.preventDefault(); closeAction();
+    });
   </script>
 </body>
 </html>
