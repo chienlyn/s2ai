@@ -6,28 +6,37 @@
     <h3>Select2AI Tauri Prototype</h3>
     <p>Trigger: hold <b>Ctrl</b> for ≥350ms while text is selected.</p>
     <p id="status">hook starting…</p>
-    <button onclick="invoke('show_chat')">打开 Chat</button>
-    <button onclick="invoke('show_settings')">设置</button>
+    <button onclick="window.invoke ? invoke('show_chat') : alert('invoke missing')">打开 Chat</button>
+    <button onclick="window.invoke ? invoke('show_settings') : alert('invoke missing')">设置</button>
+    <button onclick="log('button click works')">测试点击</button>
     <pre id="log" style="font-size:11px;color:#888"></pre>
   </div>
   <script>
-    const { invoke } = window.__TAURI__.core;
-    const { listen } = window.__TAURI__.event;
-    window.invoke = invoke;   // expose for inline onclick handlers
-    const log = (m) => {
+    function log(m) {
       document.getElementById('log').textContent =
         `[${new Date().toLocaleTimeString()}] ${m}\n` +
         document.getElementById('log').textContent;
-    };
-    invoke('start_hook').then(
-      () => document.getElementById('status').textContent = 'hook active — hold Ctrl to test',
-      (e) => document.getElementById('status').textContent = 'hook FAILED: ' + e
-    );
-    listen('selection', (e) => {
-      const { x, y, text } = e.payload;
-      log('selection: ' + text.slice(0, 80));
-      invoke('show_toolbar', { x, y });
-    });
+    }
+    window.log = log;
+    // diagnostic: is Tauri injected?
+    log('__TAURI__: ' + (window.__TAURI__ ? 'present, keys: ' + Object.keys(window.__TAURI__).join(',') : 'MISSING'));
+    if (!window.__TAURI__) { document.getElementById('status').textContent = 'FATAL: __TAURI__ not injected'; }
+    else {
+      const { invoke } = window.__TAURI__.core;
+      const { listen } = window.__TAURI__.event;
+      window.invoke = invoke;
+      window.listen = listen;
+      invoke('start_hook').then(
+        () => document.getElementById('status').textContent = 'hook active — hold Ctrl to test',
+        (e) => document.getElementById('status').textContent = 'hook FAILED: ' + e
+      );
+      listen('selection', (e) => {
+        const { x, y, text } = e.payload;
+        log('selection: ' + text.slice(0, 80));
+        invoke('show_toolbar', { x, y });
+      });
+      listen('ai.event', (e) => log('ai.event: ' + JSON.stringify(e.payload).slice(0, 120)));
+    }
   </script>
 </body>
 </html>
