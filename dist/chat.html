@@ -42,7 +42,7 @@
     <div class="slist" id="slist"></div>
   </div>
   <div class="main">
-    <div class="top"><button onclick="toggleSide()" title="切换侧栏 (Ctrl+B)">☰</button> <button id="settings" onclick="invoke('show_settings').catch(showError)">设置</button><span id="status" role="status" aria-live="polite" hidden>处理中…</span></div>
+    <div class="top"><button onclick="toggleSide()" title="切换侧栏 (Ctrl+B)">☰</button> <button id="settings" onclick="invoke('show_settings').catch(showError)">设置</button> <button id="action" hidden onclick="invoke('show_action').catch(showError)">划词回答</button><span id="status" role="status" aria-live="polite" hidden>处理中…</span></div>
     <div id="err" class="err" role="alert" hidden></div>
     <div class="msgs" id="msgs"></div>
     <div class="in">
@@ -55,6 +55,8 @@
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     let sid = null, curAssistant = null, busy = false, requestId = null;
+
+    listen('action-init', () => { document.getElementById('action').hidden = false; });
 
     function toggleSide() { const side = document.querySelector('.side'); side.hidden = !side.hidden; side.style.display = side.hidden ? 'none' : ''; }
     document.addEventListener('keydown', e => {

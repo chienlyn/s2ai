@@ -327,6 +327,13 @@ fn hide_action(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn show_action(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("action").ok_or("action unavailable")?;
+    window.show().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn get_selection(state: State<AppState>) -> Option<LastSelection> {
     state.last_selection.lock().unwrap().clone()
 }
@@ -638,6 +645,7 @@ fn main() {
             hide_toolbar,
             resize_toolbar,
             hide_action,
+            show_action,
             get_selection,
             get_context_status,
             get_config,
@@ -679,6 +687,7 @@ fn main() {
             .title("Select2AI")
             .inner_size(500.0, 400.0)
             .decorations(false)
+            .skip_taskbar(true)
             .visible(false)
             .build()?;
             tauri::WebviewWindowBuilder::new(
@@ -697,6 +706,7 @@ fn main() {
             )
             .title("Select2AI Settings")
             .inner_size(640.0, 520.0)
+            .skip_taskbar(true)
             .visible(false)
             .build()?;
             if let Some(chat) = app.get_webview_window("chat") {

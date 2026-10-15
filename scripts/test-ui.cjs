@@ -56,6 +56,34 @@ let requestCount = 0;
 const requests = [];
 const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + answer;
 const clients = [];
+function nativeWindows(pid) {
+  const source = `
+    Add-Type -TypeDefinition 'using System;using System.Text;using System.Collections.Generic;using System.Runtime.InteropServices;public class Windows{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern IntPtr GetWindowLongPtr(IntPtr h,int index);[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public class Row{public long handle;public string title;public long style;public bool visible;}public static Row[] ForProcess(uint pid){var rows=new List<Row>();EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var s=new StringBuilder(256);GetWindowText(h,s,256);if(id==pid&&s.ToString().StartsWith("Select2AI"))rows.Add(new Row{handle=h.ToInt64(),title=s.ToString(),style=GetWindowLongPtr(h,-20).ToInt64(),visible=IsWindowVisible(h)});return true;},IntPtr.Zero);return rows.ToArray();}}'
+    @( [Windows]::ForProcess(${pid}) ) | ConvertTo-Json -Compress
+  `;
+  return JSON.parse(execFileSync('powershell.exe', ['-NoProfile','-EncodedCommand', Buffer.from(source,'utf16le').toString('base64')], {encoding:'utf8',windowsHide:true}));
+}
+function assertSingleTaskbarEntry() {
+  const windows = nativeWindows(child.pid);
+  assert.equal(windows.length, 5, 'inspect all actual native app windows');
+  // tao uses ITaskbarList.DeleteTab, not WS_EX_TOOLWINDOW. Inspect Explorer's
+  // actual buttons, matching native handles so other running versions are ignored.
+  const ids = windows.map(w => 'Window: 0x' + w.handle.toString(16));
+  const source = `
+    Add-Type -AssemblyName UIAutomationClient; Add-Type -AssemblyName UIAutomationTypes
+    $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty,'Shell_TrayWnd')
+    $tray=[System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,$condition)
+    if(!$tray){throw 'Explorer taskbar unavailable'}
+    $ids=@(${ids.map(id => "'" + id + "'").join(',')})
+    $buttons=@($tray.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition) | Where-Object {$ids -contains $_.Current.AutomationId} | ForEach-Object {@{id=$_.Current.AutomationId;name=$_.Current.Name}})
+    ConvertTo-Json -InputObject $buttons -Compress
+  `;
+  const buttons = JSON.parse(execFileSync('powershell.exe', ['-NoProfile','-EncodedCommand', Buffer.from(source,'utf16le').toString('base64')], {encoding:'utf8',windowsHide:true}));
+  fs.writeFileSync(path.join(artifacts, 'parity-taskbar-windows.json'), JSON.stringify({windows, buttons}, null, 2));
+  assert.equal(buttons.length, 1, 'Explorer displays only one app taskbar button');
+  assert.equal(buttons[0].id, 'Window: 0x' + windows.find(w => w.title === 'Select2AI Chat').handle.toString(16));
+  assert.match(buttons[0].name, /- 1 running window$/, 'group contains chat only, not hidden auxiliary entries');
+}
 const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/context-fixture') {
     res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
@@ -126,6 +154,8 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'chat is shown automatically at startup');
   assert.equal(await main.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'prototype diagnostics never appear on normal startup');
   await until(() => main.evaluate('document.querySelector("#status").textContent === "hook active — hold Ctrl to test"'), 'hidden diagnostics still initialize the selection hook');
+  assert.equal(await chat.evaluate('document.querySelector("#action").hidden'), true, 'do not offer empty action window on startup');
+  assertSingleTaskbarEntry();
   await chat.screenshot('parity-startup-chat');
   const startupToolbar = await page('toolbar');
   await main.evaluate(`window.__TAURI__.event.emit('selection', {text:'startup fixture',x:100,y:100})`);
@@ -254,6 +284,16 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate('document.querySelectorAll(".assistant .diagram svg").length === 2'), 'action history reopens in chat');
   await action.evaluate('closeAction()');
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'action close hides without ACL error');
+  const beforeReopen = requestCount;
+  const answerBeforeReopen = await action.evaluate('document.querySelector("#out").textContent');
+  await until(() => chat.evaluate('!document.querySelector("#action").hidden'), 'return-to-action entry appears after first action');
+  await chat.screenshot('parity-chat-action-entry');
+  await chat.evaluate('document.querySelector("#action").click()');
+  await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'current answer reopened from chat');
+  assert.equal(await action.evaluate('document.querySelector("#out").textContent'), answerBeforeReopen);
+  assert.equal(requestCount, beforeReopen, 'reopen must not send another AI request');
+  await action.evaluate('document.querySelector("#out").scrollTop=0');
+  await action.screenshot('parity-action-reopened');
   const hostile = '<img src=x onerror="window.__markdownAttackExecuted=true">\n\n[jump](javascript:alert(1))';
   await action.evaluate(`MarkdownView.render(document.querySelector('#out'), ${JSON.stringify(hostile)}, true)`);
   assert.deepEqual(await action.evaluate('({active: !!document.querySelector("#out img, #out a"), executed: !!window.__markdownAttackExecuted, text: document.querySelector("#out").textContent})'),
@@ -267,6 +307,13 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#settings").click()');
   await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'settings accessible from chat without diagnostic page');
   await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'settings form loaded');
+  assertSingleTaskbarEntry();
+  const settingsWindow = nativeWindows(child.pid).find(w => w.title === 'Select2AI Settings');
+  execFileSync('powershell.exe', ['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Close{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}';[Close]::PostMessage([IntPtr]${settingsWindow.handle},0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null`], {windowsHide:true});
+  await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'settings close hides window');
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'settings can reopen without taskbar entry');
+  assertSingleTaskbarEntry();
   assert.equal(await settings.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await settings.screenshot('parity-settings');
   await settings.evaluate('addMcp(); document.querySelector("#mcps").scrollIntoView()');

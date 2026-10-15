@@ -10,6 +10,10 @@
 
 The chat header has a Settings button. Closing the chat window exits this build
 and stops its background hooks; it does not leave an invisible tray process.
+Only chat appears in the taskbar. Settings and action answers are still separate
+windows, but no longer create taskbar entries. After using an action, the chat
+header shows **划词回答** to reopen its current answer without generating again.
+Closing Settings or the action window hides it; reopen it from the chat header.
 
 ## Data isolation
 

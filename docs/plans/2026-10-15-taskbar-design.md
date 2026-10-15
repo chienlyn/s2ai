@@ -10,8 +10,10 @@ header entry to return to the current action answer after its window is closed
 or covered; reopening must not regenerate or allocate a session. Show that entry
 only after an action is initialized in this app run. Closing chat still exits.
 
-Verify actual Windows taskbar-relevant extended styles for all five windows,
-including when settings and action are visible. Exercise hide/reopen of settings
+Verify Explorer's actual taskbar buttons via Windows UI Automation, matching
+native window handles to the test process. tao uses ITaskbarList.DeleteTab rather
+than WS_EX_TOOLWINDOW, so extended styles are not evidence of exclusion. Check
+both startup and when settings and action are visible. Exercise hide/reopen of settings
 and action, confirm existing answer/session unchanged, rerun desktop regression,
 inspect screenshots, and produce a distinctly versioned local portable package.
 Leave settings-in-main-window integration for a later stage.
