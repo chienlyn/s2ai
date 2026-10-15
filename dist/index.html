@@ -13,6 +13,7 @@
   <script>
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
+    window.invoke = invoke;   // expose for inline onclick handlers
     const log = (m) => {
       document.getElementById('log').textContent =
         `[${new Date().toLocaleTimeString()}] ${m}\n` +
