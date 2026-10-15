@@ -6,9 +6,9 @@ and source context into the lightweight Tauri runtime.
 
 ## Download and run without installation
 
-**[v0.3.0-alpha.1 release and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.1)**
+**[v0.3.0-alpha.10 release and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.10)**
 
-1. Download `Select2AI-0.3.0-alpha.1-windows-x64-portable.zip` and extract it fully
+1. Download `Select2AI-0.3.0-alpha.10-windows-x64-portable.zip` and extract it fully
    to a writable folder.
 2. Close other Praxis / Select2AI instances, then run **Start-Select2AI.cmd**.
 3. Configure your AI provider in Settings. Select text and hold Ctrl for at least
@@ -21,7 +21,11 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.10
+### Current preview: 0.3.0-alpha.10
+
+See the [release notes](docs/releases/v0.3.0-alpha.10.md) for changes since alpha.1,
+verification scope and remaining limitations. This closes the current iteration;
+additional visual customization is deferred.
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -59,9 +63,8 @@ Ctrl-hold acquisition now rejects unchanged clipboard contents and blank text.
 Copying a selection identical to the old clipboard is still accepted. Editors
 that implement Ctrl+C as “copy current line” without a selection remain a known
 limitation of clipboard-based acquisition.
-The published alpha.1 link above is retained until this preview is released.
 
-### Chat Profiles and MCP (local alpha.8)
+### Chat Profiles and MCP (introduced in alpha.8)
 
 1. In Settings → MCP, add and enable an HTTP MCP server.
 2. In Profiles, add a profile and explicitly check its associated MCP servers.
@@ -80,7 +83,7 @@ re-execute tools. With no profiles configured, chat remains ordinary text chat.
 This stage uses the existing HTTP MCP client; stdio and legacy SSE transport
 are not implemented. Actions have their own associations, separate from Profiles.
 
-### Selection actions and prerequisite retrieval (local alpha.9)
+### Selection actions and prerequisite retrieval (introduced in alpha.9)
 
 Expand an AI action in Settings → Selection actions to check its MCP servers.
 **On demand** (default) lets the model decide whether to call tools. **Retrieve
@@ -231,9 +234,11 @@ rejection. The optional UI test uses an installed Chrome (override path with
 over Chrome's debugging pipe, and verifies page → extension → HTTP → action →
 local AI request, then Word → contextual request and regeneration. It restores
 the prior Word document/selection and closes only its own fixture. Desktop tests
-temporarily change focus. Action invocation uses IPC: the physical Ctrl-hold
-hook, clipboard selection acquisition and browser-search launching are not
-automatically exercised, since the hook deliberately rejects injected Ctrl.
+temporarily change focus. The WPF clipboard regression also checks stale text,
+an identical-text copy, whitespace and a different selection, restoring the
+original clipboard formats afterward. Action invocation in the UI test uses IPC;
+physical Ctrl-hold and browser-search launching still require manual testing,
+since the hook deliberately rejects injected Ctrl.
 
 ## Build a portable ZIP
 

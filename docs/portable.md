@@ -1,5 +1,9 @@
 # Select2AI portable preview — Windows x64
 
+Version **0.3.0-alpha.10**. Exit the previous version from its tray before
+starting this one. Keep existing configuration/history backed up; no data is
+bundled with the download.
+
 1. Extract the **entire ZIP** to a writable folder, not the ZIP preview.
 2. Close other Praxis / Select2AI instances to avoid hotkey and port conflicts.
 3. Double-click **Start-Select2AI.cmd** to open chat directly; the prototype
@@ -119,6 +123,9 @@ to selected text.
   Obsidian parity remain open.
 - Automated verification uses isolated app data and a local AI fixture. Real
   Chrome extension and Word context requests, Word COM and WPF UIA were tested.
+  The packaged EXE passed default-hotkey, native dragging, generation-preserving
+  toggle, MCP and portable-launcher checks. One expanded Word rerun could not
+  acquire foreground focus; an earlier full context regression passed.
   Physical Ctrl-hold acquisition still needs manual desktop testing.
 
 See `BUILD.txt` for the source revision, version and executable SHA256.
