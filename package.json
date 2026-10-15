@@ -3,5 +3,15 @@
     "productName": "Select2AI",
     "version": "0.1.0"
   },
-  "tauri": {}
+  "private": true,
+  "scripts": {
+    "build": "esbuild frontend/markdown.js --bundle --format=iife --global-name=MarkdownView --outfile=dist/markdown.js"
+  },
+  "tauri": {},
+  "dependencies": {
+    "mermaid": "12.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
 }

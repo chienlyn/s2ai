@@ -1,0 +1,78 @@
+import mermaid from 'mermaid';
+
+mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
+
+const revisions = new WeakMap();
+let diagramId = 0;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const inline = s => esc(s)
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+
+// Same lightweight Markdown subset as Electron, shared by both Tauri windows.
+export async function render(element, text, complete = false) {
+  const revision = (revisions.get(element) || 0) + 1;
+  revisions.set(element, revision);
+  const output = [], diagrams = [];
+  let code = null, language = '', list = null, table = [];
+  const flushList = () => { if (list) { output.push(`</${list}>`); list = null; } };
+  const flushTable = () => {
+    if (!table.length) return;
+    const [head, ...rows] = table;
+    const cells = (row, tag) => row.map(cell => `<${tag}>${inline(cell)}</${tag}>`).join('');
+    output.push(`<table><thead><tr>${cells(head, 'th')}</tr></thead><tbody>${rows.map(row => `<tr>${cells(row, 'td')}</tr>`).join('')}</tbody></table>`);
+    table = [];
+  };
+  const flushCode = () => {
+    if (code === null) return;
+    const source = code.join('\n');
+    if (language === 'mermaid') {
+      const index = diagrams.push(source) - 1;
+      output.push(`<div class="diagram" data-diagram="${index}"><pre><code>${esc(source)}</code></pre></div>`);
+    } else output.push(`<pre><code>${esc(source)}</code></pre>`);
+    code = null;
+  };
+  for (const line of text.split('\n')) {
+    if (line.trim().startsWith('```')) {
+      flushList(); flushTable();
+      if (code !== null) flushCode();
+      else { code = []; language = line.trim().slice(3).trim().toLowerCase(); }
+      continue;
+    }
+    if (code !== null) { code.push(line); continue; }
+    if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+      flushList();
+      if (!/^\|[\s\-:|]+\|$/.test(line.trim())) table.push(line.trim().slice(1, -1).split('|').map(s => s.trim()));
+      continue;
+    }
+    flushTable();
+    const heading = line.match(/^(#{1,4})\s+(.*)$/);
+    if (heading) { flushList(); const level = heading[1].length + 1; output.push(`<h${level}>${inline(heading[2])}</h${level}>`); continue; }
+    const item = line.match(/^\s*(?:([-*•])|\d+\.)\s+(.*)$/);
+    if (item) {
+      const tag = item[1] ? 'ul' : 'ol';
+      if (list !== tag) { flushList(); list = tag; output.push(`<${tag}>`); }
+      output.push(`<li>${inline(item[2])}</li>`);
+      continue;
+    }
+    flushList();
+    if (line.trim()) output.push(`<p>${inline(line)}</p>`);
+  }
+  flushList(); flushTable(); flushCode();
+  element.classList.add('md');
+  element.innerHTML = output.join('\n');
+  // Do not try to parse unfinished Mermaid syntax while streaming.
+  if (!complete) return;
+  for (const [index, source] of diagrams.entries()) {
+    const holder = element.querySelector(`[data-diagram="${index}"]`);
+    try {
+      const { svg } = await mermaid.render(`diagram-${++diagramId}`, source);
+      if (revisions.get(element) !== revision) return;
+      holder.innerHTML = svg;
+    } catch {
+      // Keep readable source for invalid/unsupported diagrams.
+    }
+  }
+}

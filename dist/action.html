@@ -2,11 +2,13 @@
 <html>
 <head>
   <meta charset="utf-8"/>
+  <link rel="stylesheet" href="markdown.css"/>
+  <script src="markdown.js"></script>
   <style>
     body { margin:0; font:14px/1.6 system-ui; background:#1c1c20; color:#e5e5ea; overflow:hidden; display:flex; flex-direction:column; height:100vh; }
     .hdr { padding:10px 14px; border-bottom:1px solid #333; font-size:12px; color:#888; display:flex; justify-content:space-between; }
     .sel { color:#7ab; max-height:2.6em; overflow:hidden; text-overflow:ellipsis; }
-    .body { flex:1; overflow-y:auto; padding:12px 14px; white-space:pre-wrap; }
+    .body { flex:1; overflow-y:auto; padding:12px 14px; }
     .close { cursor:pointer; color:#888; } .close:hover { color:#fff; }
   </style>
 </head>
@@ -21,16 +23,20 @@
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     const out = document.getElementById('out');
+    let answerText = '';
     listen('action-init', (e) => {
       document.getElementById('aid').textContent = e.payload.actionId;
       document.getElementById('sel').textContent = e.payload.selectedText.slice(0, 120);
-      out.textContent = '';
+      answerText = '';
+      MarkdownView.render(out, answerText);
     });
     listen('ai-event', (e) => {
       const ev = e.payload;
-      if (ev.type === 'text') out.textContent += ev.text;
-      else if (ev.type === 'error') out.textContent += '\n[error] ' + ev.error;
-      else if (ev.type === 'done') { /* stream finished */ }
+      if (ev.type === 'text' || ev.type === 'error') {
+        answerText += ev.type === 'text' ? ev.text : '\n[error] ' + ev.error;
+        MarkdownView.render(out, answerText, ev.type === 'error');
+      }
+      else if (ev.type === 'done') MarkdownView.render(out, answerText, true);
     });
     async function close() {
       const { getCurrentWindow } = window.__TAURI__.window;

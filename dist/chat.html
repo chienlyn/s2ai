@@ -2,6 +2,8 @@
 <html>
 <head>
   <meta charset="utf-8"/>
+  <link rel="stylesheet" href="markdown.css"/>
+  <script src="markdown.js"></script>
   <style>
     * { box-sizing:border-box; }
     body { margin:0; font:14px/1.6 system-ui; background:#1c1c20; color:#e5e5ea; display:flex; height:100vh; }
@@ -53,8 +55,8 @@
     async function openS(id) {
       sid = id;
       const s = await invoke('get_session', { id });
-      document.getElementById('msgs').innerHTML = (s?.messages||[]).map(m =>
-        `<div class="m ${m.role}"><div class="role">${m.role}</div>${esc(m.content)}</div>`).join('');
+      document.getElementById('msgs').innerHTML = '';
+      for (const m of s?.messages || []) addMsg(m.role, m.content, true);
       loadList();
       scrollBottom();
     }
@@ -67,10 +69,13 @@
       curAssistant = addMsg('assistant', '');
       await invoke('chat_send', { sessionId: sid, message: text });
     }
-    function addMsg(role, content) {
+    function addMsg(role, content, complete = false) {
       const d = document.createElement('div');
       d.className = 'm ' + role;
-      d.innerHTML = `<div class="role">${role}</div><span class="c">${esc(content)}</span>`;
+      d.innerHTML = `<div class="role">${role === 'user' ? '你' : '助手'}</div><div class="c"></div>`;
+      d.answerText = content;
+      if (role === 'assistant') MarkdownView.render(d.querySelector('.c'), content, complete);
+      else d.querySelector('.c').textContent = content;
       document.getElementById('msgs').appendChild(d);
       scrollBottom();
       return d;
@@ -82,9 +87,15 @@
       if (!curAssistant) return;
       const c = curAssistant.querySelector('.c');
       const ev = e.payload;
-      if (ev.type === 'text') { c.textContent += ev.text; scrollBottom(); }
-      else if (ev.type === 'error') { c.textContent += '\n[error] ' + ev.error; }
-      else if (ev.type === 'done') { curAssistant = null; loadList(); }
+      if (ev.type === 'text' || ev.type === 'error') {
+        curAssistant.answerText += ev.type === 'text' ? ev.text : '\n[error] ' + ev.error;
+        MarkdownView.render(c, curAssistant.answerText, ev.type === 'error');
+        scrollBottom();
+      }
+      else if (ev.type === 'done') {
+        MarkdownView.render(c, curAssistant.answerText, true);
+        curAssistant = null; loadList();
+      }
     });
 
     async function saveToOb() {
