@@ -4,12 +4,12 @@
 .md h2 { font-size:18px; } .md h3 { font-size:16px; }
 .md h4, .md h5 { font-size:14px; }
 .md ul, .md ol { margin:6px 0; padding-left:24px; }
-.md pre { background:#1f1f23; color:#e5e5ea; border:1px solid #444; border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; white-space:pre; }
+.md pre { background:#1f1f23; color:#e5e5ea; border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; white-space:pre; }
 .md code { font-family:ui-monospace,monospace; font-size:12.5px; }
-.md p code, .md li code { background:rgba(128,128,128,.15); border-radius:4px; padding:1px 4px; }
+.md p code, .md li code { background:#f0f0f3; border-radius:4px; padding:1px 4px; }
 .md table { border-collapse:collapse; margin:8px 0; font-size:12.5px; }
-.md th, .md td { border:1px solid #888; padding:5px 10px; text-align:left; }
-.md th { background:rgba(128,128,128,.12); font-weight:600; }
-.md a { color:#609de6; }
+.md th, .md td { border:1px solid #ddd; padding:5px 10px; text-align:left; }
+.md th { background:#f5f5f7; font-weight:600; }
+.md a { color:#2563a6; }
 .md .diagram { overflow:auto; margin:8px 0; background:#fff; color:#1d1d1f; border-radius:6px; }
 .md .diagram svg { max-width:100%; height:auto; }

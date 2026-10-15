@@ -5,11 +5,12 @@
   <link rel="stylesheet" href="markdown.css"/>
   <script src="markdown.js"></script>
   <style>
-    body { margin:0; font:14px/1.6 system-ui; background:#1c1c20; color:#e5e5ea; overflow:hidden; display:flex; flex-direction:column; height:100vh; }
-    .hdr { padding:10px 14px; border-bottom:1px solid #333; font-size:12px; color:#888; display:flex; justify-content:space-between; }
-    .sel { color:#7ab; max-height:2.6em; overflow:hidden; text-overflow:ellipsis; }
-    .body { flex:1; overflow-y:auto; padding:12px 14px; }
-    .close { cursor:pointer; color:#888; } .close:hover { color:#fff; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; overflow:hidden; display:flex; flex-direction:column; height:100vh; color-scheme:light; }
+    .hdr { padding:10px 14px; border-bottom:1px solid #eee; font-size:12px; color:#888; display:flex; gap:12px; align-items:center; }
+    .sel { flex:1; min-width:0; color:#555; max-height:2.6em; overflow:auto; overflow-wrap:anywhere; }
+    .body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; }
+    .close { cursor:pointer; color:#888; } .close:hover { color:#333; }
   </style>
 </head>
 <body>

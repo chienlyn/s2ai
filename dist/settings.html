@@ -4,21 +4,23 @@
   <meta charset="utf-8"/>
   <style>
     * { box-sizing:border-box; }
-    body { margin:0; font:14px/1.5 system-ui; background:#1c1c20; color:#e5e5ea; padding:18px; }
-    h3 { margin:0 0 14px; font-size:14px; color:#aaa; font-weight:500; }
-    .prov { border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:10px; }
-    .prov input { width:100%; background:#26262c; border:1px solid #333; color:#eee; padding:7px 9px; border-radius:5px; margin:4px 0; font-size:13px; }
+    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; padding:20px 24px; color-scheme:light; }
+    h3 { margin:0 0 14px; font-size:14px; color:#1d1d1f; font-weight:600; }
+    .prov { border:1px solid #e8e8ec; border-radius:8px; padding:14px; margin-bottom:12px; background:#fafafc; }
+    .prov input, .prov select, .prov textarea { width:100%; background:#fff; border:1px solid #ddd; color:#1d1d1f; padding:7px 9px; border-radius:7px; margin:4px 0; font:inherit; font-size:13px; }
+    .prov input[type=radio], .prov input[type=checkbox] { width:auto; }
     .prov .row { display:flex; gap:8px; }
-    .prov .row input { flex:1; }
-    label { font-size:11px; color:#888; display:block; margin-top:6px; }
-    button { background:#2a4; border:none; color:#fff; padding:7px 14px; border-radius:6px; cursor:pointer; font-size:13px; }
-    button.ghost { background:#333; }
-    button.test { background:#246; padding:4px 10px; font-size:12px; }
+    .prov .row input { flex:1; min-width:0; }
+    label { font-size:12px; color:#666; display:block; margin-top:6px; }
+    button { background:#1f1f23; border:none; color:#fff; padding:7px 16px; border-radius:8px; cursor:pointer; font-size:12.5px; }
+    button:hover { opacity:.85; }
+    button.ghost { background:#f0f0f3; color:#333; }
+    button.test { background:#f0f0f3; color:#333; padding:4px 10px; font-size:12px; }
     .msg { font-size:12px; margin:8px 0; min-height:18px; }
-    .msg.ok { color:#6c6; } .msg.err { color:#e66; }
-    .models { font-size:11px; color:#8ac; max-height:60px; overflow-y:auto; margin-top:4px; }
-    .bar { display:flex; gap:8px; margin-top:14px; }
-    .del { float:right; background:none; border:none; color:#e66; cursor:pointer; font-size:12px; }
+    .msg.ok { color:#237a3b; } .msg.err { color:#cf1322; }
+    .models { font-size:11px; color:#555; max-height:60px; overflow-y:auto; margin-top:4px; }
+    .bar { display:flex; gap:10px; margin-top:14px; align-items:center; }
+    .del { float:right; background:none; border:none; color:#cf1322; cursor:pointer; font-size:12px; }
   </style>
 </head>
 <body>

@@ -18,6 +18,9 @@ Tauri prototype — validate that the Windows global-selection pipeline can be r
 - Chat and action answers use a shared local Markdown/Mermaid renderer. Stored
   answers remain raw Markdown. Mermaid is rendered after streaming completes;
   invalid diagrams retain their source text.
+- Chat, action and the current settings forms use Electron's light palette;
+  the floating toolbar remains dark. Settings categories and chat controls still
+  need further parity work.
 
 ## Not yet at Electron parity
 

@@ -113,14 +113,22 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate(`openS(${JSON.stringify(sid)})`);
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'history diagram');
   await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
+  assert.equal(await chat.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await chat.screenshot('parity-chat');
+  await chat.call('Emulation.setDeviceMetricsOverride', { width:480, height:640, deviceScaleFactor:1, mobile:false });
+  assert.equal(await chat.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'narrow window has no horizontal overflow');
+  await chat.screenshot('parity-chat-narrow');
+  await chat.call('Emulation.clearDeviceMetricsOverride');
   const action = await page('action');
   await chat.evaluate(`window.__TAURI__.event.emit('action-init', {actionId:'explain', selectedText:'原文选区'})`);
   for (let i = 0; i < answer.length; i += 17) await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {type:'text',text:${JSON.stringify(answer.slice(i, i + 17))}})`);
   await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {type:'done'})`);
   await until(() => action.evaluate('!!document.querySelector("#out .diagram svg")'), 'action diagram');
   await action.evaluate('document.querySelector("#out").scrollTop = 0');
+  assert.equal(await action.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await action.screenshot('parity-action');
+  assert.equal(await action.evaluate('document.querySelector("#out").scrollTop = document.querySelector("#out").scrollHeight; document.querySelector("#out").scrollTop > 0'), true, 'action answer scrolls');
+  await action.screenshot('parity-action-scrolled');
   const hostile = '<img src=x onerror="window.__markdownAttackExecuted=true">\n\n[jump](javascript:alert(1))';
   await action.evaluate(`MarkdownView.render(document.querySelector('#out'), ${JSON.stringify(hostile)}, true)`);
   assert.deepEqual(await action.evaluate('({active: !!document.querySelector("#out img, #out a"), executed: !!window.__markdownAttackExecuted, text: document.querySelector("#out").textContent})'),
@@ -130,7 +138,13 @@ const server = http.createServer(async (req, res) => {
   assert.ok(await action.evaluate('document.querySelector("#out pre").textContent.includes("invalid diagram")'));
   const settings = await page('settings');
   await chat.evaluate('window.__TAURI__.core.invoke("show_settings")');
+  await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'settings form loaded');
+  assert.equal(await settings.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await settings.screenshot('parity-settings');
+  await settings.evaluate('addMcp(); document.querySelector("#mcps").scrollIntoView()');
+  await settings.screenshot('parity-settings-mcp');
+  const toolbar = await page('toolbar');
+  assert.equal(await toolbar.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgba(28, 28, 32, 0.9)', 'toolbar stays dark');
   await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => {c.aiProviders[0].name='Edited';return window.__TAURI__.core.invoke('save_config',{config:c})})`);
   const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   for (const key of ['promptProfiles', 'actionItems', 'future', 'obsidian']) assert.deepEqual(saved[key], config[key]);
