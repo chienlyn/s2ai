@@ -264,7 +264,8 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await action.evaluate('document.body.textContent.includes("Syntax error in text")'), false, 'failed diagrams must not leave visible error layers outside the answer');
   }
   const settings = await page('settings');
-  await chat.evaluate('window.__TAURI__.core.invoke("show_settings")');
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'settings accessible from chat without diagnostic page');
   await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'settings form loaded');
   assert.equal(await settings.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await settings.screenshot('parity-settings');
@@ -464,6 +465,12 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => c.aiProviders[0].name)`), 'Edited');
   assert.equal(fs.readFileSync(configPath, 'utf8'), '{broken');
   console.log('PASS: WebView2 chat/action streaming, multiline follow-up, action persistence, regeneration into new session with old history retained, configured actions add/edit/disable/reorder/delete/hot reload, request isolation, history reload/deletion, error recovery, Markdown/Mermaid, inert HTML, configuration IPC success/failure.');
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', `
+    Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Close{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}'
+    $app=Get-Process -Id ${child.pid};[Close]::PostMessage($app.MainWindowHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null
+  `], {windowsHide:true});
+  await until(() => child.exitCode !== null, 'closing visible main window exits application rather than leaving hidden hooks');
+  assert.equal(child.exitCode, 0);
 })().catch(error => {
   console.error(error);
   const logPath = path.join(appDir, 'debug.log');

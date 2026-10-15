@@ -8,6 +8,9 @@
 5. Select text in another app, hold Ctrl for at least 350 ms, and choose an action.
    Chat and action answers display Markdown in a light reading view.
 
+The chat header has a Settings button. Closing the chat window exits this build
+and stops its background hooks; it does not leave an invisible tray process.
+
 ## Data isolation
 
 Always use the launcher. It stores configuration/history in `data\Select2AI`

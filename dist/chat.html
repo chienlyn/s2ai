@@ -42,7 +42,7 @@
     <div class="slist" id="slist"></div>
   </div>
   <div class="main">
-    <div class="top"><button onclick="toggleSide()" title="切换侧栏 (Ctrl+B)">☰</button><span id="status" role="status" aria-live="polite" hidden>处理中…</span></div>
+    <div class="top"><button onclick="toggleSide()" title="切换侧栏 (Ctrl+B)">☰</button> <button id="settings" onclick="invoke('show_settings').catch(showError)">设置</button><span id="status" role="status" aria-live="polite" hidden>处理中…</span></div>
     <div id="err" class="err" role="alert" hidden></div>
     <div class="msgs" id="msgs"></div>
     <div class="in">

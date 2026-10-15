@@ -697,9 +697,17 @@ fn main() {
             .inner_size(640.0, 520.0)
             .visible(false)
             .build()?;
+            if let Some(chat) = app.get_webview_window("chat") {
+                let handle = app.handle().clone();
+                chat.on_window_event(move |ev| {
+                    if matches!(ev, tauri::WindowEvent::CloseRequested { .. }) {
+                        handle.exit(0);
+                    }
+                });
+            }
             // Intercept close on auxiliary windows → hide instead of destroy.
             // Without this, get_webview_window returns None after first close.
-            for label in &["toolbar", "action", "chat", "settings"] {
+            for label in &["toolbar", "action", "settings"] {
                 if let Some(w) = app.get_webview_window(label) {
                     let wl = w.clone();
                     w.on_window_event(move |ev| {
