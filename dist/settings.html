@@ -4,7 +4,15 @@
   <meta charset="utf-8"/>
   <style>
     * { box-sizing:border-box; }
-    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; padding:20px 24px; color-scheme:light; }
+    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; color-scheme:light; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+    .workspace { display:flex; flex:1; min-height:0; }
+    .nav { width:140px; flex:none; padding:16px 10px; background:#fafafc; border-right:1px solid #eee; display:flex; flex-direction:column; gap:6px; }
+    .nav button { background:none; color:#555; text-align:left; padding:9px 12px; }
+    .nav button[aria-selected=true] { background:#e9ecf5; color:#334578; }
+    #content { flex:1; min-width:0; overflow:auto; padding:20px 24px; }
+    summary { cursor:pointer; font-weight:600; overflow-wrap:anywhere; }
+    details[open] > summary { margin-bottom:12px; }
+    button:focus-visible, summary:focus-visible { outline:2px solid #5265ad; outline-offset:2px; }
     h3 { margin:0 0 14px; font-size:14px; color:#1d1d1f; font-weight:600; }
     .prov { border:1px solid #e8e8ec; border-radius:8px; padding:14px; margin-bottom:12px; background:#fafafc; }
     .prov input, .prov select, .prov textarea { width:100%; background:#fff; border:1px solid #ddd; color:#1d1d1f; padding:7px 9px; border-radius:7px; margin:4px 0; font:inherit; font-size:13px; }
@@ -19,23 +27,37 @@
     .msg { font-size:12px; margin:8px 0; min-height:18px; }
     .msg.ok { color:#237a3b; } .msg.err { color:#cf1322; }
     .models { font-size:11px; color:#555; max-height:60px; overflow-y:auto; margin-top:4px; }
-    .bar { display:flex; gap:10px; margin-top:14px; align-items:center; }
+    .bar { display:flex; gap:10px; padding:12px 20px; border-top:1px solid #eee; align-items:center; flex:none; }
+    .bar .msg { min-width:0; overflow-wrap:anywhere; }
     .del { float:right; background:none; border:none; color:#cf1322; cursor:pointer; font-size:12px; }
+    @media(max-width:560px) { .workspace { flex-direction:column; } .nav { width:auto; padding:8px; flex-direction:row; border-right:0; border-bottom:1px solid #eee; } .nav button { flex:1; text-align:center; padding:8px 4px; } #content { padding:16px; } }
   </style>
 </head>
 <body>
+  <div class="workspace">
+  <nav class="nav" role="tablist" aria-label="设置分类">
+    <button id="tab-ai" role="tab" aria-controls="panel-ai" aria-selected="true" onclick="setTab('ai')">AI 端点</button>
+    <button id="tab-actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
+    <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
+  </nav>
+  <main id="content">
+  <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
   <h3>AI 端点</h3>
   <div id="provs"></div>
   <button class="ghost" onclick="addProv()">+ 添加端点</button>
-
-  <h3 style="margin-top:22px" id="actions-heading">划词动作</h3>
+  </section>
+  <section id="panel-actions" role="tabpanel" aria-labelledby="tab-actions" hidden>
+  <h3 id="actions-heading">划词动作</h3>
   <div id="actions"></div>
   <button class="ghost" onclick="addAction()">+ 添加动作</button>
-
-  <h3 style="margin-top:22px">MCP 服务器</h3>
+  </section>
+  <section id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" hidden>
+  <h3>MCP 服务器</h3>
   <div id="mcps"></div>
   <button class="ghost" onclick="addMcp()">+ 添加 MCP</button>
-
+  </section>
+  </main>
+  </div>
   <div class="bar">
     <button onclick="save()">保存</button>
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
@@ -43,6 +65,25 @@
   <script>
     const { invoke } = window.parent.__TAURI__.core;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
+    let tab = 'ai';
+    const positions = {ai:0, actions:0, mcp:0};
+    function setTab(next) {
+      positions[tab] = document.getElementById('content').scrollTop;
+      tab = next;
+      for (const id of ['ai', 'actions', 'mcp']) {
+        document.getElementById('panel-'+id).hidden = id !== next;
+        const button = document.getElementById('tab-'+id);
+        button.setAttribute('aria-selected', String(id === next));
+        button.tabIndex = id === next ? 0 : -1;
+      }
+      document.getElementById('content').scrollTop = positions[next];
+    }
+    document.querySelector('.nav').addEventListener('keydown', event => {
+      const ids = ['ai', 'actions', 'mcp'];
+      const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+      if (!step) return;
+      event.preventDefault(); setTab(ids[(ids.indexOf(tab)+step+3)%3]); document.getElementById('tab-'+tab).focus();
+    });
 
     async function load() {
       cfg = await invoke('get_config');
@@ -53,10 +94,11 @@
     function renderActions() {
       const list = document.getElementById('actions'); list.replaceChildren();
       cfg.actionItems.forEach((action, i) => {
-        const card = document.createElement('div'); card.className = 'prov'; card.dataset.id = action.id;
+        const card = document.createElement('details'); card.className = 'prov'; card.dataset.id = action.id; card.open = i === 0;
+        const summary = document.createElement('summary'); summary.textContent = action.name || action.id; card.append(summary);
         const remove = document.createElement('button'); remove.className = 'del'; remove.textContent = '删除'; remove.disabled = action.isBuiltIn;
         remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions(); }; card.append(remove);
-        const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => action.name = name.value; card.append(name);
+        const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; }; card.append(name);
         const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
         enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
         if (action.id !== 'copy') {
@@ -76,10 +118,12 @@
     }
     function addAction() {
       cfg.actionItems.push({id:'a-'+crypto.randomUUID(), name:'新动作', enabled:true, isBuiltIn:false, prompt:''}); renderActions();
+      document.querySelector('#actions details:last-child').open = true;
     }
     function render() {
       document.getElementById('provs').innerHTML = cfg.aiProviders.map((p, i) => `
-        <div class="prov">
+        <details class="prov" ${i===0?'open':''}>
+          <summary></summary>
           <button class="del" onclick="delProv(${i})">删除</button>
           <div class="row">
             <input placeholder="id" value="${p.id}" onchange="u(${i},'id',this.value)"/>
@@ -91,13 +135,15 @@
           <label><input type="radio" name="def" ${cfg.defaultProviderId===p.id?'checked':''} onchange="setDefault('${p.id}')"/> 默认</label>
           <button class="test" onclick="test(${i})">测试连接</button>
           <div class="models" id="models-${i}"></div>
-        </div>`).join('');
+        </details>`).join('');
+      document.querySelectorAll('#provs summary').forEach((s,i) => s.textContent = cfg.aiProviders[i].name || cfg.aiProviders[i].id);
     }
-    function u(i, k, v) { cfg.aiProviders[i][k] = v; }
+    function u(i, k, v) { cfg.aiProviders[i][k] = v; document.querySelectorAll('#provs summary')[i].textContent = cfg.aiProviders[i].name || cfg.aiProviders[i].id; }
     function setDefault(id) { cfg.defaultProviderId = id; }
     function addProv() {
       cfg.aiProviders.push({ id: 'prov'+Date.now(), name: '', baseUrl: '', apiKey: '', model: '' });
       render();
+      document.querySelector('#provs details:last-child').open = true;
     }
     function delProv(i) { cfg.aiProviders.splice(i, 1); render(); }
     async function test(i) {
@@ -122,7 +168,8 @@
     // ---------- MCP ----------
     function renderMcp() {
       document.getElementById('mcps').innerHTML = (cfg.mcpServers||[]).map((s, i) => `
-        <div class="prov">
+        <details class="prov" ${i===0?'open':''}>
+          <summary></summary>
           <button class="del" onclick="delMcp(${i})">删除</button>
           <div class="row">
             <input placeholder="id" value="${s.id}" onchange="um(${i},'id',this.value)"/>
@@ -139,13 +186,15 @@
           <label><input type="checkbox" ${s.enabled?'checked':''} onchange="um(${i},'enabled',this.checked)"/> 启用</label>
           <button class="test" onclick="testMcp(${i})">测试连接</button>
           <div class="models" id="mtest-${i}"></div>
-        </div>`).join('');
+        </details>`).join('');
+      document.querySelectorAll('#mcps summary').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id);
     }
-    function um(i, k, v) { cfg.mcpServers[i][k] = v; }
+    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; }
     function addMcp() {
       cfg.mcpServers = cfg.mcpServers || [];
       cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
       renderMcp();
+      document.querySelector('#mcps details:last-child').open = true;
     }
     function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); }
     async function testMcp(i) {

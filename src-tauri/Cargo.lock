@@ -3131,7 +3131,7 @@ dependencies = [
 
 [[package]]
 name = "select2ai-tauri"
-version = "0.3.0-alpha.6"
+version = "0.3.0-alpha.7"
 dependencies = [
  "arboard",
  "bytes",
