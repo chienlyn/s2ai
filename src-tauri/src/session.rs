@@ -1,7 +1,7 @@
 // Session store — port of session-store.ts. SQLite WAL, messages as a whole JSON array.
 // Sessions are lazily persisted: `new` only allocates an id; `append` writes on first message.
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -30,6 +30,7 @@ pub struct SessionWithMessages {
     #[serde(flatten)]
     pub row: SessionRow,
     pub messages: Vec<ChatMessage>,
+    pub action_context: Option<crate::ai::ActionContext>,
 }
 
 fn db_path() -> std::path::PathBuf {
@@ -79,6 +80,12 @@ impl SessionStore {
         .map_err(|e| e.to_string())?;
         // Migration: older db may lack `source`
         let _ = conn.execute_batch("ALTER TABLE sessions ADD COLUMN source TEXT NOT NULL DEFAULT 'chat'");
+        let has_context = conn.prepare("PRAGMA table_info(sessions)").map_err(|e| e.to_string())?
+            .query_map([], |r| r.get::<_, String>(1)).map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?.iter().any(|c| c == "action_context");
+        if !has_context {
+            conn.execute_batch("ALTER TABLE sessions ADD COLUMN action_context TEXT").map_err(|e| e.to_string())?;
+        }
         Ok(Self { conn })
     }
 
@@ -88,6 +95,18 @@ impl SessionStore {
 
     pub fn set_profile(&self, id: &str, profile_id: Option<&str>) -> Result<(), String> {
         self.conn.execute("UPDATE sessions SET profile_id=? WHERE id=?", params![profile_id, id])
+            .map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    pub fn action_context(&self, id: &str) -> Result<Option<crate::ai::ActionContext>, String> {
+        let raw: Option<String> = self.conn.query_row("SELECT action_context FROM sessions WHERE id=?", params![id], |r| r.get(0))
+            .optional().map_err(|e| e.to_string())?.flatten();
+        raw.map(|s| serde_json::from_str(&s).map_err(|e| format!("Cannot read action configuration: {e}"))).transpose()
+    }
+
+    pub fn set_action_context(&self, id: &str, context: &crate::ai::ActionContext) -> Result<(), String> {
+        let raw = serde_json::to_string(context).map_err(|e| e.to_string())?;
+        self.conn.execute("UPDATE sessions SET action_context=? WHERE id=?", params![raw, id])
             .map(|_| ()).map_err(|e| e.to_string())
     }
 
@@ -156,8 +175,9 @@ impl SessionStore {
         match row {
             None => Ok(None),
             Some((id, ca, ua, title, pid, model, source, msgs)) => Ok(Some(SessionWithMessages {
-                row: SessionRow { id, created_at: ca, updated_at: ua, title, profile_id: pid, model, source },
+                row: SessionRow { id: id.clone(), created_at: ca, updated_at: ua, title, profile_id: pid, model, source },
                 messages: serde_json::from_str(&msgs).map_err(|e| format!("Cannot read session messages: {}", e))?,
+                action_context: self.action_context(&id)?,
             })),
         }
     }

@@ -21,7 +21,7 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.8
+### Next local preview: 0.3.0-alpha.9
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -69,7 +69,38 @@ Requests are bounded to eight model rounds. History retains the profile and
 conversation text, not full tool inputs/results; reopening history does not
 re-execute tools. With no profiles configured, chat remains ordinary text chat.
 This stage uses the existing HTTP MCP client; stdio and legacy SSE transport
-are not implemented. Selection actions do not yet use Profiles/MCP.
+are not implemented. Actions have their own associations, separate from Profiles.
+
+### Selection actions and prerequisite retrieval (local alpha.9)
+
+Expand an AI action in Settings → Selection actions to check its MCP servers.
+**On demand** (default) lets the model decide whether to call tools. **Retrieve
+before answering** runs one explicitly selected linked tool before the first AI
+request. Choose a retrieval server, Read tools, select a read-only search tool,
+and enter a JSON argument object. `{{text}}` in string values expands to the
+original selection without breaking JSON quoting. Copy/URL search are unchanged.
+
+For the local Unified Search HTTP server (`http://127.0.0.1:8765/mcp`), select
+`search`, not the file-writing `append_results`. Example arguments:
+
+```json
+{"term":"{{text}}","mcp":"all","include_perplexity":false,"max_hits":5,"stop_on_first":false}
+```
+
+The server must already be running; its HTTP transport can search local corpora
+without stdio or Perplexity. This preview does not manage its startup/lifecycle.
+Action answers show MCP progress and expandable source/result text. Retrieval
+failure stops generation; zero hits is reported separately and still permits an
+answer without corpus evidence. Model reference data is bounded to 24,000
+characters. Full results are not stored in conversation history.
+
+Follow-up, history continuation and regeneration retain the original selection
+and action association; prerequisite mode searches that selection again on every
+send. Regeneration opens a new session. Editing an action affects new invocations,
+not existing sessions; server URL/credentials remain current per-request settings.
+Tools run automatically and results go to your AI provider. Server association
+exposes all its tools for model-decided calls, so link trusted servers only;
+choosing a read-only prerequisite does not restrict other advertised tools.
 
 ### Two development tracks
 
@@ -121,7 +152,7 @@ that older track does not contain this preview's chat/action reading experience.
 
 - `selected` (every mouse-up) trigger is not wired; it needs reliable selection
   detection rather than triggering on ordinary clicks.
-- Selection-action Profile/MCP association, stdio/legacy SSE transport and full
+- Selection-action Profile reuse, stdio/legacy SSE transport and full
   Obsidian template/index integration remain incomplete. Context extraction depends on extension/site
   access or the source app exposing Word COM/UIA TextPattern; unavailable context
   falls back to the selected text. Search does not yet directly open a

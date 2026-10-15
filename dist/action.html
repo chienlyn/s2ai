@@ -21,6 +21,8 @@
     #send { background:#1f1f23; color:#fff; border-color:#1f1f23; }
     #err { margin:8px 14px 0; padding:7px 10px; color:#cf1322; background:#fff1f0; border-radius:6px; font-size:12px; }
     #status { color:#999; font-size:12px; }
+    #mcp-info, #tool-status { padding:3px 14px; font-size:12px; color:#777; overflow-wrap:anywhere; }
+    #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
     button.icon { width:34px; height:34px; padding:0; flex:none; display:inline-flex; align-items:center; justify-content:center; }
     button:focus-visible { outline:2px solid #5265ad; outline-offset:3px; }
     @media(max-width:400px) { .hdr { gap:6px; padding:8px; } }
@@ -36,6 +38,9 @@
   </div>
   <details class="src"><summary>原文</summary><div class="sel" id="sel"></div></details>
   <details class="src" id="context-panel" hidden><summary>上下文 <span id="context-source"></span></summary><div class="sel" id="context-text"></div></details>
+  <div id="mcp-info" hidden></div>
+  <div id="tool-status" role="status" aria-live="polite" hidden></div>
+  <details class="src" id="retrieval-panel" hidden><summary>检索来源与结果</summary><div id="retrieval-text"></div></details>
   <div id="err" role="alert" hidden></div>
   <div class="body" id="out"></div>
   <div class="in">
@@ -62,12 +67,13 @@
     async function run(action) {
       const id = crypto.randomUUID(); requestId = id; sid = null; busy = true;
       out.replaceChildren(); showError(); updateControls();
+      document.getElementById('tool-status').hidden=true; document.getElementById('retrieval-panel').hidden=true;
       curAssistant = addMessage('assistant', '');
       try {
         const allocated = await invoke('new_session');
         if (requestId !== id) return;
         sid = allocated;
-        await invoke('chat_send', {sessionId:sid, message:action.message, requestId:id, source:'action'});
+        await invoke('chat_send', {sessionId:sid, message:action.message, requestId:id, source:'action', actionContext:action.actionContext||null});
       } catch (error) { if (requestId === id) finish(error); }
     }
     listen('action-init', (e) => {
@@ -79,6 +85,8 @@
       document.getElementById('context-source').textContent = item.context?.source || '';
       document.getElementById('context-text').textContent = item.context?.contextText || '';
       document.getElementById('context-text').title = item.context?.url || '';
+      const info=document.getElementById('mcp-info'); info.hidden=!item.actionContext?.mcpServerIds.length;
+      info.textContent='MCP：'+(item.mcpSummary||item.actionContext?.mcpServerIds.join('、')||'')+(item.actionContext?.retrieval?' · 先检索再回答':' · 按需调用');
       document.getElementById('inp').value = '';
       run(item);
     });
@@ -87,6 +95,7 @@
       const inp = document.getElementById('inp'), text = inp.value.trim();
       if (busy || !sid || !text) return;
       busy = true; requestId = crypto.randomUUID(); inp.value = ''; showError(); updateControls();
+      document.getElementById('tool-status').hidden=true; document.getElementById('retrieval-panel').hidden=true;
       addMessage('user', text); curAssistant = addMessage('assistant', '');
       const id = requestId;
       try { await invoke('chat_send', {sessionId:sid, message:text, requestId:id, source:'action'}); }
@@ -96,13 +105,18 @@
       if (curAssistant?.answerText) MarkdownView.render(curAssistant, curAssistant.answerText, true);
       else curAssistant?.remove();
       curAssistant = null; requestId = null; busy = false;
-      if (error) showError(error);
+      if (error) { showError(error); const tool=document.getElementById('tool-status');if(!tool.hidden)tool.textContent='本次调用未完成'; }
       updateControls();
     }
     listen('ai-event', (e) => {
       if (!curAssistant || e.payload.requestId !== requestId) return;
       const ev = e.payload.event;
-      if (ev.type === 'text') {
+      if (ev.type === 'retrieval') {
+        const status=document.getElementById('tool-status');status.hidden=false;status.textContent=ev.status;
+        document.getElementById('retrieval-panel').hidden=!ev.text;document.getElementById('retrieval-text').textContent=ev.text;
+      }
+      else if (ev.type === 'tool') { const status=document.getElementById('tool-status');status.hidden=false;status.textContent='MCP · '+ev.name+' · '+ev.status; }
+      else if (ev.type === 'text') {
         curAssistant.answerText += ev.text;
         MarkdownView.render(curAssistant, curAssistant.answerText);
         out.scrollTop = out.scrollHeight;

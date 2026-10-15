@@ -439,6 +439,8 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     app.emit("action-init", serde_json::json!({
         "actionId": item.id, "name": item.name, "selectedText": text,
         "context": captured,
+        "actionContext": ai::ActionContext { selected_text: text.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone() },
+        "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
         "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
     })).map_err(|e| e.to_string())?;
     Ok(())
@@ -513,6 +515,7 @@ async fn chat_send(
     request_id: String,
     source: Option<String>,
     profile_id: Option<String>,
+    action_context: Option<ai::ActionContext>,
 ) -> Result<(), String> {
     // lazily create session row, append user message, then stream reply and append it
     let cfg = state.config.lock().unwrap().clone();
@@ -529,7 +532,15 @@ async fn chat_send(
         }
     };
 
-    let profile = if source.as_deref() == Some("action") { None } else {
+    let stored = {
+        let store = state.sessions.lock().unwrap();
+        store.as_ref().ok_or("session store unavailable")?.get(&session_id)?
+    };
+    let is_action = stored.as_ref().is_some_and(|s| s.row.source == "action") || source.as_deref() == Some("action");
+    let action_context = if is_action {
+        stored.as_ref().and_then(|s| s.action_context.clone()).or(action_context)
+    } else { None };
+    let profile = if is_action { None } else {
         let selected = profile_id.as_ref().or(cfg.default_profile_id.as_ref());
         match selected {
             Some(id) => Some(cfg.prompt_profiles.iter().find(|p| &p.id == id).cloned().ok_or("所选 Profile 已删除，请重新选择")?),
@@ -546,12 +557,13 @@ async fn chat_send(
         let store = state.sessions.lock().unwrap();
         let store = store.as_ref().ok_or("session store unavailable")?;
         let user_msg = session::ChatMessage { role: "user".into(), content: message.clone() };
-        store.append(&session_id, if source.as_deref() == Some("action") { "action" } else { "chat" }, &[user_msg])?;
+        store.append(&session_id, if is_action { "action" } else { "chat" }, &[user_msg])?;
+        if let Some(context) = &action_context { store.set_action_context(&session_id, context)?; }
         store.set_profile(&session_id, profile.as_ref().map(|p| p.id.as_str()))?;
         store.get(&session_id)?.map(|s| s.messages).unwrap_or_default()
     };
 
-    let msgs: Vec<serde_json::Value> = history
+    let mut msgs: Vec<serde_json::Value> = history
         .iter()
         .map(|m| serde_json::json!({ "role": m.role, "content": m.content }))
         .collect();
@@ -567,8 +579,10 @@ async fn chat_send(
         // tool call to a different URL halfway through generation.
         let mcp = mcp::McpManager::new(cfg.mcp_servers);
         let result = async {
-            let ids = profile.as_ref().map(|p| p.mcp_server_ids.as_slice()).unwrap_or(&[]);
+            let ids = action_context.as_ref().map(|a| a.mcp_server_ids.as_slice())
+                .or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.as_slice())).unwrap_or(&[]);
             let tools = mcp.merged_tools(ids).await?;
+            if let Some(action) = &action_context { ai::retrieve(action, &tools, &mcp, &mut msgs, &emit).await?; }
             let system = profile.as_ref().map(|p| p.system_prompt.as_str()).filter(|s| !s.is_empty());
             ai::stream_answer(&provider, system, msgs, tools, &mcp, emit).await
         }.await;

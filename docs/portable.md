@@ -46,8 +46,38 @@ Unlinked servers are never exposed to the model. Unavailable associations and
 duplicate tool names produce errors. Each answer allows at most eight model
 rounds. History retains profile and conversation text, not full tool IO; opening
 history does not replay tools. With no profiles configured, chat is tool-free.
-Selection actions are not yet linked to Profiles/MCP. Only the existing HTTP
-transport is supported in this preview, not stdio or legacy SSE transport.
+Only the existing HTTP transport is supported, not stdio or legacy SSE transport.
+
+## Selection action MCP tools (alpha.9)
+
+In Settings → Selection actions, expand an AI action and check its MCP servers.
+Choose **按需调用** to let the model decide, or **先检索再回答** to execute one
+specified linked tool before generating an answer. Select the retrieval server,
+click **读取工具**, choose a read-only tool and enter JSON arguments, then Save.
+Copy and URL-search actions do not use MCP. Actions do not inherit chat Profiles.
+
+For Unified Search, choose `search` with these arguments:
+
+```json
+{"term":"{{text}}","mcp":"all","include_perplexity":false,"max_hits":5,"stop_on_first":false}
+```
+
+String-value tokens expand safely to the original selection. The local HTTP
+service must be running separately; HTTP supports local bilingual corpus search
+without Perplexity. Automatic service startup and stdio are not included.
+Do not choose `append_results` as retrieval: it writes files.
+
+The answer window shows progress and expandable source/result text. Retrieval
+failure prevents an AI request. Zero hits is displayed separately, without fake
+corpus evidence. Tool results sent to the model are limited to 24,000 characters.
+Follow-up, history continuation and regeneration retain the action configuration
+and original selection, and rerun prerequisite retrieval; regeneration opens a
+new session. Merely opening history does not call tools. Editing the action
+affects new invocations only; server connection settings remain current.
+Full tool results are not stored in history. Linked servers expose all their
+tools for automatic model calls, including potentially writable tools: selecting
+a read-only prerequisite does not restrict the other tools. Link trusted servers
+only; retrieved text is sent to your AI provider.
 
 ## Data isolation
 
@@ -78,7 +108,7 @@ to selected text.
 - This is the **main-branch Electron-parity track**, not the older master-branch
   native mouse-gesture/tray experiment. This build has its own tray; single-instance
   enforcement and mouse-only activation are not included.
-- Selection-action Profile/MCP association, stdio/legacy SSE transport and full
+- Selection-action Profile reuse, stdio/legacy SSE transport and full
   Obsidian parity remain open.
 - Automated verification uses isolated app data and a local AI fixture. Real
   Chrome extension and Word context requests, Word COM and WPF UIA were tested.

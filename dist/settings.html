@@ -17,6 +17,7 @@
     .prov { border:1px solid #e8e8ec; border-radius:8px; padding:14px; margin-bottom:12px; background:#fafafc; }
     .prov input, .prov select, .prov textarea { width:100%; background:#fff; border:1px solid #ddd; color:#1d1d1f; padding:7px 9px; border-radius:7px; margin:4px 0; font:inherit; font-size:13px; }
     .prov input[type=radio], .prov input[type=checkbox] { width:auto; }
+    .prov p { overflow-wrap:anywhere; font-size:12px; color:#777; }
     .prov .row { display:flex; gap:8px; }
     .prov .row input { flex:1; min-width:0; }
     label { font-size:12px; color:#666; display:block; margin-top:6px; }
@@ -132,9 +133,11 @@
       document.querySelector('#profiles details:last-child').open=true;
     }
     function renderActions() {
-      const list = document.getElementById('actions'); list.replaceChildren();
+      const list = document.getElementById('actions');
+      const opened = new Set([...list.querySelectorAll('details[open]')].map(c=>c.dataset.id));
+      const initial = !list.children.length; list.replaceChildren();
       cfg.actionItems.forEach((action, i) => {
-        const card = document.createElement('details'); card.className = 'prov'; card.dataset.id = action.id; card.open = i === 0;
+        const card = document.createElement('details'); card.className = 'prov'; card.dataset.id = action.id; card.open = initial ? i === 0 : opened.has(action.id);
         const summary = document.createElement('summary'); summary.textContent = action.name || action.id; card.append(summary);
         const remove = document.createElement('button'); remove.className = 'del'; remove.textContent = '删除'; remove.disabled = action.isBuiltIn;
         remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions(); }; card.append(remove);
@@ -149,12 +152,58 @@
           field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
           label.append(field); card.append(label);
         }
+        if (action.id !== 'copy' && action.id !== 'search' && !action.searchEngine) renderActionMcp(action, card);
         for (const [title, delta] of [['上移', -1], ['下移', 1]]) {
           const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title; button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
           button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions(); }; card.append(button, ' ');
         }
         list.append(card);
       });
+    }
+    function renderActionMcp(action, card) {
+      const heading=document.createElement('label'); heading.textContent='关联 MCP 工具'; card.append(heading);
+      const warning=document.createElement('p'); warning.textContent='工具会自动执行，结果会发送至 AI 端点。仅关联可信服务器；前置工具请选只读检索，避免写入操作。'; card.append(warning);
+      const servers=new Map(cfg.mcpServers.map(s=>[s.id,s]));
+      for(const id of action.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
+      const modeLabel=document.createElement('label'); modeLabel.textContent='调用方式';
+      const mode=document.createElement('select'); mode.dataset.field='mcp-mode';
+      mode.add(new Option('按需调用（模型判断）','auto')); mode.add(new Option('先检索再回答','retrieve')); mode.value=action.mcpRetrieval?'retrieve':'auto'; modeLabel.append(mode);
+      const panel=document.createElement('div');
+      const serverLabel=document.createElement('label'); serverLabel.textContent='前置检索服务器';
+      const server=document.createElement('select'); server.dataset.field='retrieval-server'; serverLabel.append(server);
+      const toolLabel=document.createElement('label'); toolLabel.textContent='前置检索工具';
+      const tool=document.createElement('select'); tool.dataset.field='retrieval-tool'; toolLabel.append(tool);
+      const read=document.createElement('button'); read.className='test'; read.textContent='读取工具';
+      const info=document.createElement('pre'); info.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:140px;overflow:auto';
+      const argsLabel=document.createElement('label'); argsLabel.textContent='JSON 参数（字符串值中的 {{text}} 替换为原始选区）';
+      const args=document.createElement('textarea'); args.rows=6; args.dataset.field='retrieval-arguments'; argsLabel.append(args);
+      const hint=document.createElement('p'); hint.textContent='unified-search 示例：{"term":"{{text}}","mcp":"all","include_perplexity":false,"max_hits":5,"stop_on_first":false}。追问和重新生成会再次检索原始选区。';
+      function fillTools(tools=[]) {
+        tool.replaceChildren(new Option('请选择工具',''));
+        for(const t of tools) tool.add(new Option(t.name,t.name));
+        const selected=action.mcpRetrieval?.toolName||'';
+        if(selected && !tools.some(t=>t.name===selected)) tool.add(new Option(selected,selected));
+        tool.value=selected;
+      }
+      function refreshServers() {
+        const selected=action.mcpRetrieval?.serverId||''; server.replaceChildren(new Option('请选择已关联服务器',''));
+        for(const id of action.mcpServerIds||[]) server.add(new Option(servers.get(id)?.name||id,id));
+        if(selected && !(action.mcpServerIds||[]).includes(selected)) server.add(new Option(selected+'（未关联）',selected));
+        server.value=selected;
+      }
+      for(const s of servers.values()) {
+        const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id; box.checked=(action.mcpServerIds||[]).includes(s.id);
+        box.onchange=()=>{action.mcpServerIds=(action.mcpServerIds||[]).filter(id=>id!==s.id);if(box.checked)action.mcpServerIds.push(s.id);refreshServers()};
+        label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除）')); card.append(label);
+      }
+      if(!servers.size){const add=document.createElement('button');add.className='ghost';add.textContent='先添加 MCP 服务器';add.onclick=()=>setTab('mcp');card.append(add)}
+      function showMode() { panel.hidden=!action.mcpRetrieval; args.value=JSON.stringify(action.mcpRetrieval?.arguments||{},null,2);args.setCustomValidity('');refreshServers();fillTools() }
+      mode.onchange=()=>{action.mcpRetrieval=mode.value==='retrieve'?{serverId:(action.mcpServerIds||[])[0]||'',toolName:'',arguments:{}}:null;showMode()};
+      server.onchange=()=>{action.mcpRetrieval.serverId=server.value;action.mcpRetrieval.toolName='';fillTools();info.textContent=''};
+      tool.onchange=()=>action.mcpRetrieval.toolName=tool.value;
+      args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');action.mcpRetrieval.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};
+      read.onclick=async()=>{read.disabled=true;info.textContent='读取中…';try{const tools=await invoke('list_mcp_tools',{serverId:server.value});fillTools(tools);info.textContent=tools.map(t=>t.name+' — '+t.description+'\n'+JSON.stringify(t.inputSchema)).join('\n\n')}catch(e){info.textContent='读取失败：'+e+'；请先保存 MCP 服务器配置。'}finally{read.disabled=false}};
+      panel.append(serverLabel,toolLabel,read,info,argsLabel,hint);card.append(modeLabel,panel);showMode();
     }
     function addAction() {
       cfg.actionItems.push({id:'a-'+crypto.randomUUID(), name:'新动作', enabled:true, isBuiltIn:false, prompt:''}); renderActions();
@@ -196,6 +245,8 @@
     }
     async function save() {
       try {
+        for(const field of document.querySelectorAll('#actions textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
+        for(const action of cfg.actionItems) if(action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
         await invoke('save_config', { config: cfg });
         document.getElementById('msg').textContent = '已保存';
         document.getElementById('msg').className = 'msg ok';
@@ -229,15 +280,16 @@
         </details>`).join('');
       document.querySelectorAll('#mcps summary').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id);
     }
-    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; renderProfiles(); }
+    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; renderProfiles(); renderActions(); }
     function addMcp() {
       cfg.mcpServers = cfg.mcpServers || [];
       cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
       renderMcp();
       renderProfiles();
+      renderActions();
       document.querySelector('#mcps details:last-child').open = true;
     }
-    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); }
+    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); renderActions(); }
     async function testMcp(i) {
       const el = document.getElementById('mtest-'+i);
       el.textContent = '…';

@@ -122,9 +122,20 @@ const server = http.createServer(async (req, res) => {
     let result;
     if (rpc.method==='initialize') result={protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'fixture',version:'1'}};
     if (rpc.method==='tools/list') result={tools:[{name:'calculate',description:'Add two numbers',inputSchema:{type:'object',properties:{a:{type:'number'},b:{type:'number'}},required:['a','b']}}]};
+    if (rpc.method==='tools/list' && req.url==='/mcp-corpus') result={tools:[{name:'search',description:'Read-only bilingual corpus search',inputSchema:{type:'object',properties:{term:{type:'string'},include_perplexity:{type:'boolean'}},required:['term']}}]};
     if (rpc.method==='tools/call') {
       await sleep(350);
       assert.equal(req.headers['mcp-session-id'],'fixture-session');
+      if(req.url==='/mcp-corpus') {
+        const {term,include_perplexity}=rpc.params.arguments;
+        assert.equal(rpc.params.name,'search'); assert.equal(include_perplexity,false);
+        if(term.includes('retrieval-rpc-fail')){res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,error:{code:-32000,message:'retrieval fixture offline'}}));return;}
+        const payload=term.includes('retrieval-empty')?{success:false,priority:'NONE',hit_count:0,results:[]}:
+          term.includes('retrieval-app-fail')?{success:false,error:'invalid corpus',hit_count:0,results:[]}:
+          {success:true,hit_count:1,results:[{file:'corpus.md',line:27,match:term,translation:'investment merits'}]};
+        result={isError:term.includes('retrieval-tool-fail'),content:[{type:'text',text:JSON.stringify(payload)}]};
+        res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,result}));return;
+      }
       if(rpc.params.arguments.a===-1){res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,error:{code:-32000,message:'fixture tool failure'}}));return;}
       result={content:[{type:'text',text:String(rpc.params.arguments.a+rpc.params.arguments.b)+' · 中文'}]};
     }
@@ -133,6 +144,14 @@ const server = http.createServer(async (req, res) => {
   requestCount++;
   const request = JSON.parse(body); requests.push(request);
   const lastUser=request.messages.filter(m=>m.role==='user').at(-1)?.content || '';
+  if(request.messages.at(-1).tool_call_id==='prerequisite_retrieval' || request.messages.some(m=>m.role==='user' && m.content.includes('retrieval-'))) {
+    assert.equal(request.messages.at(-1).role,'tool','prerequisite must complete before the first AI request');
+    assert.equal(request.messages.at(-1).tool_call_id,'prerequisite_retrieval');
+    const data=JSON.parse(request.messages.at(-1).content.split('\n').slice(1).join('\n'));
+    const retrieved=data.structuredContent||JSON.parse(data.content[0].text);
+    const text=retrieved.hit_count===0?'未命中语料，不能声称有参考依据':'语料依据：'+(retrieved.results[0].translation||'已收到本地双语语料')+'（'+retrieved.results[0].file+':'+retrieved.results[0].line+'）';
+    res.writeHead(200,{'Content-Type':'text/event-stream'});res.end('data: '+JSON.stringify({choices:[{delta:{content:text}}]})+'\n\ndata: [DONE]\n\n');return;
+  }
   if(lastUser.includes('mcp-')) {
     res.writeHead(200,{'Content-Type':'text/event-stream'});
     const event = delta => 'data: '+JSON.stringify({choices:[{delta}]})+'\r\n\r\n';
@@ -471,7 +490,9 @@ const server = http.createServer(async (req, res) => {
   await settings.evaluate(`invoke('get_config').then(c => {c.aiProviders[0].name='Edited';return invoke('save_config',{config:c})})`);
   const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   assert.equal(saved.chatHotkey, config.chatHotkey, 'settings never writes a default or overrides disk hotkey');
-  for (const key of ['promptProfiles', 'actionItems', 'future', 'obsidian']) assert.deepEqual(saved[key], config[key]);
+  for (const key of ['promptProfiles', 'future', 'obsidian']) assert.deepEqual(saved[key], config[key]);
+  assert.deepEqual(saved.actionItems.map(({mcpServerIds,mcpRetrieval,...a})=>a),config.actionItems);
+  assert.ok(saved.actionItems.every(a=>!a.mcpServerIds.length && !a.mcpRetrieval),'legacy actions remain tool-free');
   // Edit through the actual form, save, and verify toolbar hot reload and disk preservation.
   await chat.evaluate('document.querySelector("#settings").click()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'edit integrated form');
@@ -481,7 +502,7 @@ const server = http.createServer(async (req, res) => {
     card.querySelector('input').value = '新译法 <safe>'; card.querySelector('input').dispatchEvent(new Event('input'));
     card.querySelector('textarea').value = '请改写 {{text}}'; card.querySelector('textarea').dispatchEvent(new Event('input'));
     document.querySelector('#actions [data-id="keep"]').open=true; document.querySelector('#actions [data-id="keep"] input[type=checkbox]').click();
-    card.querySelector('button.ghost').click(); document.querySelector('#actions-heading').scrollIntoView(); save();`);
+    [...card.querySelectorAll('button')].find(b=>b.textContent==='上移').click(); document.querySelector('#actions-heading').scrollIntoView(); save();`);
   await until(() => settings.evaluate('document.querySelector("#msg").textContent === "已保存"'), 'actions saved');
   await until(() => toolbar.evaluate('!document.querySelector("button[data-id=keep]") && document.querySelectorAll("button[data-id]").length === 3'), 'toolbar hot reload');
   const actionConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -720,6 +741,96 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate(`invoke('get_config').then(c=>{c.defaultProfileId='keep';return invoke('save_config',{config:c})})`);
   await chat.evaluate('newSession()');
   console.log('PASS: Profile association UI, tool routing and UTF-8/interleaved fragments, result-dependent answer, history/follow-up, RPC failure, unauthorized tools, 8-round limit, no tools and disabled association.');
+  // Action tools are independent of chat Profiles; prerequisite retrieval is not
+  // merely a prompt instruction or a model-decided tool call.
+  await chat.evaluate(`invoke('get_config').then(c=>{c.mcpServers.push({id:'corpus',name:'本地双语语料',enabled:true,transport:'http',url:'http://127.0.0.1:${port}/mcp-corpus'});return invoke('save_config',{config:c})})`);
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=keep]');card.open=true;card.querySelector('[data-server=math]').click();return save()})`);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='keep').mcpServerIds,['math']);
+  const previousAction=await action.evaluate('sid');
+  await action.evaluate(`invoke('run_action',{actionId:'keep',selectedText:'mcp-action-demand'})`);
+  await until(()=>action.evaluate(`sid!==${JSON.stringify(previousAction)} && !busy`),'on-demand action tool loop');
+  assert.equal(await action.evaluate('document.querySelector(".assistant").answerText'),'工具结果：46 · 中文 / 13 · 中文');
+  assert.equal(requests.at(-1).model,'fixture','action must not inherit Profile model override');
+  await action.screenshot('action-mcp-on-demand');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=keep]');card.open=true;card.querySelector('[data-server=math]').click();card.querySelector('[data-server=corpus]').click();const mode=card.querySelector('[data-field=mcp-mode]');mode.value='retrieve';mode.dispatchEvent(new Event('change'));card.querySelector('button.test').click()})`);
+  await until(()=>settings.evaluate('document.querySelector("#actions [data-id=keep] [data-field=retrieval-tool] option[value=search]")!==null'),'discover prerequisite search tool');
+  const retrievalArgs={term:'{{text}}',mcp:'all',include_perplexity:false,max_hits:2,stop_on_first:false};
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions [data-id=keep]');const tool=card.querySelector('[data-field=retrieval-tool]');tool.value='search';tool.dispatchEvent(new Event('change'));const args=card.querySelector('[data-field=retrieval-arguments]');args.value='broken JSON';args.dispatchEvent(new Event('input'));return save()})()`);
+  assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("JSON")'),'invalid arguments must not save');
+  await settings.evaluate(`(()=>{const args=document.querySelector('#actions [data-id=keep] [data-field=retrieval-arguments]');args.value=${JSON.stringify(JSON.stringify(retrievalArgs,null,2))};args.dispatchEvent(new Event('input'));return save()})()`);
+  const retrievalAction=JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='keep');
+  assert.deepEqual(retrievalAction.mcpServerIds,['corpus']);assert.deepEqual(retrievalAction.mcpRetrieval,{serverId:'corpus',toolName:'search',arguments:retrievalArgs});
+  await settings.evaluate('load().then(()=>{setTab("actions");const card=document.querySelector("#actions [data-id=keep]");card.open=true;card.querySelector("[data-server=corpus]").scrollIntoView({block:"center"})})');
+  await settings.screenshot('action-mcp-association');
+  await settings.evaluate('document.querySelector("#actions [data-id=keep] [data-field=mcp-mode]").closest("label").scrollIntoView({block:"start"})');
+  await settings.screenshot('action-mcp-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  await settings.screenshot('action-mcp-settings-narrow');
+  assert.equal(await settings.evaluate('document.querySelector("#content").scrollWidth<=document.querySelector("#content").clientWidth'),true,'settings content must not scroll horizontally');
+  await chat.call('Emulation.clearDeviceMetricsOverride');
+  const retrievalText='retrieval-hit "投资价值"\n路径 C:\\语料 {{text}}';
+  const beforeRetrieval=requestCount, beforeSearch=mcpCalls.filter(c=>c.method==='tools/call'&&c.path==='/mcp-corpus').length;
+  await action.evaluate(`invoke('run_action',{actionId:'keep',selectedText:${JSON.stringify(retrievalText)}})`);
+  await until(()=>action.evaluate('document.querySelector("#tool-status").textContent==="正在检索"'),'prerequisite progress');
+  assert.equal(requestCount,beforeRetrieval,'no model call while retrieval is pending');
+  await action.screenshot('action-retrieval-running');
+  await until(()=>action.evaluate('!busy'),'prerequisite answer');
+  const retrievalSid=await action.evaluate('sid');
+  assert.equal(requestCount,beforeRetrieval+1,'one answer request, after prerequisite');
+  assert.equal(mcpCalls.filter(c=>c.method==='tools/call'&&c.path==='/mcp-corpus').length,beforeSearch+1);
+  assert.deepEqual(mcpCalls.filter(c=>c.method==='tools/call'&&c.path==='/mcp-corpus').at(-1).params.arguments,{...retrievalArgs,term:retrievalText});
+  assert.equal(await action.evaluate('document.querySelector(".assistant").answerText'),'语料依据：investment merits（corpus.md:27）');
+  assert.ok(await action.evaluate('document.querySelector("#retrieval-text").textContent.includes("corpus.md")'));
+  await action.evaluate('document.querySelector("#retrieval-panel").open=true');await action.screenshot('action-retrieval-complete');
+  await action.call('Emulation.setDeviceMetricsOverride',{width:360,height:580,deviceScaleFactor:1,mobile:false});
+  await action.screenshot('action-retrieval-narrow');await action.call('Emulation.clearDeviceMetricsOverride');
+  const persistedAction=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(retrievalSid)}})`);
+  assert.deepEqual(persistedAction.actionContext,{selectedText:retrievalText,mcpServerIds:['corpus'],retrieval:retrievalAction.mcpRetrieval});
+  assert.equal(persistedAction.messages.length,2,'tool IO is not stored as conversation messages');
+  // Edit the action after invocation: all continuations must use the saved snapshot.
+  await action.evaluate(`invoke('get_config').then(c=>{const a=c.actionItems.find(a=>a.id==='keep');a.mcpServerIds=[];a.mcpRetrieval=null;return invoke('save_config',{config:c})})`);
+  await action.evaluate('document.querySelector("#inp").value="换一个表述";send()');await until(()=>action.evaluate('!busy'),'retrieval follow-up');
+  assert.equal(mcpCalls.filter(c=>c.method==='tools/call'&&c.path==='/mcp-corpus').at(-1).params.arguments.term,retrievalText);
+  await action.evaluate('regenerate()');await until(()=>action.evaluate('!busy'),'retrieval regeneration');
+  assert.notEqual(await action.evaluate('sid'),retrievalSid);assert.equal(mcpCalls.filter(c=>c.method==='tools/call'&&c.path==='/mcp-corpus').at(-1).params.arguments.term,retrievalText);
+  await chat.evaluate(`showChat();openS(${JSON.stringify(retrievalSid)})`);
+  assert.equal(await chat.evaluate('document.querySelector("#profile").hidden'),true,'action history cannot silently switch to a chat Profile');
+  await chat.evaluate('document.querySelector("#inp").value="从历史继续";send()');await until(()=>chat.evaluate('!busy'),'retrieval from reopened history');
+  assert.equal(await chat.evaluate('document.querySelector(".assistant:last-child").answerText'),'语料依据：investment merits（corpus.md:27）');
+  await chat.screenshot('action-retrieval-history');
+  await action.evaluate(`invoke('get_config').then(c=>{const a=c.actionItems.find(a=>a.id==='keep');a.mcpServerIds=['corpus'];a.mcpRetrieval=${JSON.stringify(retrievalAction.mcpRetrieval)};return invoke('save_config',{config:c})})`);
+  for(const text of ['retrieval-empty','retrieval-rpc-fail','retrieval-app-fail','retrieval-tool-fail']) {
+    const oldSid=await action.evaluate('sid'), count=requestCount;
+    await action.evaluate(`invoke('run_action',{actionId:'keep',selectedText:${JSON.stringify(text)}})`);
+    await until(()=>action.evaluate(`sid!==${JSON.stringify(oldSid)} && !busy`),text);
+    if(text==='retrieval-empty') {
+      assert.equal(requestCount,count+1);assert.equal(await action.evaluate('document.querySelector("#tool-status").textContent'),'未检索到匹配语料');
+      assert.equal(await action.evaluate('document.querySelector(".assistant").answerText'),'未命中语料，不能声称有参考依据');await action.screenshot('action-retrieval-empty');
+    } else {
+      assert.equal(requestCount,count,'retrieval failures must prevent AI requests');assert.equal(await action.evaluate('document.querySelector("#err").hidden'),false);
+      assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0);await action.screenshot('action-'+text);
+    }
+  }
+  const countBeforeInvalid=requestCount, callsBeforeInvalid=mcpCalls.filter(c=>c.method==='tools/call').length;
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='keep').mcpRetrieval.serverId='other';return invoke('save_config',{config:c})}).then(()=>invoke('run_action',{actionId:'keep',selectedText:'retrieval-unlinked'}))`);
+  await until(()=>action.evaluate('document.querySelector("#err").textContent.includes("未关联")'),'unlinked prerequisite rejection');
+  assert.equal(requestCount,countBeforeInvalid);assert.equal(mcpCalls.filter(c=>c.method==='tools/call').length,callsBeforeInvalid);
+  if(process.env.TAURI_REAL_UNIFIED === '1') {
+    await action.evaluate(`invoke('get_config').then(c=>{c.mcpServers.find(s=>s.id==='corpus').url='http://127.0.0.1:8765/mcp';c.actionItems.find(a=>a.id==='keep').mcpRetrieval=${JSON.stringify(retrievalAction.mcpRetrieval)};return invoke('save_config',{config:c})})`);
+    const oldSid=await action.evaluate('sid');
+    await action.evaluate(`invoke('run_action',{actionId:'keep',selectedText:'投资价值'})`);
+    await until(()=>action.evaluate(`sid!==${JSON.stringify(oldSid)} && !busy`),'real local corpus prerequisite');
+    assert.equal(await action.evaluate('document.querySelector("#err").hidden'),true);
+    const result=JSON.parse(requests.at(-1).messages.at(-1).content.split('\n').slice(1).join('\n'));
+    const data=result.structuredContent||JSON.parse(result.content[0].text);
+    assert.equal(data.success,true);assert.ok(data.hit_count>0);assert.ok(data.results.every(r=>r.file && Number.isInteger(r.line)));
+    assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.includes("已收到本地双语语料")'));
+    console.log('PASS: real unified-search prerequisite retrieved '+data.hit_count+' local hits with sources; results reached local AI fixture only, no external model or Perplexity fallback.');
+  }
+  await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='keep').mcpRetrieval=null;return invoke('save_config',{config:c})})`);
+  await chat.evaluate('newSession()');await settings.evaluate('load()');
+  console.log('PASS: action on-demand tools and prerequisite settings/save/discovery, retrieval before AI, escaped JSON arguments, source/result presentation, zero hits versus RPC/tool/application failures, unlinked tool rejection, follow-up/regeneration/history snapshots.');
   fs.writeFileSync(configPath, '{broken');
   await chat.evaluate('showSettings()');
   await settings.evaluate('document.querySelector("#tab-ai").click(); const name=document.querySelectorAll("#provs input")[1]; name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');
