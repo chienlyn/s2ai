@@ -151,7 +151,7 @@ impl SessionStore {
             None => Ok(None),
             Some((id, ca, ua, title, pid, model, source, msgs)) => Ok(Some(SessionWithMessages {
                 row: SessionRow { id, created_at: ca, updated_at: ua, title, profile_id: pid, model, source },
-                messages: serde_json::from_str(&msgs).unwrap_or_default(),
+                messages: serde_json::from_str(&msgs).map_err(|e| format!("Cannot read session messages: {}", e))?,
             })),
         }
     }
@@ -179,5 +179,28 @@ impl SessionStore {
     pub fn delete(&self, id: &str) -> Result<(), String> {
         self.conn.execute("DELETE FROM sessions WHERE id=?", params![id]).map_err(|e| e.to_string())?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unsupported_electron_history_is_not_silently_replaced() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE sessions (
+            id TEXT PRIMARY KEY, created_at INTEGER, updated_at INTEGER,
+            title TEXT, profile_id TEXT, model TEXT, source TEXT, messages TEXT
+        )").unwrap();
+        let original = r#"[{"role":"assistant","content":[{"type":"text","text":"keep"}]}]"#;
+        conn.execute("INSERT INTO sessions VALUES ('existing', 1, 2, 'keep', NULL, NULL, 'chat', ?)", params![original]).unwrap();
+        let store = SessionStore { conn };
+        assert!(store.get("existing").is_err());
+        assert!(store.append("existing", "chat", &[ChatMessage {
+            role: "user".into(), content: "follow-up".into()
+        }]).is_err());
+        let preserved: String = store.conn.query_row("SELECT messages FROM sessions WHERE id='existing'", [], |r| r.get(0)).unwrap();
+        assert_eq!(preserved, original);
     }
 }

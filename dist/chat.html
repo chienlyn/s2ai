@@ -11,21 +11,29 @@
     .side .head { padding:12px 12px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
     .side .new { padding:2px 8px; background:#eaeaef; border:none; color:#666; border-radius:5px; cursor:pointer; font-size:12px; }
     .slist { flex:1; overflow-y:auto; }
-    .sitem { padding:9px 12px; font-size:12.5px; cursor:pointer; border-left:2px solid transparent; overflow-wrap:anywhere; }
+    .sitem { padding:9px 12px; font-size:12.5px; cursor:pointer; border-left:2px solid transparent; overflow-wrap:anywhere; display:flex; align-items:center; gap:6px; }
+    .sitem .title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sitem .delete { background:none; border:0; color:#999; cursor:pointer; }
+    .group { padding:8px 12px 2px; font-size:11px; color:#999; }
     .sitem:hover { background:#f0f0f4; } .sitem.on { background:#ececf2; border-left-color:#666; }
     .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .top { padding:8px 14px; border-bottom:1px solid #eee; }
+    .top button { background:none; border:1px solid #ddd; color:#666; border-radius:6px; cursor:pointer; padding:4px 8px; }
+    #status { margin-left:10px; color:#999; font-size:12px; }
+    .err { margin:8px 18px 0; padding:8px 12px; border:1px solid #ffccc7; background:#fff1f0; color:#cf1322; border-radius:8px; }
     .msgs { flex:1; min-height:0; overflow-y:auto; padding:16px 18px; }
     .m { margin-bottom:14px; }
     .m.user .c { background:#f0f0f4; border-radius:10px; padding:8px 12px; white-space:pre-wrap; overflow-wrap:anywhere; }
     .m.assistant .c { padding:2px 0; }
     .m .role { font-size:11px; color:#999; margin-bottom:3px; }
     .in { display:flex; gap:8px; padding:12px 14px; border-top:1px solid #eee; align-items:center; }
-    .in input { flex:1; min-width:0; background:#fff; border:1px solid #ddd; color:#1d1d1f; font:inherit; font-size:13.5px; padding:9px 12px; border-radius:10px; outline:none; }
-    .in input:focus { border-color:#999; }
+    .in textarea { flex:1; min-width:0; background:#fff; border:1px solid #ddd; color:#1d1d1f; font:inherit; font-size:13.5px; padding:9px 12px; border-radius:10px; outline:none; resize:none; min-height:42px; max-height:140px; }
+    .in textarea:focus { border-color:#999; }
     .in button { padding:8px 12px; background:#1f1f23; border:none; color:#fff; border-radius:9px; cursor:pointer; white-space:nowrap; }
     .in button:hover { background:#333; }
+    button:disabled { opacity:.4; cursor:default; }
     .in .save-ob { background:#f0f0f4; color:#555; }
-    @media (max-width:560px) { .side { width:140px; } .in { flex-wrap:wrap; } .in input { flex-basis:100%; } }
+    @media (max-width:560px) { .side { width:140px; } .in { flex-wrap:wrap; } .in textarea { flex-basis:100%; } }
   </style>
 </head>
 <body>
@@ -34,45 +42,100 @@
     <div class="slist" id="slist"></div>
   </div>
   <div class="main">
+    <div class="top"><button onclick="toggleSide()" title="切换侧栏 (Ctrl+B)">☰</button><span id="status" role="status" aria-live="polite" hidden>处理中…</span></div>
+    <div id="err" class="err" role="alert" hidden></div>
     <div class="msgs" id="msgs"></div>
     <div class="in">
-      <input id="inp" placeholder="输入消息…" onkeydown="if(event.key==='Enter')send()"/>
-      <button onclick="send()">发送</button>
-      <button class="save-ob" onclick="saveToOb()">存 Obsidian</button>
+      <textarea id="inp" rows="1" aria-label="消息" placeholder="输入消息…" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
+      <button id="send" onclick="send()" disabled>发送</button>
+      <button id="save" class="save-ob" onclick="saveToOb()">存 Obsidian</button>
     </div>
   </div>
   <script>
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
-    let sid = null, curAssistant = null;
+    let sid = null, curAssistant = null, busy = false, requestId = null;
+
+    function toggleSide() { const side = document.querySelector('.side'); side.hidden = !side.hidden; side.style.display = side.hidden ? 'none' : ''; }
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key.toLowerCase() === 'b' && !e.shiftKey && !e.altKey) { e.preventDefault(); toggleSide(); }
+    });
+    function showError(error = '') { const el = document.getElementById('err'); el.textContent = String(error); el.hidden = !error; }
+    function updateControls() {
+      document.getElementById('status').hidden = !busy;
+      document.getElementById('send').disabled = busy || !document.getElementById('inp').value.trim();
+      document.getElementById('save').disabled = busy || !sid;
+      document.querySelector('.new').disabled = busy;
+      document.querySelectorAll('.delete').forEach(b => b.disabled = busy);
+    }
 
     async function newSession() {
-      sid = await invoke('new_session');
+      if (busy) return;
+      sid = null;
       document.getElementById('msgs').innerHTML = '';
-      loadList();
+      showError(); updateControls(); await loadList();
     }
     async function loadList() {
       const rows = await invoke('list_sessions');
-      document.getElementById('slist').innerHTML = rows.map(r =>
-        `<div class="sitem ${r.id===sid?'on':''}" onclick="openS('${r.id}')">${r.title||'(无标题)'}<div style="color:#666;font-size:10px">${new Date(r.updatedAt).toLocaleString()}</div></div>`
-      ).join('');
+      const list = document.getElementById('slist'); list.replaceChildren();
+      for (const source of ['action', 'chat']) {
+        const groups = new Map();
+        for (const row of rows.filter(r => r.source === source)) {
+          const date = new Date(row.createdAt).toLocaleDateString();
+          if (!groups.has(date)) groups.set(date, []);
+          groups.get(date).push(row);
+        }
+        if (!groups.size) continue;
+        const label = document.createElement('div'); label.className = 'group'; label.textContent = source === 'action' ? '划词' : '聊天'; list.append(label);
+        for (const [date, sessions] of groups) {
+          const heading = document.createElement('div'); heading.className = 'group'; heading.textContent = date; list.append(heading);
+          for (const row of sessions) {
+            const item = document.createElement('div'); item.className = 'sitem' + (row.id === sid ? ' on' : ''); item.dataset.id = row.id;
+            item.onclick = () => openS(row.id);
+            const title = document.createElement('span'); title.className = 'title'; title.textContent = row.title || '(无标题)'; title.title = title.textContent;
+            const del = document.createElement('button'); del.className = 'delete'; del.textContent = '×'; del.title = '删除会话';
+            del.onclick = async e => {
+              e.stopPropagation(); if (busy) return;
+              try { await invoke('delete_session', {id:row.id}); if (sid === row.id) await newSession(); else await loadList(); }
+              catch (error) { showError(error); }
+            };
+            item.append(title, del); list.append(item);
+          }
+        }
+      }
+      updateControls();
     }
     async function openS(id) {
-      sid = id;
-      const s = await invoke('get_session', { id });
-      document.getElementById('msgs').innerHTML = '';
-      for (const m of s?.messages || []) addMsg(m.role, m.content, true);
-      loadList();
-      scrollBottom();
+      if (busy) return;
+      busy = true; updateControls();
+      try {
+        const s = await invoke('get_session', { id });
+        if (!s) return;
+        sid = id; showError(); document.getElementById('msgs').innerHTML = '';
+        for (const m of s.messages || []) if (m.role === 'user' || m.role === 'assistant') addMsg(m.role, m.content, true);
+        await loadList(); scrollBottom();
+      } catch (error) { showError(error); }
+      finally { busy = false; updateControls(); }
     }
     async function send() {
       const inp = document.getElementById('inp');
-      const text = inp.value.trim(); if (!text) return;
+      const text = inp.value.trim(); if (!text || busy) return;
+      busy = true; updateControls(); showError(); requestId = crypto.randomUUID();
       inp.value = '';
-      if (!sid) sid = await invoke('new_session');
-      addMsg('user', text);
-      curAssistant = addMsg('assistant', '');
-      await invoke('chat_send', { sessionId: sid, message: text });
+      try {
+        if (!sid) sid = await invoke('new_session');
+        addMsg('user', text); curAssistant = addMsg('assistant', '');
+        await invoke('chat_send', { sessionId: sid, message: text, requestId });
+      } catch (error) { finish(error); }
+    }
+    function finish(error) {
+      if (curAssistant) {
+        if (curAssistant.answerText) MarkdownView.render(curAssistant.querySelector('.c'), curAssistant.answerText, true);
+        else curAssistant.remove();
+      }
+      curAssistant = null; requestId = null; busy = false;
+      if (error) showError(error);
+      updateControls(); loadList().catch(showError);
     }
     function addMsg(role, content, complete = false) {
       const d = document.createElement('div');
@@ -85,22 +148,19 @@
       scrollBottom();
       return d;
     }
-    function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
     function scrollBottom() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; }
 
     listen('ai-event', (e) => {
-      if (!curAssistant) return;
+      if (!curAssistant || e.payload.requestId !== requestId) return;
       const c = curAssistant.querySelector('.c');
-      const ev = e.payload;
-      if (ev.type === 'text' || ev.type === 'error') {
-        curAssistant.answerText += ev.type === 'text' ? ev.text : '\n[error] ' + ev.error;
-        MarkdownView.render(c, curAssistant.answerText, ev.type === 'error');
+      const ev = e.payload.event;
+      if (ev.type === 'text') {
+        curAssistant.answerText += ev.text;
+        MarkdownView.render(c, curAssistant.answerText);
         scrollBottom();
       }
-      else if (ev.type === 'done') {
-        MarkdownView.render(c, curAssistant.answerText, true);
-        curAssistant = null; loadList();
-      }
+      else if (ev.type === 'error') finish(ev.error);
+      else if (ev.type === 'done') finish();
     });
 
     async function saveToOb() {
@@ -121,7 +181,7 @@
       } catch(e) { alert('保存失败: ' + e); }
     }
 
-    newSession();
+    newSession().catch(showError);
   </script>
 </body>
 </html>

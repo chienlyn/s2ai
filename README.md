@@ -19,8 +19,14 @@ Tauri prototype — validate that the Windows global-selection pipeline can be r
   answers remain raw Markdown. Mermaid is rendered after streaming completes;
   invalid diagrams retain their source text.
 - Chat, action and the current settings forms use Electron's light palette;
-  the floating toolbar remains dark. Settings categories and chat controls still
+  the floating toolbar remains dark. Settings categories and profiles still
   need further parity work.
+- Chat supports multiline input (Shift+Enter), generation locking, request-scoped
+  stream events, source/day history groups, deletion, Ctrl+B sidebar toggle and
+  recoverable errors. Completion is emitted only after the answer is saved.
+- Shared Electron histories containing structured/non-text message content are
+  not yet supported. They now fail explicitly rather than silently becoming an
+  empty conversation that a subsequent send could overwrite.
 
 ## Not yet at Electron parity
 

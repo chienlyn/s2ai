@@ -20,7 +20,7 @@
     const { invoke } = window.__TAURI__.core;
     function doAction(id) {
       invoke('hide_toolbar');
-      invoke('run_action', { actionId: id }).catch(e => console.error('run_action:', e));
+      invoke('run_action', { actionId: id, requestId: crypto.randomUUID() }).catch(e => alert('执行失败: ' + e));
     }
     async function doCopy() {
       const sel = await invoke('get_selection');

@@ -353,7 +353,7 @@ async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> 
 /// Run an action on the last selection: render prompt → stream into action window.
 /// `action_id` is 'explain' | 'translate' for now (built-in prompts mirror Electron's DEFAULT_ACTION_ITEMS).
 #[tauri::command]
-async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String) -> Result<(), String> {
+async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String, request_id: String) -> Result<(), String> {
     dbg_log(&format!("[run_action] called action_id={}", action_id));
     let sel = state
         .last_selection
@@ -371,9 +371,6 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     let provider = match provider {
         Some(p) => p,
         None => {
-            let _ = app.emit("ai-event", ai::StreamEvent::Error {
-                error: "AI 未配置——在 %APPDATA%\\Select2AI\\config.json 填 aiProviders".into(),
-            });
             return Err("AI 未配置".into());
         }
     };
@@ -399,6 +396,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         let _ = app.emit("action-init", serde_json::json!({
             "actionId": action_id,
             "selectedText": sel.text,
+            "requestId": request_id,
         }));
     }
 
@@ -407,16 +405,14 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         dbg_log(&format!("[run_action] provider='{}' model='{}' url='{}/chat/completions'",
                   provider.name, provider.model, provider.base_url.trim_end_matches('/')));
         let emit = |ev: ai::StreamEvent| {
-            // broadcast — emit_to may not reach window-scoped listeners
-            let r = app2.emit("ai-event", ev);
-            if let Err(e) = &r { dbg_log(&format!("[run_action] emit failed: {}", e)); }
+            emit_ai(&app2, &request_id, ev);
         };
         let msgs = vec![serde_json::json!({ "role": "user", "content": prompt })];
         match ai::stream_answer(&provider, None, msgs, emit).await {
             Ok(_) => dbg_log("[run_action] stream done"),
             Err(e) => {
                 dbg_log(&format!("[run_action] stream error: {}", e));
-                let _ = app2.emit("ai-event", ai::StreamEvent::Error { error: e });
+                emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
             }
         }
     });
@@ -424,6 +420,11 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
 }
 
 // ---------- Chat (port of chat-service / session-store) ----------
+
+fn emit_ai(app: &AppHandle, request_id: &str, event: ai::StreamEvent) {
+    // Broadcast is required by the current window listeners; filter by request.
+    let _ = app.emit("ai-event", serde_json::json!({ "requestId": request_id, "event": event }));
+}
 
 #[tauri::command]
 fn show_chat(app: AppHandle) {
@@ -467,6 +468,7 @@ async fn chat_send(
     state: State<'_, AppState>,
     session_id: String,
     message: String,
+    request_id: String,
 ) -> Result<(), String> {
     // lazily create session row, append user message, then stream reply and append it
     let cfg = state.config.lock().unwrap().clone();
@@ -479,9 +481,6 @@ async fn chat_send(
     let provider = match provider {
         Some(p) => p,
         None => {
-            let _ = app.emit("ai-event", ai::StreamEvent::Error {
-                error: "AI 未配置".into(),
-            });
             return Err("AI 未配置".into());
         }
     };
@@ -504,26 +503,27 @@ async fn chat_send(
     dbg_log(&format!("[chat_send] provider='{}' model='{}'", provider.name, provider.model));
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
-            let r = app2.emit("ai-event", ev);
-            if let Err(e) = &r { dbg_log(&format!("[chat_send] emit failed: {}", e)); }
+            if !matches!(ev, ai::StreamEvent::Done) { emit_ai(&app2, &request_id, ev); }
         };
         match ai::stream_answer(&provider, None, msgs, emit).await {
             Ok(full) => {
                 dbg_log("[chat_send] stream done");
-                // append assistant reply
-                let state2 = app2.state::<AppState>();
-                let store = state2.sessions.lock().unwrap();
-                if let Some(store) = store.as_ref() {
-                    let _ = store.append(
-                        &sid,
-                        "chat",
-                        &[session::ChatMessage { role: "assistant".into(), content: full }],
-                    );
+                let saved = {
+                    let state2 = app2.state::<AppState>();
+                    let store = state2.sessions.lock().unwrap();
+                    store.as_ref().ok_or_else(|| "session store unavailable".to_string())
+                        .and_then(|store| store.append(&sid, "chat", &[
+                            session::ChatMessage { role: "assistant".into(), content: full }
+                        ]))
+                };
+                match saved {
+                    Ok(()) => emit_ai(&app2, &request_id, ai::StreamEvent::Done),
+                    Err(error) => emit_ai(&app2, &request_id, ai::StreamEvent::Error { error }),
                 }
             }
             Err(e) => {
                 dbg_log(&format!("[chat_send] stream error: {}", e));
-                let _ = app2.emit("ai-event", ai::StreamEvent::Error { error: e });
+                emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
             }
         }
     });

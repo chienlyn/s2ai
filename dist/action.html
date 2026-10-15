@@ -24,15 +24,17 @@
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     const out = document.getElementById('out');
-    let answerText = '';
+    let answerText = '', requestId = null;
     listen('action-init', (e) => {
+      requestId = e.payload.requestId;
       document.getElementById('aid').textContent = e.payload.actionId;
       document.getElementById('sel').textContent = e.payload.selectedText.slice(0, 120);
       answerText = '';
       MarkdownView.render(out, answerText);
     });
     listen('ai-event', (e) => {
-      const ev = e.payload;
+      if (!requestId || e.payload.requestId !== requestId) return;
+      const ev = e.payload.event;
       if (ev.type === 'text' || ev.type === 'error') {
         answerText += ev.type === 'text' ? ev.text : '\n[error] ' + ev.error;
         MarkdownView.render(out, answerText, ev.type === 'error');

@@ -49,9 +49,15 @@ async function connect(target) {
   };
 }
 let child;
+let requestCount = 0;
 const clients = [];
 const server = http.createServer(async (req, res) => {
-  for await (const chunk of req) { /* drain request */ }
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  requestCount++;
+  if (JSON.parse(body).messages.at(-1).content === 'fixture-fail') {
+    res.writeHead(503); res.end('fixture unavailable'); return;
+  }
   res.writeHead(200, { 'Content-Type': 'text/event-stream' });
   for (let i = 0; i < answer.length; i += 17) {
     res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: answer.slice(i, i + 17) } }] }) + '\n\n');
@@ -96,10 +102,20 @@ const server = http.createServer(async (req, res) => {
   const chat = await page('chat');
   await until(() => chat.evaluate('typeof MarkdownView !== "undefined" && !!window.__TAURI__'), 'Markdown loaded');
   await chat.evaluate('window.__TAURI__.core.invoke("show_chat")');
-  await chat.evaluate('document.querySelector("#inp").value = "请验证 Markdown"; send()');
+  await chat.evaluate('document.querySelector("#inp").focus(); document.querySelector("#inp").value = "请验证 Markdown"; document.querySelector("#inp").setSelectionRange(document.querySelector("#inp").value.length,document.querySelector("#inp").value.length)');
+  await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',modifiers:8,windowsVirtualKeyCode:13});
+  await chat.call('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',modifiers:8,windowsVirtualKeyCode:13});
+  await chat.call('Input.insertText', {text:'第二行'});
+  assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '请验证 Markdown\n第二行', 'Shift+Enter inserts newline');
+  await chat.evaluate('send(); document.querySelector("#inp").value = "下一条草稿"; send()');
   await until(() => chat.evaluate('!!document.querySelector(".assistant h2")'), 'streamed heading');
+  assert.equal(await chat.evaluate('document.querySelector("#send").disabled && document.querySelector(".new").disabled'), true);
+  assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '下一条草稿', 'session allocation must not erase next draft');
+  await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'foreign',event:{type:'text',text:'MUST NOT APPEAR'}})`);
+  await chat.screenshot('parity-chat-streaming');
   assert.equal(await chat.evaluate('!!document.querySelector(".assistant svg")'), false, 'diagram waits for done');
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'local Mermaid SVG');
+  assert.equal(await chat.evaluate('document.querySelector(".assistant").textContent.includes("MUST NOT APPEAR")'), false);
   assert.deepEqual(await chat.evaluate(`({ heading: document.querySelector('.assistant h2').textContent,
     bold: document.querySelector('.assistant strong').textContent,
     cells: [...document.querySelectorAll('.assistant td')].map(e => e.textContent),
@@ -109,20 +125,30 @@ const server = http.createServer(async (req, res) => {
   const sid = await until(() => chat.evaluate('window.__TAURI__.core.invoke("list_sessions").then(s => s[0]?.id)'), 'history saved');
   await until(() => chat.evaluate(`window.__TAURI__.core.invoke('get_session', {id:${JSON.stringify(sid)}}).then(s => s.messages.length === 2)`), 'assistant persisted');
   const stored = await chat.evaluate(`window.__TAURI__.core.invoke('get_session', {id:${JSON.stringify(sid)}})`);
+  assert.equal(stored.messages[0].content, '请验证 Markdown\n第二行');
   assert.equal(stored.messages[1].content, answer, 'store raw source, not HTML');
+  assert.equal(requestCount, 1, 'duplicate send blocked');
+  await chat.evaluate('document.querySelector("#inp").value = ""; updateControls()');
   await chat.evaluate(`openS(${JSON.stringify(sid)})`);
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'history diagram');
   await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
   assert.equal(await chat.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await chat.screenshot('parity-chat');
+  assert.equal(await chat.evaluate('document.querySelector("#msgs").scrollTop = document.querySelector("#msgs").scrollHeight; document.querySelector("#msgs").scrollTop > 0'), true, 'long chat answer scrolls');
+  await chat.screenshot('parity-chat-scrolled');
+  await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
   await chat.call('Emulation.setDeviceMetricsOverride', { width:480, height:640, deviceScaleFactor:1, mobile:false });
   assert.equal(await chat.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'narrow window has no horizontal overflow');
   await chat.screenshot('parity-chat-narrow');
   await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'b',code:'KeyB',modifiers:2,windowsVirtualKeyCode:66});
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none');
+  await chat.screenshot('parity-chat-collapsed');
+  await chat.evaluate('toggleSide()');
   const action = await page('action');
-  await chat.evaluate(`window.__TAURI__.event.emit('action-init', {actionId:'explain', selectedText:'原文选区'})`);
-  for (let i = 0; i < answer.length; i += 17) await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {type:'text',text:${JSON.stringify(answer.slice(i, i + 17))}})`);
-  await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {type:'done'})`);
+  await chat.evaluate(`window.__TAURI__.event.emit('action-init', {actionId:'explain', selectedText:'原文选区',requestId:'action-test'})`);
+  for (let i = 0; i < answer.length; i += 17) await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'action-test',event:{type:'text',text:${JSON.stringify(answer.slice(i, i + 17))}}})`);
+  await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'action-test',event:{type:'done'}})`);
   await until(() => action.evaluate('!!document.querySelector("#out .diagram svg")'), 'action diagram');
   await action.evaluate('document.querySelector("#out").scrollTop = 0');
   assert.equal(await action.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
@@ -145,6 +171,16 @@ const server = http.createServer(async (req, res) => {
   await settings.screenshot('parity-settings-mcp');
   const toolbar = await page('toolbar');
   assert.equal(await toolbar.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgba(28, 28, 32, 0.9)', 'toolbar stays dark');
+  // Current-session deletion uses the actual sidebar button and clears the view.
+  await chat.evaluate('document.querySelector(".sitem.on .delete").click()');
+  await until(() => chat.evaluate('document.querySelectorAll(".sitem").length === 0 && document.querySelectorAll(".m").length === 0'), 'history deletion');
+  await chat.evaluate('document.querySelector("#inp").value="fixture-fail"; send()');
+  await until(() => chat.evaluate('!document.querySelector("#err").hidden'), 'HTTP error surfaced');
+  await chat.screenshot('parity-chat-error');
+  assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("503")'));
+  await chat.evaluate('document.querySelector("#inp").value="恢复测试"; send()');
+  await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'send after error');
+  assert.equal(await chat.evaluate('document.querySelector("#err").hidden'), true);
   await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => {c.aiProviders[0].name='Edited';return window.__TAURI__.core.invoke('save_config',{config:c})})`);
   const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   for (const key of ['promptProfiles', 'actionItems', 'future', 'obsidian']) assert.deepEqual(saved[key], config[key]);
@@ -152,7 +188,7 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(async c => {c.aiProviders[0].name='Must not publish';try {await window.__TAURI__.core.invoke('save_config',{config:c});return false}catch{return true}})`), true);
   assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => c.aiProviders[0].name)`), 'Edited');
   assert.equal(fs.readFileSync(configPath, 'utf8'), '{broken');
-  console.log('PASS: WebView2 streaming, Markdown, local Mermaid, reload, raw persistence, inert HTML, invalid-diagram fallback, configuration IPC success/failure.');
+  console.log('PASS: WebView2 streaming, multiline input, duplicate-send guard, request isolation, sidebar toggle, history reload/deletion, HTTP error recovery, Markdown/Mermaid, raw persistence, inert HTML, configuration IPC success/failure.');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
   for (const c of clients) c.close();
   if (child) { child.kill(); await sleep(3000); }
