@@ -27,15 +27,24 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Install tauri-cli
-        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build frontend
+        run: npm run build
 
-      - name: Build
-        working-directory: src-tauri
-        run: cargo tauri build --no-bundle
+      - name: Test Rust
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
 
-      - name: Upload exe
+      - name: Build release executable
+        run: cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Package portable build
+        shell: pwsh
+        run: ./scripts/package-portable.ps1 -OutputDirectory artifacts
+
+      - name: Upload portable ZIP and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: select2ai-tauri-exe
-          path: src-tauri/target/release/select2ai-tauri.exe
+          name: Select2AI-windows-x64-portable
+          path: |
+            artifacts/*.zip
+            artifacts/*.sha256
+          if-no-files-found: error

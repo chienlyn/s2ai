@@ -1,6 +1,34 @@
-# select2ai-tauri
+# Select2AI — Tauri Electron-parity preview
 
-Tauri prototype — validate that the Windows global-selection pipeline can be rebuilt in Rust, as the migration path for select2ai (Electron) toward a lightweight desktop + future Android target.
+Windows x64 desktop assistant built with Rust, Tauri v2 and system WebView2.
+This preview brings the Praxis Electron reading view, chat/action conversations
+and source context into the lightweight Tauri runtime.
+
+## Download and run without installation
+
+**[v0.3.0-alpha.1 release and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.1)**
+
+1. Download `Select2AI-0.3.0-alpha.1-windows-x64-portable.zip` and extract it fully
+   to a writable folder.
+2. Close other Praxis / Select2AI instances, then run **Start-Select2AI.cmd**.
+3. Configure your AI provider in Settings. Select text and hold Ctrl for at least
+   350 ms to open the action toolbar.
+
+The launcher keeps settings, history and WebView2 data in a local `data` folder;
+the download contains no credentials or user history. **Direct EXE launch instead
+uses the normal APPDATA location shared with Electron.** Windows x64 and WebView2
+Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
+not a production installer. SHA256 checksums accompany the ZIP.
+See [portable testing instructions](docs/portable.md) for browser context setup.
+
+### Two development tracks
+
+This release and README describe **`main`**, the Electron-parity track. The
+repository's default **`master`** branch preserves the separate
+`v0.2.0-alpha.1` native mouse-gesture/UIA/tray experiment. Their histories have
+not been merged. Do not assume that mouse-only activation, single-instance or
+tray behavior from that experiment is present in this preview. Conversely,
+that older track does not contain this preview's chat/action reading experience.
 
 ## What this validates on real hardware (tc)
 
@@ -115,6 +143,22 @@ temporarily change focus. Action invocation uses IPC: the physical Ctrl-hold
 hook, clipboard selection acquisition and browser-search launching are not
 automatically exercised, since the hook deliberately rejects injected Ctrl.
 
-## Alternative: GitHub Actions
+## Build a portable ZIP
 
-`.github/workflows/build.yml` builds `select2ai-tauri.exe` on `windows-latest` (full SDK preinstalled) on every push — bypasses the tc SDK issue entirely. Artifact: `select2ai-tauri-exe`.
+After building the release executable from the desired committed revision:
+
+```powershell
+.\scripts\package-portable.ps1 -OutputDirectory .amp\in\artifacts
+```
+
+Use a fresh output directory if that version already exists. The script checks
+the executable's product version and packages only the EXE, launcher, companion
+extension, instructions and build provenance, then generates a ZIP checksum.
+It never copies your app-data directory.
+
+`.github/workflows/build.yml` runs on pushes to `main` and manual dispatch. It
+builds the frontend, runs noninteractive Rust tests, builds the release executable
+and uploads the portable ZIP plus checksum as `Select2AI-windows-x64-portable`.
+Interactive Word/UIA and Chrome/WebView2 verification must run on a Windows
+desktop as described above; CI does not substitute for those tests. GitHub
+Releases are published separately after desktop verification.
