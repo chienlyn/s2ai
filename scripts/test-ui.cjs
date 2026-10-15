@@ -466,8 +466,8 @@ const server = http.createServer(async (req, res) => {
   assert.equal(fs.readFileSync(configPath, 'utf8'), '{broken');
   console.log('PASS: WebView2 chat/action streaming, multiline follow-up, action persistence, regeneration into new session with old history retained, configured actions add/edit/disable/reorder/delete/hot reload, request isolation, history reload/deletion, error recovery, Markdown/Mermaid, inert HTML, configuration IPC success/failure.');
   execFileSync('powershell.exe', ['-NoProfile', '-Command', `
-    Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Close{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}'
-    $app=Get-Process -Id ${child.pid};[Close]::PostMessage($app.MainWindowHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null
+    Add-Type -TypeDefinition 'using System;using System.Text;using System.Runtime.InteropServices;public class Close{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public static void Chat(uint pid){bool found=false;EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var title=new StringBuilder(256);GetWindowText(h,title,256);if(id==pid&&title.ToString()=="Select2AI Chat"){found=true;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);if(!found)throw new Exception("Test chat window not found");}}'
+    [Close]::Chat(${child.pid})
   `], {windowsHide:true});
   await until(() => child.exitCode !== null, 'closing visible main window exits application rather than leaving hidden hooks');
   assert.equal(child.exitCode, 0);
