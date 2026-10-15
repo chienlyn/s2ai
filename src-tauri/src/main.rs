@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 // select2ai-tauri prototype
 // Validate on Windows (tc):
 //   1. Ctrl long-press state machine (WH_KEYBOARD_LL, ported from Electron selection-service.ts)
