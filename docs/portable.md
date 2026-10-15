@@ -20,7 +20,7 @@ Only chat appears in the taskbar. The gear opens Settings inside the chat window
 use **返回聊天** to return without losing the conversation, draft or reading position.
 Generation continues while Settings is open; unsaved form edits survive switching.
 Settings changes take effect when saved. There is no separate settings window.
-AI endpoints, selection actions and MCP have separate categories with collapsible
+AI endpoints, selection actions, MCP and Profiles have separate categories with collapsible
 entries and a fixed Save/feedback footer. Switching categories retains drafts and
 scroll positions; narrow windows use horizontal tabs.
 Action answers remain floating windows without taskbar entries. After using an action, the chat
@@ -32,6 +32,22 @@ Inputs start blank, with no placeholder. Enter sends; Shift+Enter inserts a newl
 Buttons use icons: paper plane (Send), overlapping sheets (Copy), circular arrow
 (Regenerate), gear (Settings), text speech bubble (Action answer) and bookmark
 (Save to Obsidian). Hover for Chinese labels; the same names are exposed to assistive technology.
+
+## Chat MCP tools (alpha.8)
+
+In Settings → MCP, configure and enable an HTTP MCP server. In Profiles, add a
+profile, check its associated servers and Save. Optional profile fields set the
+system prompt, `{{text}}` user template and model override. Choose the profile in
+chat; its associated servers and tool progress appear below the header.
+
+**Linked tools run automatically without per-call approval.** Use trusted servers
+only: tools can change external data, and tool results go to your AI provider.
+Unlinked servers are never exposed to the model. Unavailable associations and
+duplicate tool names produce errors. Each answer allows at most eight model
+rounds. History retains profile and conversation text, not full tool IO; opening
+history does not replay tools. With no profiles configured, chat is tool-free.
+Selection actions are not yet linked to Profiles/MCP. Only the existing HTTP
+transport is supported in this preview, not stdio or legacy SSE transport.
 
 ## Data isolation
 
@@ -62,7 +78,8 @@ to selected text.
 - This is the **main-branch Electron-parity track**, not the older master-branch
   native mouse-gesture/tray experiment. This build has its own tray; single-instance
   enforcement and mouse-only activation are not included.
-- Profiles, AI tool execution through MCP and full Obsidian parity remain open.
+- Selection-action Profile/MCP association, stdio/legacy SSE transport and full
+  Obsidian parity remain open.
 - Automated verification uses isolated app data and a local AI fixture. Real
   Chrome extension and Word context requests, Word COM and WPF UIA were tested.
   Physical Ctrl-hold acquisition still needs manual desktop testing.

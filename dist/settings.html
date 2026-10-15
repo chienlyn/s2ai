@@ -39,6 +39,7 @@
     <button id="tab-ai" role="tab" aria-controls="panel-ai" aria-selected="true" onclick="setTab('ai')">AI 端点</button>
     <button id="tab-actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
     <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
+    <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
   </nav>
   <main id="content">
   <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
@@ -56,6 +57,12 @@
   <div id="mcps"></div>
   <button class="ghost" onclick="addMcp()">+ 添加 MCP</button>
   </section>
+  <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
+    <h3>聊天 Profiles</h3>
+    <p>仅聊天使用。勾选后，模型可自动调用所选 MCP 的工具；仅关联可信服务器，工具结果会发送至 AI 端点。</p>
+    <div id="profiles"></div>
+    <button class="ghost" onclick="addProfile()">+ 添加 Profile</button>
+  </section>
   </main>
   </div>
   <div class="bar">
@@ -66,11 +73,11 @@
     const { invoke } = window.parent.__TAURI__.core;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
     let tab = 'ai';
-    const positions = {ai:0, actions:0, mcp:0};
+    const positions = {ai:0, actions:0, mcp:0, profiles:0};
     function setTab(next) {
       positions[tab] = document.getElementById('content').scrollTop;
       tab = next;
-      for (const id of ['ai', 'actions', 'mcp']) {
+      for (const id of ['ai', 'actions', 'mcp', 'profiles']) {
         document.getElementById('panel-'+id).hidden = id !== next;
         const button = document.getElementById('tab-'+id);
         button.setAttribute('aria-selected', String(id === next));
@@ -79,10 +86,10 @@
       document.getElementById('content').scrollTop = positions[next];
     }
     document.querySelector('.nav').addEventListener('keydown', event => {
-      const ids = ['ai', 'actions', 'mcp'];
+      const ids = ['ai', 'actions', 'mcp', 'profiles'];
       const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
       if (!step) return;
-      event.preventDefault(); setTab(ids[(ids.indexOf(tab)+step+3)%3]); document.getElementById('tab-'+tab).focus();
+      event.preventDefault(); setTab(ids[(ids.indexOf(tab)+step+ids.length)%ids.length]); document.getElementById('tab-'+tab).focus();
     });
 
     async function load() {
@@ -90,6 +97,39 @@
       render();
       renderMcp();
       renderActions();
+      renderProfiles();
+    }
+    function renderProfiles() {
+      const list = document.getElementById('profiles'); list.replaceChildren();
+      cfg.promptProfiles.forEach((p,i) => {
+        const card = document.createElement('details'); card.className='prov'; card.dataset.id=p.id; card.open=i===0;
+        const summary = document.createElement('summary'); summary.textContent=p.name || p.id; card.append(summary);
+        const remove = document.createElement('button'); remove.className='del'; remove.textContent='删除';
+        remove.onclick=()=>{cfg.promptProfiles.splice(i,1); if(cfg.defaultProfileId===p.id) cfg.defaultProfileId=null; renderProfiles()}; card.append(remove);
+        for(const [key,title] of [['name','名称'],['systemPrompt','系统提示词'],['userPromptTemplate','用户模板（{{text}}）'],['modelOverride','模型覆盖（留空使用默认端点模型）']]) {
+          const label=document.createElement('label'); label.textContent=title;
+          const field=document.createElement(key==='systemPrompt'||key==='userPromptTemplate'?'textarea':'input');
+          field.dataset.field=key; field.value=p[key]||''; if(field.tagName==='TEXTAREA') field.rows=3;
+          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id}; label.append(field); card.append(label);
+        }
+        const defLabel=document.createElement('label'), radio=document.createElement('input'); radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
+        radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 默认 Profile'); card.append(defLabel);
+        const heading=document.createElement('label'); heading.textContent='关联 MCP'; card.append(heading);
+        const servers = new Map(cfg.mcpServers.map(s=>[s.id,s]));
+        for(const id of p.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
+        for(const s of servers.values()) {
+          const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id;
+          box.checked=(p.mcpServerIds||[]).includes(s.id);
+          box.onchange=()=>{p.mcpServerIds=(p.mcpServerIds||[]).filter(id=>id!==s.id); if(box.checked) p.mcpServerIds.push(s.id)};
+          label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除；关联将报错）')); card.append(label);
+        }
+        if(!servers.size) card.append('请先在 MCP 服务器分类添加服务器。');
+        list.append(card);
+      });
+    }
+    function addProfile() {
+      cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:'新 Profile',systemPrompt:'',mcpServerIds:[]}); renderProfiles();
+      document.querySelector('#profiles details:last-child').open=true;
     }
     function renderActions() {
       const list = document.getElementById('actions'); list.replaceChildren();
@@ -189,14 +229,15 @@
         </details>`).join('');
       document.querySelectorAll('#mcps summary').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id);
     }
-    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; }
+    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; renderProfiles(); }
     function addMcp() {
       cfg.mcpServers = cfg.mcpServers || [];
       cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
       renderMcp();
+      renderProfiles();
       document.querySelector('#mcps details:last-child').open = true;
     }
-    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); }
+    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); }
     async function testMcp(i) {
       const el = document.getElementById('mtest-'+i);
       el.textContent = '…';

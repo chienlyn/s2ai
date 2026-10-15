@@ -69,6 +69,7 @@ let requestCount = 0;
 let finishFirstStream;
 const firstStreamGate = new Promise(resolve => { finishFirstStream = resolve; });
 const requests = [];
+const mcpCalls = [];
 const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + answer;
 const clients = [];
 function nativeTray(operation, menuIndex = -1, screenshot) {
@@ -114,8 +115,41 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET') { res.writeHead(204); res.end(); return; }
   let body = '';
   for await (const chunk of req) body += chunk;
+  if (req.url.startsWith('/mcp')) {
+    const rpc=JSON.parse(body); mcpCalls.push({path:req.url,...rpc});
+    if (!rpc.id) {res.writeHead(202);res.end();return;}
+    res.writeHead(200, {'Content-Type':'application/json','mcp-session-id':'fixture-session'});
+    let result;
+    if (rpc.method==='initialize') result={protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'fixture',version:'1'}};
+    if (rpc.method==='tools/list') result={tools:[{name:'calculate',description:'Add two numbers',inputSchema:{type:'object',properties:{a:{type:'number'},b:{type:'number'}},required:['a','b']}}]};
+    if (rpc.method==='tools/call') {
+      await sleep(350);
+      assert.equal(req.headers['mcp-session-id'],'fixture-session');
+      if(rpc.params.arguments.a===-1){res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,error:{code:-32000,message:'fixture tool failure'}}));return;}
+      result={content:[{type:'text',text:String(rpc.params.arguments.a+rpc.params.arguments.b)+' · 中文'}]};
+    }
+    res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,result})); return;
+  }
   requestCount++;
   const request = JSON.parse(body); requests.push(request);
+  const lastUser=request.messages.filter(m=>m.role==='user').at(-1)?.content || '';
+  if(lastUser.includes('mcp-')) {
+    res.writeHead(200,{'Content-Type':'text/event-stream'});
+    const event = delta => 'data: '+JSON.stringify({choices:[{delta}]})+'\r\n\r\n';
+    if (lastUser.includes('mcp-plain')) {assert.equal(request.tools,undefined);res.end(event({content:'普通回答，无工具'})+'data: [DONE]\r\n\r\n');return;}
+    if (request.messages.at(-1).role==='tool' && !lastUser.includes('mcp-loop')) {
+      const results=request.messages.filter(m=>m.role==='tool').slice(-2).map(m=>JSON.parse(m.content));
+      const text=results.some(r=>r.isError) ? '已收到工具失败结果' : results.map(r=>r.content[0].text).join(' / ');
+      res.end(event({content:'工具结果：'+text})+'data: [DONE]\r\n\r\n');return;
+    }
+    const name=lastUser.includes('mcp-unknown')?'not_advertised':'calculate';
+    let payload=event({tool_calls:[{index:1,id:'second',type:'function',function:{name,arguments:'{"a":5,'}},{index:0,id:'first',type:'function',function:{name,arguments:'{"a":'+(lastUser.includes('mcp-error')?'-1':'17')+','}}]});
+    payload+=event({tool_calls:[{index:0,function:{arguments:'"b":29,"label":"中文"}'}},{index:1,function:{arguments:'"b":8}'}}]});
+    payload+='data: [DONE]\r\n\r\n';
+    // Cut inside a UTF-8 Chinese character, not just JSON/token boundaries.
+    const encoded=Buffer.from(payload), cut=encoded.indexOf(Buffer.from('中文'))+1;
+    res.write(encoded.subarray(0,cut)); await sleep(30); res.end(encoded.subarray(cut)); return;
+  }
   if (request.messages.at(-1).content === 'fixture-fail') {
     res.writeHead(503); res.end('fixture unavailable'); return;
   }
@@ -136,7 +170,7 @@ const server = http.createServer(async (req, res) => {
   const config = {
     aiProviders: [{ id: 'fixture', name: 'Local fixture', baseUrl: `http://127.0.0.1:${port}`, model: 'fixture', apiKey: '' }],
     defaultProviderId: 'fixture', mcpServers: [],
-    promptProfiles: [{ id: 'keep', systemPrompt: 'preserve' }],
+    promptProfiles: [{ id: 'keep', name:'普通聊天', systemPrompt:'', userPromptTemplate:null, modelOverride:null, mcpServerIds:[] }],
     actionItems: [
       {id:'copy', name:'Copy', enabled:true, isBuiltIn:true},
       {id:'search', name:'Search', enabled:true, isBuiltIn:true, searchEngine:'google|https://www.google.com/search?q={{queryString}}'},
@@ -607,6 +641,85 @@ const server = http.createServer(async (req, res) => {
     }
     console.log('PASS: real Chrome MV3 push → Tauri contextual action; mismatched selection rejected; real Word paragraph → prompt → answer; regeneration retains captured context.');
   }
+  // Profile → tool advertisement → real local MCP execution → result-fed answer.
+  await chat.evaluate(`invoke('get_config').then(c=>{c.mcpServers=[
+    {id:'math',name:'本地计算',enabled:true,transport:'http',url:'http://127.0.0.1:${port}/mcp-math'},
+    {id:'other',name:'未关联服务器',enabled:true,transport:'http',url:'http://127.0.0.1:${port}/mcp-other'},
+    {id:'off',name:'停用服务器',enabled:false,transport:'http',url:'http://127.0.0.1:${port}/mcp-off'}
+  ];return invoke('save_config',{config:c})})`);
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('profiles');addProfile();const card=document.querySelector('#profiles details:last-child');
+    for(const [key,value] of Object.entries({name:'MCP 研究',systemPrompt:'Use only configured tools.',userPromptTemplate:'任务：{{text}}',modelOverride:'tool-model'})){
+      const input=card.querySelector('[data-field='+key+']');input.value=value;input.dispatchEvent(new Event('input'));
+    }
+    card.querySelector('[data-server=math]').click();card.querySelector('input[type=radio]').click();return save();})`);
+  const mcpProfile=JSON.parse(fs.readFileSync(configPath,'utf8')).promptProfiles.at(-1);
+  assert.deepEqual(mcpProfile.mcpServerIds,['math']);
+  await settings.evaluate('load().then(()=>setTab("profiles"))');
+  assert.equal(await settings.evaluate('document.querySelector("#profiles details:last-child [data-server=math]").checked'),true,'association survives saved reload');
+  await settings.evaluate('document.querySelector("#profiles details:first-child").open=false;document.querySelector("#profiles details:last-child").open=true');
+  await settings.screenshot('mcp-profile-settings');
+  await settings.evaluate('document.querySelector("#profiles details:last-child [data-server=math]").scrollIntoView({block:"center"})');
+  await settings.screenshot('mcp-profile-association');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+  await settings.screenshot('mcp-profile-settings-narrow');
+  await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('showChat();newSession()');
+  assert.equal(await chat.evaluate('document.querySelector("#profile").value'),mcpProfile.id);
+  assert.equal(await chat.evaluate('document.querySelector("#mcp-info").textContent'),'MCP：本地计算');
+  const startMcp=mcpCalls.length;
+  await chat.evaluate('document.querySelector("#inp").value="mcp-success";send()');
+  await until(()=>chat.evaluate('document.querySelector("#tool-status").textContent.includes("调用中")'),'visible tool execution');
+  await chat.screenshot('mcp-tool-running');
+  await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),'MCP final answer saved');
+  assert.equal(await chat.evaluate('document.querySelector(".assistant").answerText'),'工具结果：46 · 中文 / 13 · 中文');
+  assert.equal(requests.at(-1).model,'tool-model');
+  assert.deepEqual(requests.at(-1).tools.map(t=>t.function.name),['calculate']);
+  assert.deepEqual(requests.at(-1).messages[0],{role:'system',content:'Use only configured tools.'});
+  assert.equal(requests.at(-1).messages.find(m=>m.role==='user').content,'任务：mcp-success');
+  assert.deepEqual(requests.at(-1).messages.filter(m=>m.role==='tool').map(m=>m.tool_call_id),['first','second']);
+  assert.deepEqual(mcpCalls.slice(startMcp).filter(c=>c.method==='tools/call').map(c=>c.params.arguments),[{a:17,b:29,label:'中文'},{a:5,b:8}]);
+  assert.ok(mcpCalls.every(c=>c.path==='/mcp-math'),'unselected and disabled servers are never contacted');
+  const toolSession=await chat.evaluate('sid');
+  const toolHistory=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(toolSession)}})`);
+  assert.equal(toolHistory.profileId,mcpProfile.id);assert.equal(toolHistory.messages.length,2);assert.equal(toolHistory.messages[1].content,'工具结果：46 · 中文 / 13 · 中文');
+  await chat.screenshot('mcp-tool-complete');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await chat.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+  await chat.screenshot('mcp-chat-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('newSession()');await chat.evaluate(`openS(${JSON.stringify(toolSession)})`);
+  assert.equal(await chat.evaluate('document.querySelector("#profile").value'),mcpProfile.id);
+  await chat.evaluate('document.querySelector("#inp").value="mcp-followup";send()');
+  await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),'MCP follow-up');
+  assert.equal((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(toolSession)}})`)).messages.length,4);
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='keep').enabled=true;return invoke('save_config',{config:c})}).then(()=>invoke('run_action',{actionId:'keep',selectedText:'Action remains tool-free'}))`);
+  await until(()=>action.evaluate('!document.querySelector("#regen").disabled'),'action remains unassociated in stage 1');
+  assert.equal(requests.at(-1).tools,undefined,'default chat Profile must not implicitly authorize action tools');
+  for(const [text,expected] of [['mcp-error',null],['mcp-unknown','未授权工具'],['mcp-loop','8 轮上限']]){
+    await chat.evaluate('newSession()');const before=mcpCalls.filter(c=>c.method==='tools/call').length;
+    await chat.evaluate(`document.querySelector('#inp').value=${JSON.stringify(text)};send()`);
+    await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),text);
+    if(expected) assert.ok(await chat.evaluate(`document.querySelector('#err').textContent.includes(${JSON.stringify(expected)})`));
+    else assert.equal(await chat.evaluate('document.querySelector(".assistant").answerText'),'工具结果：已收到工具失败结果');
+    if(text==='mcp-unknown') assert.equal(mcpCalls.filter(c=>c.method==='tools/call').length,before);
+    if(text==='mcp-loop') assert.equal(mcpCalls.filter(c=>c.method==='tools/call').length-before,14);
+  }
+  await chat.evaluate('newSession()');
+  await chat.evaluate(`document.querySelector('#profile').value='keep';profileInfo();document.querySelector('#inp').value='mcp-plain';send()`);
+  await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),'plain profile remains tool-free');
+  assert.equal(await chat.evaluate('document.querySelector(".assistant").answerText'),'普通回答，无工具');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.promptProfiles.find(p=>p.id===${JSON.stringify(mcpProfile.id)}).mcpServerIds=['off'];return invoke('save_config',{config:c})})`);
+  const beforeOff=requestCount;
+  await chat.evaluate('newSession()');await chat.evaluate('document.querySelector("#inp").value="mcp-disabled";send()');
+  await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),'disabled association reports error');
+  assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("disabled")'));
+  assert.equal(requestCount,beforeOff,'disabled MCP never reaches model');
+  await chat.screenshot('mcp-disabled-error');
+  // Restore a plain default so the remaining save/tray regression remains isolated.
+  await chat.evaluate(`invoke('get_config').then(c=>{c.defaultProfileId='keep';return invoke('save_config',{config:c})})`);
+  await chat.evaluate('newSession()');
+  console.log('PASS: Profile association UI, tool routing and UTF-8/interleaved fragments, result-dependent answer, history/follow-up, RPC failure, unauthorized tools, 8-round limit, no tools and disabled association.');
   fs.writeFileSync(configPath, '{broken');
   await chat.evaluate('showSettings()');
   await settings.evaluate('document.querySelector("#tab-ai").click(); const name=document.querySelectorAll("#provs input")[1]; name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');

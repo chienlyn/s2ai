@@ -25,6 +25,9 @@
     .top { padding:8px 14px; border-bottom:1px solid #eee; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .top button { background:none; border:1px solid #ddd; color:#666; border-radius:6px; cursor:pointer; padding:4px 8px; }
     #status { margin-left:10px; color:#999; font-size:12px; }
+    #profile { max-width:170px; min-width:0; border:1px solid #ddd; border-radius:6px; padding:5px; background:#fff; color:#555; }
+    #mcp-info { font-size:12px; color:#777; overflow-wrap:anywhere; flex-basis:100%; }
+    #tool-status { margin:6px 18px; color:#555; font-size:12px; flex:none; overflow-wrap:anywhere; }
     .err { margin:8px 18px 0; padding:8px 12px; border:1px solid #ffccc7; background:#fff1f0; color:#cf1322; border-radius:8px; flex:none; overflow-wrap:anywhere; }
     .msgs { flex:1; min-height:0; overflow-y:auto; padding:16px 18px; }
     .m { margin-bottom:14px; }
@@ -56,9 +59,12 @@
       <button id="settings" class="icon" title="设置" aria-label="设置" onclick="invoke('show_settings').catch(showError)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 3-1 3-3 1-2 3 2 2-2 2 2 3 3 1 1 3h6l1-3 3-1 2-3-2-2 2-2-2-3-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="action" class="icon" hidden title="划词回答" aria-label="划词回答" onclick="invoke('show_action').catch(showError)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 8h10M7 12h7"/></svg></button>
       <span id="status" role="status" aria-live="polite" hidden>处理中…</span>
+      <select id="profile" aria-label="聊天 Profile" onchange="profileInfo()"></select>
+      <span id="mcp-info"></span>
     </div>
     <div id="shortcut-error" class="err" role="alert" hidden></div>
     <div id="err" class="err" role="alert" hidden></div>
+    <div id="tool-status" role="status" aria-live="polite" hidden></div>
     <div class="msgs" id="msgs"></div>
     <div class="in">
       <textarea id="inp" rows="1" aria-label="消息" aria-description="Enter 发送，Shift+Enter 换行" title="Enter 发送，Shift+Enter 换行" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
@@ -76,6 +82,25 @@
     const { listen } = window.__TAURI__.event;
     let sid = null, curAssistant = null, busy = false, requestId = null;
     let chatScroll = 0;
+    let chatConfig = null;
+    async function refreshProfiles(reset = false) {
+      chatConfig = await invoke('get_config');
+      const select = document.getElementById('profile'), old = select.value;
+      select.replaceChildren();
+      for (const p of chatConfig.promptProfiles) select.add(new Option(p.name || p.id, p.id));
+      const id = reset ? chatConfig.defaultProfileId || chatConfig.promptProfiles[0]?.id || '' : old;
+      if (!chatConfig.promptProfiles.length) select.add(new Option('无 Profile（普通聊天）',''));
+      else if (id && !chatConfig.promptProfiles.some(p=>p.id===id)) select.add(new Option('已删除的 Profile',id));
+      select.value = id || chatConfig.promptProfiles[0]?.id || '';
+      profileInfo();
+    }
+    function profileInfo() {
+      const p = chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value);
+      document.getElementById('mcp-info').textContent = p?.mcpServerIds.length ? 'MCP：'+p.mcpServerIds.map(id=>{
+        const s=chatConfig.mcpServers.find(s=>s.id===id); return (s?.name||id)+(s?.enabled?'':'（不可用）');
+      }).join('、') : 'MCP：未关联';
+    }
+    listen('config-changed', () => refreshProfiles().catch(showError));
 
     listen('action-init', () => { document.getElementById('action').hidden = false; });
     listen('open-settings', showSettings);
@@ -107,6 +132,7 @@
       document.getElementById('status').hidden = !busy;
       document.getElementById('send').disabled = busy || !document.getElementById('inp').value.trim();
       document.getElementById('save').disabled = busy || !sid;
+      document.getElementById('profile').disabled = busy;
       document.querySelector('.new').disabled = busy;
       document.querySelectorAll('.delete').forEach(b => b.disabled = busy);
     }
@@ -114,7 +140,9 @@
     async function newSession() {
       if (busy) return;
       sid = null;
+      await refreshProfiles(true);
       document.getElementById('msgs').innerHTML = '';
+      document.getElementById('tool-status').hidden = true;
       showError(); updateControls(); await loadList();
     }
     async function loadList() {
@@ -153,7 +181,14 @@
       try {
         const s = await invoke('get_session', { id });
         if (!s) return;
+        await refreshProfiles(true);
+        if (s.profileId) {
+          const select=document.getElementById('profile');
+          if (![...select.options].some(o=>o.value===s.profileId)) select.add(new Option('已删除的 Profile',s.profileId));
+          select.value=s.profileId; profileInfo();
+        }
         sid = id; showError(); document.getElementById('msgs').innerHTML = '';
+        document.getElementById('tool-status').hidden = true;
         for (const m of s.messages || []) if (m.role === 'user' || m.role === 'assistant') addMsg(m.role, m.content, true);
         await loadList(); scrollBottom();
       } catch (error) { showError(error); }
@@ -164,10 +199,11 @@
       const text = inp.value.trim(); if (!text || busy) return;
       busy = true; updateControls(); showError(); requestId = crypto.randomUUID();
       inp.value = '';
+      document.getElementById('tool-status').hidden = true;
       try {
         if (!sid) sid = await invoke('new_session');
         addMsg('user', text); curAssistant = addMsg('assistant', '');
-        await invoke('chat_send', { sessionId: sid, message: text, requestId });
+        await invoke('chat_send', { sessionId: sid, message: text, requestId, profileId:document.getElementById('profile').value || null });
       } catch (error) { finish(error); }
     }
     function finish(error) {
@@ -196,7 +232,10 @@
       if (!curAssistant || e.payload.requestId !== requestId) return;
       const c = curAssistant.querySelector('.c');
       const ev = e.payload.event;
-      if (ev.type === 'text') {
+      if (ev.type === 'tool') {
+        const el=document.getElementById('tool-status'); el.hidden=false; el.textContent='MCP · '+ev.name+' · '+ev.status;
+      }
+      else if (ev.type === 'text') {
         curAssistant.answerText += ev.text;
         MarkdownView.render(c, curAssistant.answerText);
         scrollBottom();

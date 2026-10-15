@@ -28,16 +28,36 @@ pub struct AppConfig {
     #[serde(default)]
     pub mcp_servers: Vec<crate::mcp::McpServerConfig>,
     #[serde(default)]
+    pub prompt_profiles: Vec<PromptProfile>,
+    #[serde(default)]
+    pub default_profile_id: Option<String>,
+    #[serde(default)]
     pub obsidian: Option<crate::obsidian::ObsidianConfig>,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], obsidian: None }
+        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, obsidian: None }
     }
 }
 
 fn default_chat_hotkey() -> String { "CommandOrControl+Shift+Space".into() }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PromptProfile {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub system_prompt: String,
+    #[serde(default)]
+    pub user_prompt_template: Option<String>,
+    #[serde(default)]
+    pub model_override: Option<String>,
+    #[serde(default)]
+    pub mcp_server_ids: Vec<String>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,6 +93,7 @@ fn default_actions() -> Vec<ActionItem> {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum StreamEvent {
     Text { text: String },
+    Tool { name: String, status: String },
     Done,
     Error { error: String },
 }
@@ -104,7 +125,9 @@ pub async fn stream_answer<F: FnMut(StreamEvent)>(
     provider: &AiProvider,
     system_prompt: Option<&str>,
     messages: Vec<serde_json::Value>,
-    on_event: F,
+    tools: Vec<(String, crate::mcp::McpTool)>,
+    mcp: &crate::mcp::McpManager,
+    mut on_event: F,
 ) -> Result<String, String> {
     let base = provider.base_url.trim_end_matches('/');
     let url = format!("{}/chat/completions", base);
@@ -121,67 +144,100 @@ pub async fn stream_answer<F: FnMut(StreamEvent)>(
     }
     msgs.extend(messages);
 
-    let body = serde_json::json!({
-        "model": provider.model,
-        "messages": msgs,
-        "stream": true,
-    });
-
     let client = reqwest::Client::new();
-    let mut req = client.post(&url).json(&body);
-    if !api_key.is_empty() && api_key != "no-key" {
-        req = req.header("Authorization", format!("Bearer {}", api_key));
+    let mut full = String::new();
+    for round in 0..8 {
+        let mut body = serde_json::json!({"model":provider.model, "messages":msgs, "stream":true});
+        if !tools.is_empty() {
+            body["tools"] = tools.iter().map(|(_, t)| serde_json::json!({"type":"function", "function":{
+                "name":t.name, "description":t.description, "parameters":t.input_schema
+            }})).collect();
+        }
+        let mut req = client.post(&url).json(&body).timeout(std::time::Duration::from_secs(120));
+        if !api_key.is_empty() && api_key != "no-key" {
+            req = req.header("Authorization", format!("Bearer {}", api_key));
+        }
+        let resp = req.send().await.map_err(|e| format!("request failed: {}", e))?;
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            return Err(format!("HTTP {}: {}", status, text.chars().take(300).collect::<String>()));
+        }
+        let response = parse_sse(resp.bytes_stream(), &mut on_event).await?;
+        full.push_str(&response.text);
+        if response.calls.is_empty() { return Ok(full); }
+        if round == 7 { return Err("工具调用已达到 8 轮上限".into()); }
+        let calls: Vec<_> = response.calls.into_values().collect();
+        msgs.push(serde_json::json!({"role":"assistant", "content":response.text, "tool_calls":calls}));
+        for call in calls {
+            let (server, tool) = tools.iter().find(|(_, t)| t.name == call.function.name)
+                .ok_or_else(|| format!("模型请求了未授权工具：{}", call.function.name))?;
+            let args: serde_json::Value = serde_json::from_str(&call.function.arguments)
+                .map_err(|e| format!("工具 {} 参数无效：{e}", tool.name))?;
+            if !args.is_object() { return Err(format!("工具 {} 参数必须是对象", tool.name)); }
+            on_event(StreamEvent::Tool { name:tool.name.clone(), status:"调用中".into() });
+            let result = match mcp.call_tool(server, &tool.name, args).await {
+                Ok(value) => value,
+                Err(error) => serde_json::json!({"isError":true, "content":[{"type":"text","text":error}]}),
+            };
+            on_event(StreamEvent::Tool { name:tool.name.clone(), status:if result["isError"] == true {"失败"} else {"完成"}.into() });
+            msgs.push(serde_json::json!({"role":"tool", "tool_call_id":call.id, "content":result.to_string()}));
+        }
     }
-    let resp = req.send().await.map_err(|e| format!("request failed: {}", e))?;
-    if !resp.status().is_success() {
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("HTTP {}: {}", status, &text[..text.len().min(300)]));
-    }
-
-    parse_sse(resp.bytes_stream(), on_event).await
+    unreachable!()
 }
 
-async fn parse_sse<S, E, F>(mut stream: S, mut on_event: F) -> Result<String, String>
+#[derive(Default, serde::Serialize)]
+struct ToolFunction { name: String, arguments: String }
+
+#[derive(serde::Serialize)]
+struct ToolCall { id: String, r#type: String, function: ToolFunction }
+
+#[derive(Default)]
+struct ResponseRound { text: String, calls: std::collections::BTreeMap<usize, ToolCall> }
+
+async fn parse_sse<S, E, F>(mut stream: S, mut on_event: F) -> Result<ResponseRound, String>
 where
     S: futures_util::Stream<Item = Result<bytes::Bytes, E>> + Unpin,
     E: std::fmt::Display,
     F: FnMut(StreamEvent),
 {
-    let mut buf = String::new();
-    let mut full = String::new();
+    let mut buf = Vec::new();
+    let mut response = ResponseRound::default();
     while let Some(chunk) = stream.next().await {
         let bytes = chunk.map_err(|e| format!("stream error: {}", e))?;
-        buf.push_str(&String::from_utf8_lossy(&bytes));
-        while let Some(pos) = buf.find("\n\n") {
-            let frame = buf[..pos].to_string();
-            buf = buf[pos + 2..].to_string();
-            for line in frame.lines() {
-                let line = line.trim();
-                if let Some(data) = line.strip_prefix("data:") {
-                    let data = data.trim();
-                    if data == "[DONE]" {
-                        on_event(StreamEvent::Done);
-                        return Ok(full);
+        buf.extend_from_slice(&bytes);
+        while let Some(pos) = buf.iter().position(|&b| b == b'\n') {
+            let line: Vec<_> = buf.drain(..=pos).collect();
+            let line = std::str::from_utf8(&line).map_err(|e| e.to_string())?.trim();
+            if let Some(data) = line.strip_prefix("data:") {
+                let data = data.trim();
+                if data == "[DONE]" {
+                    for call in response.calls.values() {
+                        if call.id.is_empty() || call.function.name.is_empty() { return Err("工具调用缺少 ID 或名称".into()); }
                     }
-                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(data) {
-                        if let Some(delta) = v
-                            .get("choices")
-                            .and_then(|c| c.get(0))
-                            .and_then(|c| c.get("delta"))
-                            .and_then(|d| d.get("content"))
-                            .and_then(|c| c.as_str())
-                        {
-                            full.push_str(delta);
-                            on_event(StreamEvent::Text { text: delta.to_string() });
-                        }
+                    return Ok(response);
+                }
+                let v: serde_json::Value = serde_json::from_str(data).map_err(|e| format!("Invalid AI stream: {e}"))?;
+                if let Some(error) = v.get("error") { return Err(error.to_string()); }
+                let delta = &v["choices"][0]["delta"];
+                if let Some(text) = delta["content"].as_str() {
+                    response.text.push_str(text);
+                    on_event(StreamEvent::Text { text:text.into() });
+                }
+                if let Some(calls) = delta["tool_calls"].as_array() {
+                    for fragment in calls {
+                        let index = fragment["index"].as_u64().ok_or("Tool call missing index")? as usize;
+                        let call = response.calls.entry(index).or_insert_with(|| ToolCall { id:String::new(), r#type:"function".into(), function:ToolFunction::default() });
+                        if let Some(id) = fragment["id"].as_str() { call.id.push_str(id); }
+                        if let Some(name) = fragment["function"]["name"].as_str() { call.function.name.push_str(name); }
+                        if let Some(args) = fragment["function"]["arguments"].as_str() { call.function.arguments.push_str(args); }
                     }
                 }
             }
         }
     }
-    on_event(StreamEvent::Done);
-    Ok(full)
+    Err("AI 流意外结束，未收到 [DONE]".into())
 }
 
 #[cfg(test)]

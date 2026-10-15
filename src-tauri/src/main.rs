@@ -512,6 +512,7 @@ async fn chat_send(
     message: String,
     request_id: String,
     source: Option<String>,
+    profile_id: Option<String>,
 ) -> Result<(), String> {
     // lazily create session row, append user message, then stream reply and append it
     let cfg = state.config.lock().unwrap().clone();
@@ -521,18 +522,32 @@ async fn chat_send(
         .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
         .or_else(|| cfg.ai_providers.first())
         .cloned();
-    let provider = match provider {
+    let mut provider = match provider {
         Some(p) => p,
         None => {
             return Err("AI 未配置".into());
         }
     };
 
+    let profile = if source.as_deref() == Some("action") { None } else {
+        let selected = profile_id.as_ref().or(cfg.default_profile_id.as_ref());
+        match selected {
+            Some(id) => Some(cfg.prompt_profiles.iter().find(|p| &p.id == id).cloned().ok_or("所选 Profile 已删除，请重新选择")?),
+            None => cfg.prompt_profiles.first().cloned(),
+        }
+    };
+    if let Some(model) = profile.as_ref().and_then(|p| p.model_override.as_ref()).filter(|m| !m.is_empty()) { provider.model = model.clone(); }
+    let message = match profile.as_ref().and_then(|p| p.user_prompt_template.as_deref()).filter(|t| !t.is_empty()) {
+        Some(template) if template.contains("{{text}}") => template.replace("{{text}}", &message),
+        Some(template) => format!("{template}\n\n{message}"),
+        None => message,
+    };
     let history: Vec<session::ChatMessage> = {
         let store = state.sessions.lock().unwrap();
         let store = store.as_ref().ok_or("session store unavailable")?;
         let user_msg = session::ChatMessage { role: "user".into(), content: message.clone() };
         store.append(&session_id, if source.as_deref() == Some("action") { "action" } else { "chat" }, &[user_msg])?;
+        store.set_profile(&session_id, profile.as_ref().map(|p| p.id.as_str()))?;
         store.get(&session_id)?.map(|s| s.messages).unwrap_or_default()
     };
 
@@ -548,7 +563,16 @@ async fn chat_send(
         let emit = |ev: ai::StreamEvent| {
             if !matches!(ev, ai::StreamEvent::Done) { emit_ai(&app2, &request_id, ev); }
         };
-        match ai::stream_answer(&provider, None, msgs, emit).await {
+        // A request owns its server snapshot, so editing settings cannot reroute a
+        // tool call to a different URL halfway through generation.
+        let mcp = mcp::McpManager::new(cfg.mcp_servers);
+        let result = async {
+            let ids = profile.as_ref().map(|p| p.mcp_server_ids.as_slice()).unwrap_or(&[]);
+            let tools = mcp.merged_tools(ids).await?;
+            let system = profile.as_ref().map(|p| p.system_prompt.as_str()).filter(|s| !s.is_empty());
+            ai::stream_answer(&provider, system, msgs, tools, &mcp, emit).await
+        }.await;
+        match result {
             Ok(full) => {
                 dbg_log("[chat_send] stream done");
                 let saved = {

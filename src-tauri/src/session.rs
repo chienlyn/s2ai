@@ -86,6 +86,11 @@ impl SessionStore {
         new_id()
     }
 
+    pub fn set_profile(&self, id: &str, profile_id: Option<&str>) -> Result<(), String> {
+        self.conn.execute("UPDATE sessions SET profile_id=? WHERE id=?", params![profile_id, id])
+            .map(|_| ()).map_err(|e| e.to_string())
+    }
+
     fn ensure_exists(&self, id: &str, source: &str) -> Result<(), String> {
         let exists: bool = self
             .conn

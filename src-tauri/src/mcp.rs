@@ -44,7 +44,6 @@ static RPC_ID: AtomicU64 = AtomicU64::new(1);
 fn next_id() -> u64 { RPC_ID.fetch_add(1, Ordering::SeqCst) }
 
 pub struct McpClient {
-    cfg: McpServerConfig,
     base: String,
     client: reqwest::Client,
     /// session id assigned by the server on initialize (streamable-http)
@@ -76,9 +75,10 @@ impl McpClient {
         }
         let client = reqwest::Client::builder()
             .default_headers(headers)
+            .timeout(std::time::Duration::from_secs(30))
             .build()
             .map_err(|e| e.to_string())?;
-        Ok(Self { cfg, base, client, session_id: Mutex::new(None) })
+        Ok(Self { base, client, session_id: Mutex::new(None) })
     }
 
     async fn rpc(&self, method: &str, params: Value) -> Result<Value, String> {
@@ -106,7 +106,7 @@ impl McpClient {
         if !resp.status().is_success() {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
-            return Err(format!("mcp {}: HTTP {}: {}", method, status, &text[..text.len().min(200)]));
+            return Err(format!("mcp {}: HTTP {}: {}", method, status, text.chars().take(200).collect::<String>()));
         }
         let text = resp.text().await.map_err(|e| e.to_string())?;
         // streamable-http may return SSE — take the `data:` payload of the last event
@@ -186,10 +186,8 @@ impl McpManager {
     }
 
     pub fn update_servers(&self, servers: Vec<McpServerConfig>) {
-        // drop clients whose server was removed or disabled
-        let enabled: std::collections::HashSet<_> =
-            servers.iter().filter(|s| s.enabled).map(|s| s.id.clone()).collect();
-        self.clients.lock().unwrap().retain(|id, _| enabled.contains(id));
+        // URL, headers and other connection details may have changed.
+        self.clients.lock().unwrap().clear();
         *self.servers.lock().unwrap() = servers;
     }
 
@@ -230,15 +228,17 @@ impl McpManager {
         client.call_tool(name, args).await
     }
 
-    /// Merge tools from several servers (name collisions: last wins — mirrors Electron).
-    pub async fn merged_tools(&self, server_ids: &[String]) -> Vec<(String, McpTool)> {
+    /// Only explicit associations are exposed; fail visibly on broken associations.
+    pub async fn merged_tools(&self, server_ids: &[String]) -> Result<Vec<(String, McpTool)>, String> {
         let mut out = Vec::new();
         for id in server_ids {
-            match self.get_tools(id).await {
-                Ok(tools) => out.extend(tools.into_iter().map(|t| (id.clone(), t))),
-                Err(e) => eprintln!("[mcp] failed to load tools from '{}': {}", id, e),
+            for tool in self.get_tools(id).await.map_err(|e| format!("MCP {id}: {e}"))? {
+                if out.iter().any(|(_, t): &(String, McpTool)| t.name == tool.name) {
+                    return Err(format!("MCP 工具重名：{}；请取消其中一个服务器关联", tool.name));
+                }
+                out.push((id.clone(), tool));
             }
         }
-        out
+        Ok(out)
     }
 }

@@ -13,7 +13,7 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
         return Err("Configuration must be a JSON object".into());
     }
     let updates = serde_json::to_value(updated).map_err(|e| e.to_string())?;
-    for key in ["aiProviders", "defaultProviderId", "mcpServers", "actionItems"] {
+    for key in ["aiProviders", "defaultProviderId", "mcpServers", "actionItems", "promptProfiles", "defaultProfileId"] {
         let mut value = updates[key].clone();
         if let Some(entries) = value.as_array_mut() {
             for entry in entries {
@@ -52,7 +52,7 @@ mod tests {
         let original = json!({
             "triggerMode": "ctrlkey",
             "chatHotkey": "Alt+X",
-            "promptProfiles": [{"id": "research", "systemPrompt": "保留"}],
+            "promptProfiles": [{"id": "research", "systemPrompt": "保留", "future":9}],
             "actionItems": [{"id": "custom", "name":"Custom", "enabled":true, "isBuiltIn":false, "prompt": "{{text}}", "future":7}],
             "future": {"nested": [1, {"keep": true}]},
             "obsidian": {"enabled": true, "vaultPath": "vault", "future": {"keep": 7}},
@@ -69,6 +69,8 @@ mod tests {
         edits.default_provider_id = Some("keep".into());
         edits.mcp_servers[0].name = "after".into();
         edits.action_items[0].prompt = Some("Revised {{text}}".into());
+        edits.prompt_profiles[0].mcp_server_ids = vec!["m".into()];
+        edits.default_profile_id = Some("research".into());
         // Simulate an Electron edit after the Tauri settings window was opened.
         let mut latest = original.clone();
         latest["chatHotkey"] = json!("Control+Alt+F11");
@@ -77,10 +79,14 @@ mod tests {
         fs::write(&path, latest.to_string()).unwrap();
         let saved = save(&path, &edits).unwrap();
         let result: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        for key in ["triggerMode", "chatHotkey", "promptProfiles", "future", "obsidian"] {
+        for key in ["triggerMode", "chatHotkey", "future", "obsidian"] {
             assert_eq!(result[key], latest[key], "changed {key}");
         }
         assert_eq!(saved.chat_hotkey, "Control+Alt+F11");
+        assert_eq!(result["promptProfiles"][0]["systemPrompt"], "保留");
+        assert_eq!(result["promptProfiles"][0]["future"], 9);
+        assert_eq!(result["promptProfiles"][0]["mcpServerIds"], json!(["m"]));
+        assert_eq!(result["defaultProfileId"], "research");
         assert_eq!(result["aiProviders"].as_array().unwrap().len(), 1);
         assert_eq!(result["aiProviders"][0]["model"], "new");
         assert_eq!(result["aiProviders"][0]["future"], json!({"keep": 9}));

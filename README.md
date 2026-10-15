@@ -21,7 +21,7 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.7
+### Next local preview: 0.3.0-alpha.8
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -38,7 +38,7 @@ appears after the first action and reopens its answer without another AI request
 Chat and action inputs have no placeholder text. Send, Copy, Regenerate,
 Settings, Action answer and Save to Obsidian use monochrome icons with Chinese
 hover hints and accessible names. Enter sends; Shift+Enter inserts a newline.
-Settings now has parallel AI endpoints / selection actions / MCP categories,
+Settings now has parallel AI endpoints / selection actions / MCP / Profiles categories,
 collapsible entries and a fixed Save/feedback footer. Category switches preserve
 drafts and reading positions; narrow windows use horizontal tabs.
 Right-clicking the action window hides it, except in editable fields or while
@@ -51,6 +51,25 @@ It restores the same window from hidden/minimized/settings without sending a
 message. Invalid or occupied shortcuts show an error in chat. Settings saves
 preserve the disk-side shortcut; editing it manually requires restarting the app.
 The published alpha.1 link above is retained until this preview is released.
+
+### Chat Profiles and MCP (local alpha.8)
+
+1. In Settings → MCP, add and enable an HTTP MCP server.
+2. In Profiles, add a profile and explicitly check its associated MCP servers.
+   Optionally set its system prompt, `{{text}}` user template, model override
+   and default-profile radio, then Save.
+3. Return to chat and choose that profile. The header lists its servers; tool
+   calls show progress and their results feed the model's next response.
+
+Tools run automatically without a per-call confirmation. Only link trusted
+servers: tools may change external data, and their results are sent to the AI
+provider. Only explicitly associated servers are exposed. Missing/disabled
+associations and duplicate tool names fail visibly rather than being ignored.
+Requests are bounded to eight model rounds. History retains the profile and
+conversation text, not full tool inputs/results; reopening history does not
+re-execute tools. With no profiles configured, chat remains ordinary text chat.
+This stage uses the existing HTTP MCP client; stdio and legacy SSE transport
+are not implemented. Selection actions do not yet use Profiles/MCP.
 
 ### Two development tracks
 
@@ -72,14 +91,14 @@ that older track does not contain this preview's chat/action reading experience.
 
 ## Current parity work
 
-- Settings saves update providers/default provider/MCP/actions only, preserving Electron
+- Settings saves update providers/default provider/MCP/actions/profiles, preserving other Electron
   settings and unknown fields in the shared configuration file.
 - Chat and action answers use a shared local Markdown/Mermaid renderer. Stored
   answers remain raw Markdown. Mermaid is rendered after streaming completes;
   invalid diagrams retain their source text.
 - Chat, action and the current settings forms use Electron's light palette;
   the floating toolbar remains dark. Settings uses grouped, collapsible categories;
-  profiles still need further parity work.
+  chat profiles support explicit MCP associations.
 - Chat supports multiline input (Shift+Enter), generation locking, request-scoped
   stream events, source/day history groups, deletion, Ctrl+B sidebar toggle and
   recoverable errors. Completion is emitted only after the answer is saved.
@@ -102,8 +121,8 @@ that older track does not contain this preview's chat/action reading experience.
 
 - `selected` (every mouse-up) trigger is not wired; it needs reliable selection
   detection rather than triggering on ordinary clicks.
-- Profiles, AI tool execution through MCP and full Obsidian template/index
-  integration remain incomplete. Context extraction depends on extension/site
+- Selection-action Profile/MCP association, stdio/legacy SSE transport and full
+  Obsidian template/index integration remain incomplete. Context extraction depends on extension/site
   access or the source app exposing Word COM/UIA TextPattern; unavailable context
   falls back to the selected text. Search does not yet directly open a
   selected URL/file path as Electron does; only HTTP(S) search templates are supported.
@@ -150,6 +169,8 @@ The Windows UI regression runs a separate Tauri/WebView2 instance with disposabl
 app data and a local SSE provider. It covers rendering, action CRUD/hot reload,
 follow-up/regeneration/history, raw-text persistence, clipboard copy (restoring
 the original clipboard), bridge diagnostics and configuration-save success/failure.
+It also uses a local HTTP MCP fixture to verify profile association, fragmented
+tool calls, result-dependent answers, unauthorized tools, failures and round limits.
 It does not call real AI providers or modify live settings/history. Captures go
 under `.amp/in/artifacts/`; ensure `/.amp/in/` is in the repository-local Git
 exclude file before running.
