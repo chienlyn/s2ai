@@ -373,7 +373,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     let provider = match provider {
         Some(p) => p,
         None => {
-            let _ = app.emit_to("action", "ai-event", ai::StreamEvent::Error {
+            let _ = app.emit("ai-event", ai::StreamEvent::Error {
                 error: "AI 未配置——在 %APPDATA%\\Select2AI\\config.json 填 aiProviders".into(),
             });
             return Err("AI 未配置".into());
@@ -398,7 +398,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     if let Some(w) = app.get_webview_window("action") {
         let _ = w.show();
         let _ = w.set_focus();
-        let _ = w.emit("action-init", serde_json::json!({
+        let _ = app.emit("action-init", serde_json::json!({
             "actionId": action_id,
             "selectedText": sel.text,
         }));
@@ -409,15 +409,16 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         dbg_log(&format!("[run_action] provider='{}' model='{}' url='{}/chat/completions'",
                   provider.name, provider.model, provider.base_url.trim_end_matches('/')));
         let emit = |ev: ai::StreamEvent| {
-            let r = app2.emit_to("action", "ai-event", ev);
-            if let Err(e) = &r { dbg_log(&format!("[run_action] emit_to failed: {}", e)); }
+            // broadcast — emit_to may not reach window-scoped listeners
+            let r = app2.emit("ai-event", ev);
+            if let Err(e) = &r { dbg_log(&format!("[run_action] emit failed: {}", e)); }
         };
         let msgs = vec![serde_json::json!({ "role": "user", "content": prompt })];
         match ai::stream_answer(&provider, None, msgs, emit).await {
             Ok(_) => dbg_log("[run_action] stream done"),
             Err(e) => {
                 dbg_log(&format!("[run_action] stream error: {}", e));
-                let _ = app2.emit_to("action", "ai-event", ai::StreamEvent::Error { error: e });
+                let _ = app2.emit("ai-event", ai::StreamEvent::Error { error: e });
             }
         }
     });
@@ -480,7 +481,7 @@ async fn chat_send(
     let provider = match provider {
         Some(p) => p,
         None => {
-            let _ = app.emit_to("chat", "ai-event", ai::StreamEvent::Error {
+            let _ = app.emit("ai-event", ai::StreamEvent::Error {
                 error: "AI 未配置".into(),
             });
             return Err("AI 未配置".into());
@@ -505,8 +506,8 @@ async fn chat_send(
     dbg_log(&format!("[chat_send] provider='{}' model='{}'", provider.name, provider.model));
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
-            let r = app2.emit_to("chat", "ai-event", ev);
-            if let Err(e) = &r { dbg_log(&format!("[chat_send] emit_to failed: {}", e)); }
+            let r = app2.emit("ai-event", ev);
+            if let Err(e) = &r { dbg_log(&format!("[chat_send] emit failed: {}", e)); }
         };
         match ai::stream_answer(&provider, None, msgs, emit).await {
             Ok(full) => {
@@ -524,7 +525,7 @@ async fn chat_send(
             }
             Err(e) => {
                 dbg_log(&format!("[chat_send] stream error: {}", e));
-                let _ = app2.emit_to("chat", "ai-event", ai::StreamEvent::Error { error: e });
+                let _ = app2.emit("ai-event", ai::StreamEvent::Error { error: e });
             }
         }
     });
