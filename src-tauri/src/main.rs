@@ -249,6 +249,7 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
 /// Clipboard-fallback grab may miss on first try — retry 3×100ms like Electron.
 fn pull_selection_with_retry(app: &AppHandle, attempt: u32) {
     if let Some(text) = grab_selection_clipboard() {
+        dbg_log(&format!("[pull] got selection len={}", text.len()));
         let (x, y) = get_cursor_pos();
         {
             let state = app.state::<AppState>();
@@ -355,6 +356,7 @@ async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> 
 /// `action_id` is 'explain' | 'translate' for now (built-in prompts mirror Electron's DEFAULT_ACTION_ITEMS).
 #[tauri::command]
 async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String) -> Result<(), String> {
+    dbg_log(&format!("[run_action] called action_id={}", action_id));
     let sel = state
         .last_selection
         .lock()
@@ -404,16 +406,17 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
 
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
-        eprintln!("[run_action] streaming with provider '{}' model '{}'", provider.name, provider.model);
+        dbg_log(&format!("[run_action] provider='{}' model='{}' url='{}/chat/completions'",
+                  provider.name, provider.model, provider.base_url.trim_end_matches('/')));
         let emit = |ev: ai::StreamEvent| {
             let r = app2.emit_to("action", "ai.event", ev);
-            if let Err(e) = &r { eprintln!("[run_action] emit_to failed: {}", e); }
+            if let Err(e) = &r { dbg_log(&format!("[run_action] emit_to failed: {}", e)); }
         };
         let msgs = vec![serde_json::json!({ "role": "user", "content": prompt })];
         match ai::stream_answer(&provider, None, msgs, emit).await {
-            Ok(_) => eprintln!("[run_action] stream done"),
+            Ok(_) => dbg_log("[run_action] stream done"),
             Err(e) => {
-                eprintln!("[run_action] stream error: {}", e);
+                dbg_log(&format!("[run_action] stream error: {}", e));
                 let _ = app2.emit_to("action", "ai.event", ai::StreamEvent::Error { error: e });
             }
         }
@@ -499,12 +502,15 @@ async fn chat_send(
 
     let app2 = app.clone();
     let sid = session_id.clone();
+    dbg_log(&format!("[chat_send] provider='{}' model='{}'", provider.name, provider.model));
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
-            let _ = app2.emit_to("chat", "ai.event", ev);
+            let r = app2.emit_to("chat", "ai.event", ev);
+            if let Err(e) = &r { dbg_log(&format!("[chat_send] emit_to failed: {}", e)); }
         };
         match ai::stream_answer(&provider, None, msgs, emit).await {
             Ok(full) => {
+                dbg_log("[chat_send] stream done");
                 // append assistant reply
                 let state2 = app2.state::<AppState>();
                 let store = state2.sessions.lock().unwrap();
@@ -517,6 +523,7 @@ async fn chat_send(
                 }
             }
             Err(e) => {
+                dbg_log(&format!("[chat_send] stream error: {}", e));
                 let _ = app2.emit_to("chat", "ai.event", ai::StreamEvent::Error { error: e });
             }
         }
@@ -563,6 +570,30 @@ fn save_to_obsidian(state: State<AppState>, payload: obsidian::SavePayload) -> R
     let ob = cfg.obsidian.ok_or("obsidian not configured")?;
     let path = obsidian::save(&ob, &payload, &[], &[])?;
     Ok(path.to_string_lossy().to_string())
+}
+
+fn log_path() -> std::path::PathBuf {
+    let base = std::env::var("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    base.join("Select2AI").join("debug.log")
+}
+
+fn dbg_log(msg: &str) {
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let line = format!("[{}] {}\n", ts, msg);
+    if let Some(dir) = log_path().parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log_path())
+        .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
+    eprintln!("{}", msg);
 }
 
 fn main() {
