@@ -21,12 +21,12 @@
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     const out = document.getElementById('out');
-    listen('action.init', (e) => {
+    listen('action-init', (e) => {
       document.getElementById('aid').textContent = e.payload.actionId;
       document.getElementById('sel').textContent = e.payload.selectedText.slice(0, 120);
       out.textContent = '';
     });
-    listen('ai.event', (e) => {
+    listen('ai-event', (e) => {
       const ev = e.payload;
       if (ev.type === 'text') out.textContent += ev.text;
       else if (ev.type === 'error') out.textContent += '\n[error] ' + ev.error;

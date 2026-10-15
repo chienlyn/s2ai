@@ -78,7 +78,7 @@
     function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
     function scrollBottom() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; }
 
-    listen('ai.event', (e) => {
+    listen('ai-event', (e) => {
       if (!curAssistant) return;
       const c = curAssistant.querySelector('.c');
       const ev = e.payload;

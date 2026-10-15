@@ -35,7 +35,7 @@
         log('selection: ' + text.slice(0, 80));
         invoke('show_toolbar', { x, y });
       });
-      listen('ai.event', (e) => log('ai.event: ' + JSON.stringify(e.payload).slice(0, 120)));
+      listen('ai-event', (e) => log('ai-event: ' + JSON.stringify(e.payload).slice(0, 120)));
     }
   </script>
 </body>
