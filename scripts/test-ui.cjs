@@ -6,7 +6,7 @@ const http = require('node:http');
 const { spawn, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const scratch = path.join(root, '.amp', 'in');
-const artifacts = path.join(scratch, 'artifacts');
+const artifacts = path.join(scratch, 'artifacts', require('../package.json').package.version + '-ui');
 fs.mkdirSync(artifacts, { recursive: true });
 const profile = fs.mkdtempSync(path.join(scratch, 'parity-'));
 const appDir = path.join(profile, 'Select2AI');
@@ -16,6 +16,17 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(fn, description) {
   for (let i = 0; i < 150; i++) { const result = await fn(); if (result) return result; await sleep(100); }
   throw new Error('Timed out: ' + description);
+}
+async function checkIconControls(page, expected, inputName) {
+  const { nodes } = await page.call('Accessibility.getFullAXTree');
+  const names = nodes.filter(n => !n.ignored && n.role?.value === 'button').map(n => n.name?.value);
+  for (const name of Object.values(expected)) assert.ok(names.includes(name), 'accessible icon button: ' + name);
+  const input = nodes.find(n => !n.ignored && n.role?.value === 'textbox' && n.name?.value === inputName);
+  assert.ok(input?.description?.value.includes('Shift+Enter'), 'blank input retains accessible keyboard hint');
+  assert.equal(await page.evaluate('document.querySelector("#inp").placeholder'), '');
+  for (const [id, name] of Object.entries(expected)) {
+    assert.deepEqual(await page.evaluate(`(() => {const b=document.getElementById(${JSON.stringify(id)});return {text:b.textContent.trim(),title:b.title}})()`), {text:'',title:name});
+  }
 }
 async function connect(target) {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
@@ -155,6 +166,8 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await main.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'prototype diagnostics never appear on normal startup');
   await until(() => main.evaluate('document.querySelector("#status").textContent === "hook active — hold Ctrl to test"'), 'hidden diagnostics still initialize the selection hook');
   assert.equal(await chat.evaluate('document.querySelector("#action").hidden'), true, 'do not offer empty action window on startup');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector("#action")).display'), 'none', 'icon styling must not unhide empty action control');
+  await checkIconControls(chat, {settings:'设置',send:'发送',save:'存到 Obsidian'}, '消息');
   assertSingleTaskbarEntry();
   await chat.screenshot('parity-startup-chat');
   const startupToolbar = await page('toolbar');
@@ -170,7 +183,7 @@ const server = http.createServer(async (req, res) => {
   await chat.call('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',modifiers:8,windowsVirtualKeyCode:13});
   await chat.call('Input.insertText', {text:'第二行'});
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '请验证 Markdown\n第二行', 'Shift+Enter inserts newline');
-  await chat.evaluate('send(); document.querySelector("#inp").value = "下一条草稿"; send()');
+  await chat.evaluate('document.querySelector("#send").click(); document.querySelector("#inp").value = "下一条草稿"; send()');
   await until(() => chat.evaluate('!!document.querySelector(".assistant h2")'), 'streamed heading');
   assert.equal(await chat.evaluate('document.querySelector("#send").disabled && document.querySelector(".new").disabled'), true);
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '下一条草稿', 'session allocation must not erase next draft');
@@ -197,6 +210,14 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
   assert.equal(await chat.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await chat.screenshot('parity-chat');
+  await chat.evaluate('window.__originalAlert=window.alert; window.alert=message=>window.__saveFeedback=message; document.querySelector("#save").click()');
+  await until(() => chat.evaluate('window.__saveFeedback?.includes("Obsidian integration disabled")'), 'bookmark icon routes to existing disabled-integration feedback');
+  await chat.evaluate('window.alert=window.__originalAlert; delete window.__originalAlert; delete window.__saveFeedback');
+  await chat.evaluate('document.querySelector("#inp").focus()');
+  await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await chat.call('Input.dispatchKeyEvent', {type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  assert.equal(await chat.evaluate('document.activeElement.id === "save" && document.activeElement.matches(":focus-visible") && getComputedStyle(document.activeElement).outlineStyle !== "none"'), true, 'keyboard can reach enabled icon with visible focus, skipping disabled Send');
+  await chat.screenshot('parity-chat-keyboard-focus');
   assert.equal(await chat.evaluate('document.querySelector("#msgs").scrollTop = document.querySelector("#msgs").scrollHeight; document.querySelector("#msgs").scrollTop > 0'), true, 'long chat answer scrolls');
   await chat.screenshot('parity-chat-scrolled');
   await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
@@ -209,6 +230,7 @@ const server = http.createServer(async (req, res) => {
   await chat.screenshot('parity-chat-collapsed');
   await chat.evaluate('toggleSide()');
   const action = await page('action');
+  await checkIconControls(action, {send:'发送',copy:'复制',regen:'重新生成'}, '追问');
   assert.equal(await action.evaluate(`Promise.all(Array.from({length:200}, () => window.__TAURI__.core.invoke('new_session'))).then(ids => new Set(ids).size)`), 200, 'rapid session allocation cannot merge independent actions');
   const selected = '原文选区\n' + '完整来源，不得截断。'.repeat(22);
   await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:'keep', selectedText:${JSON.stringify(selected)}})`);
@@ -226,6 +248,10 @@ const server = http.createServer(async (req, res) => {
   await action.evaluate('document.querySelector("#out").scrollTop = 0');
   assert.equal(await action.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await action.screenshot('parity-action');
+  await action.call('Emulation.setDeviceMetricsOverride', {width:360,height:480,deviceScaleFactor:1,mobile:false});
+  assert.equal(await action.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'narrow action icons do not overflow');
+  await action.screenshot('parity-action-narrow');
+  await action.call('Emulation.clearDeviceMetricsOverride');
   assert.equal(await action.evaluate('document.querySelector("#out").scrollTop = document.querySelector("#out").scrollHeight; document.querySelector("#out").scrollTop > 0'), true, 'action answer scrolls');
   await action.screenshot('parity-action-scrolled');
   await action.evaluate('document.querySelector(".src").open = true; document.querySelector("#out").scrollTop = 0');
@@ -240,7 +266,9 @@ const server = http.createServer(async (req, res) => {
   await action.call('Input.insertText', {text:'第二行'});
   assert.equal(await action.evaluate('document.querySelector("#inp").value'), '追问第一行\n第二行');
   const beforeFollow = requestCount;
-  await action.evaluate('send(); document.querySelector("#inp").value="保留草稿"; send(); regenerate()');
+  await action.call('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13});
+  await action.call('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await action.evaluate('document.querySelector("#inp").value="保留草稿"; send(); regenerate()');
   await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'follow-up complete');
   assert.equal(requestCount, beforeFollow + 1, 'duplicate send and regenerate blocked while streaming');
   assert.equal(await action.evaluate('document.querySelector("#inp").value'), '保留草稿');
@@ -260,10 +288,12 @@ const server = http.createServer(async (req, res) => {
   let clipOutput = '', clipError = '';
   clipboard.stdout.on('data', chunk => clipOutput += chunk);
   clipboard.stderr.on('data', chunk => clipError += chunk);
-  const clipDone = new Promise((resolve, reject) => { clipboard.on('error', reject); clipboard.on('close', code => code === 0 ? resolve() : reject(new Error(clipError))); });
+  const clipDone = new Promise((resolve, reject) => { clipboard.on('error', reject); clipboard.on('close', (code, signal) => code === 0 ? resolve() : reject(new Error(`Clipboard worker exited ${code} (${signal}): ${clipError || clipOutput}`))); });
+  // Observe early failure while waiting for the snapshot; still rethrow below.
+  clipDone.catch(() => {});
   try {
-    await until(() => clipOutput.includes('ready'), 'clipboard snapshot');
-    await action.evaluate('copyAnswer()');
+    await until(() => { if (clipboard.exitCode !== null) throw new Error('Clipboard worker stopped before snapshot'); return clipOutput.includes('ready'); }, 'clipboard snapshot');
+    await action.evaluate('document.querySelector("#copy").click()');
     await until(() => action.evaluate('document.querySelector("#status").textContent === "已复制"'), 'copy latest answer');
   } finally { clipboard.stdin.end('\n'); await clipDone; }
   assert.equal(Buffer.from(clipOutput.trim().split(/\r?\n/).at(-1), 'base64').toString('utf8'), followAnswer, 'copy the latest raw answer, not the first answer or rendered HTML');
@@ -273,7 +303,7 @@ const server = http.createServer(async (req, res) => {
   await until(() => action.evaluate('!document.querySelector("#err").hidden'), 'action error');
   assert.ok(await action.evaluate('document.querySelector("#err").textContent.includes("503")'));
   await action.screenshot('parity-action-error');
-  await action.evaluate('regenerate()');
+  await action.evaluate('document.querySelector("#regen").click()');
   await until(() => action.evaluate('!document.querySelector("#regen").disabled && !!document.querySelector("#out .diagram svg")'), 'regeneration complete');
   const actionRows = await action.evaluate(`window.__TAURI__.core.invoke('list_sessions').then(rows => rows.filter(r => r.source === 'action'))`);
   assert.equal(actionRows.length, 2, 'regeneration creates a new action session');
@@ -287,6 +317,7 @@ const server = http.createServer(async (req, res) => {
   const beforeReopen = requestCount;
   const answerBeforeReopen = await action.evaluate('document.querySelector("#out").textContent');
   await until(() => chat.evaluate('!document.querySelector("#action").hidden'), 'return-to-action entry appears after first action');
+  await checkIconControls(chat, {settings:'设置',action:'划词回答',send:'发送',save:'存到 Obsidian'}, '消息');
   await chat.screenshot('parity-chat-action-entry');
   await chat.evaluate('document.querySelector("#action").click()');
   await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'current answer reopened from chat');

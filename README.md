@@ -21,7 +21,7 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.4
+### Next local preview: 0.3.0-alpha.5
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -33,6 +33,9 @@ retain their console for development.
 Only chat appears in the taskbar. Settings and action answers remain separate
 auxiliary windows, opened from the chat header; the action-answer button appears
 after the first action and reopens the current answer without another AI request.
+Chat and action inputs have no placeholder text. Send, Copy, Regenerate,
+Settings, Action answer and Save to Obsidian use monochrome icons with Chinese
+hover hints and accessible names. Enter sends; Shift+Enter inserts a newline.
 The published alpha.1 link above is retained until this preview is released.
 
 ### Two development tracks

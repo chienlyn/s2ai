@@ -21,6 +21,8 @@
     #send { background:#1f1f23; color:#fff; border-color:#1f1f23; }
     #err { margin:8px 14px 0; padding:7px 10px; color:#cf1322; background:#fff1f0; border-radius:6px; font-size:12px; }
     #status { color:#999; font-size:12px; }
+    button.icon { width:34px; height:34px; padding:0; flex:none; display:inline-flex; align-items:center; justify-content:center; }
+    button:focus-visible { outline:2px solid #5265ad; outline-offset:3px; }
     @media(max-width:400px) { .hdr { gap:6px; padding:8px; } }
   </style>
 </head>
@@ -28,8 +30,8 @@
   <div class="hdr">
     <span id="aid">…</span>
     <span id="status" role="status" aria-live="polite"></span>
-    <button id="copy" onclick="copyAnswer()" disabled>复制</button>
-    <button id="regen" onclick="regenerate()" disabled>重新生成</button>
+    <button id="copy" class="icon" title="复制" aria-label="复制" onclick="copyAnswer()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    <button id="regen" class="icon" title="重新生成" aria-label="重新生成" onclick="regenerate()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg></button>
     <button onclick="closeAction()" aria-label="关闭">✕</button>
   </div>
   <details class="src"><summary>原文</summary><div class="sel" id="sel"></div></details>
@@ -37,8 +39,8 @@
   <div id="err" role="alert" hidden></div>
   <div class="body" id="out"></div>
   <div class="in">
-    <textarea id="inp" rows="2" aria-label="追问" placeholder="继续追问… (Shift+Enter 换行)" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
-    <button id="send" onclick="send()" disabled>发送</button>
+    <textarea id="inp" rows="2" aria-label="追问" aria-description="Enter 发送，Shift+Enter 换行" title="Enter 发送，Shift+Enter 换行" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
+    <button id="send" class="icon" title="发送" aria-label="发送" onclick="send()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></button>
   </div>
   <script>
     const { invoke } = window.__TAURI__.core;

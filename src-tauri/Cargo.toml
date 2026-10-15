@@ -1,6 +1,6 @@
 [package]
 name = "select2ai-tauri"
-version = "0.3.0-alpha.4"
+version = "0.3.0-alpha.5"
 edition = "2021"
 
 [build-dependencies]

@@ -8,12 +8,17 @@
 5. Select text in another app, hold Ctrl for at least 350 ms, and choose an action.
    Chat and action answers display Markdown in a light reading view.
 
-The chat header has a Settings button. Closing the chat window exits this build
+The chat header has a gear icon for Settings. Closing the chat window exits this build
 and stops its background hooks; it does not leave an invisible tray process.
 Only chat appears in the taskbar. Settings and action answers are still separate
 windows, but no longer create taskbar entries. After using an action, the chat
-header shows **划词回答** to reopen its current answer without generating again.
+header shows a text speech-bubble icon (**划词回答**) to reopen its current answer
+without generating again.
 Closing Settings or the action window hides it; reopen it from the chat header.
+Inputs start blank, with no placeholder. Enter sends; Shift+Enter inserts a newline.
+Buttons use icons: paper plane (Send), overlapping sheets (Copy), circular arrow
+(Regenerate), gear (Settings), text speech bubble (Action answer) and bookmark
+(Save to Obsidian). Hover for Chinese labels; the same names are exposed to assistive technology.
 
 ## Data isolation
 
