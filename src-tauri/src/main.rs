@@ -360,9 +360,10 @@ fn save_config(app: AppHandle, state: State<AppState>, config: ai::AppConfig) ->
 
 #[tauri::command]
 fn show_settings(app: AppHandle) {
-    if let Some(w) = app.get_webview_window("settings") {
+    if let Some(w) = app.get_webview_window("chat") {
         let _ = w.show();
         let _ = w.set_focus();
+        let _ = w.emit("open-settings", ());
     }
 }
 
@@ -699,16 +700,6 @@ fn main() {
             .inner_size(700.0, 540.0)
             .visible(true)
             .build()?;
-            tauri::WebviewWindowBuilder::new(
-                app,
-                "settings",
-                tauri::WebviewUrl::App("settings.html".into()),
-            )
-            .title("Select2AI Settings")
-            .inner_size(640.0, 520.0)
-            .skip_taskbar(true)
-            .visible(false)
-            .build()?;
             if let Some(chat) = app.get_webview_window("chat") {
                 let handle = app.handle().clone();
                 chat.on_window_event(move |ev| {
@@ -719,7 +710,7 @@ fn main() {
             }
             // Intercept close on auxiliary windows → hide instead of destroy.
             // Without this, get_webview_window returns None after first close.
-            for label in &["toolbar", "action", "settings"] {
+            for label in &["toolbar", "action"] {
                 if let Some(w) = app.get_webview_window(label) {
                     let wl = w.clone();
                     w.on_window_event(move |ev| {

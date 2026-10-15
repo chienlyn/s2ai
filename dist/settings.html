@@ -38,10 +38,10 @@
 
   <div class="bar">
     <button onclick="save()">保存</button>
-    <div class="msg" id="msg"></div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
   </div>
   <script>
-    const { invoke } = window.__TAURI__.core;
+    const { invoke } = window.parent.__TAURI__.core;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
 
     async function load() {
@@ -156,7 +156,11 @@
         el.textContent = `✓ ${n} tools`;
       } catch(e) { el.textContent = '✗ ' + e; }
     }
-    load();
+    load().catch(error => {
+      const message = document.getElementById('msg');
+      message.textContent = '加载失败: ' + error;
+      message.className = 'msg err';
+    });
   </script>
 </body>
 </html>

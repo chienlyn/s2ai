@@ -64,6 +64,8 @@ async function connect(target) {
 let child;
 let browserChild, browserPage;
 let requestCount = 0;
+let finishFirstStream;
+const firstStreamGate = new Promise(resolve => { finishFirstStream = resolve; });
 const requests = [];
 const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + answer;
 const clients = [];
@@ -76,7 +78,8 @@ function nativeWindows(pid) {
 }
 function assertSingleTaskbarEntry() {
   const windows = nativeWindows(child.pid);
-  assert.equal(windows.length, 5, 'inspect all actual native app windows');
+  assert.equal(windows.length, 4, 'settings is not a fifth native window');
+  assert.equal(windows.some(w => w.title === 'Select2AI Settings'), false);
   // tao uses ITaskbarList.DeleteTab, not WS_EX_TOOLWINDOW. Inspect Explorer's
   // actual buttons, matching native handles so other running versions are ignored.
   const ids = windows.map(w => 'Window: 0x' + w.handle.toString(16));
@@ -109,11 +112,13 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(503); res.end('fixture unavailable'); return;
   }
   res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+  const gate = requestCount === 1 ? firstStreamGate : Promise.resolve();
   const response = request.messages.at(-1).content.startsWith('追问') ? followAnswer : answer;
   for (let i = 0; i < response.length; i += 17) {
     res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: response.slice(i, i + 17) } }] }) + '\n\n');
     await sleep(35);
   }
+  await gate;
   res.end('data: [DONE]\n\n');
 });
 (async () => {
@@ -145,9 +150,9 @@ const server = http.createServer(async (req, res) => {
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}` }, stdio: 'ignore' });
   child.on('error', error => console.error(error));
   const targets = await until(async () => {
-    try { const rows = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json(); return rows.filter(r => r.type === 'page').length >= 5 && rows; }
+    try { const rows = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json(); return rows.filter(r => r.type === 'page').length >= 4 && rows; }
     catch { return false; }
-  }, 'five WebView2 windows');
+  }, 'four WebView2 windows');
   console.log('Targets:', targets.map(t => t.url));
   const page = async name => {
     const t = await until(async () => {
@@ -157,6 +162,10 @@ const server = http.createServer(async (req, res) => {
     assert.ok(t, name + ' target'); const c = await connect(t); clients.push(c); return c;
   };
   const chat = await page('chat');
+  const settings = {
+    evaluate: expression => chat.evaluate(`document.querySelector('#settings-frame').contentWindow.eval(${JSON.stringify(expression)})`),
+    screenshot: name => chat.screenshot(name)
+  };
   await until(() => chat.evaluate('typeof MarkdownView !== "undefined" && !!window.__TAURI__'), 'Markdown loaded');
   const contextAddress = await chat.evaluate('window.__TAURI__.core.invoke("get_context_status")');
   assert.equal(await (await fetch(`http://${contextAddress}/ping`)).text(), 'ok');
@@ -190,7 +199,16 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'foreign',event:{type:'text',text:'MUST NOT APPEAR'}})`);
   await chat.screenshot('parity-chat-streaming');
   assert.equal(await chat.evaluate('!!document.querySelector(".assistant svg")'), false, 'diagram waits for done');
-  await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'local Mermaid SVG');
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden && document.querySelector("#chat-view").hidden'), 'settings switches inside chat while streaming');
+  await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'embedded settings loads via parent IPC');
+  assert.equal(await chat.evaluate('document.querySelector("#send").disabled'), true, 'generation still active on settings page');
+  await chat.screenshot('parity-settings-during-generation');
+  finishFirstStream();
+  await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'generation completes while chat hidden');
+  await chat.evaluate('document.querySelector("#back-chat").click()');
+  assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '下一条草稿', 'switching pages preserves draft while stream completes');
+  assert.equal(await chat.evaluate('document.activeElement.id'), 'settings', 'return restores keyboard focus');
   assert.equal(await chat.evaluate('document.querySelector(".assistant").textContent.includes("MUST NOT APPEAR")'), false);
   assert.deepEqual(await chat.evaluate(`({ heading: document.querySelector('.assistant h2').textContent,
     bold: document.querySelector('.assistant strong').textContent,
@@ -207,6 +225,21 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#inp").value = ""; updateControls()');
   await chat.evaluate(`openS(${JSON.stringify(sid)})`);
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'history diagram');
+  const scrollBeforeSettings = await chat.evaluate('document.querySelector("#msgs").scrollTop=70; document.querySelector("#msgs").scrollTop');
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'open settings after history load');
+  await settings.evaluate('const name=document.querySelectorAll("#provs input")[1]; name.value="Unsaved form draft"; name.dispatchEvent(new Event("change")); document.querySelector(".bar").scrollIntoView()');
+  const settingsScroll = await settings.evaluate('document.scrollingElement.scrollTop');
+  assert.ok(settingsScroll > 0, 'settings form can scroll');
+  await chat.evaluate('document.querySelector("#back-chat").click()');
+  assert.equal(await chat.evaluate('document.querySelector("#msgs").scrollTop'), scrollBeforeSettings, 'chat reading position survives settings');
+  assert.equal(await chat.evaluate('document.querySelector(".sitem.on").dataset.id'), sid, 'same conversation remains selected');
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'reopen embedded settings');
+  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'), 'Unsaved form draft');
+  assert.equal(await settings.evaluate('document.scrollingElement.scrollTop'), settingsScroll, 'unsaved form and its scroll survive page switching');
+  await settings.evaluate('const name=document.querySelectorAll("#provs input")[1]; name.value="Local fixture"; name.dispatchEvent(new Event("change")); window.scrollTo(0,0)');
+  await chat.evaluate('document.querySelector("#back-chat").click()');
   await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
   assert.equal(await chat.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
   await chat.screenshot('parity-chat');
@@ -334,21 +367,24 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await action.evaluate('document.querySelector("#out pre").textContent'), source);
     assert.equal(await action.evaluate('document.body.textContent.includes("Syntax error in text")'), false, 'failed diagrams must not leave visible error layers outside the answer');
   }
-  const settings = await page('settings');
   await chat.evaluate('document.querySelector("#settings").click()');
-  await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'settings accessible from chat without diagnostic page');
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'settings accessible in chat');
   await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'settings form loaded');
   assertSingleTaskbarEntry();
-  const settingsWindow = nativeWindows(child.pid).find(w => w.title === 'Select2AI Settings');
-  execFileSync('powershell.exe', ['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Close{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}';[Close]::PostMessage([IntPtr]${settingsWindow.handle},0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null`], {windowsHide:true});
-  await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'settings close hides window');
-  await chat.evaluate('document.querySelector("#settings").click()');
-  await until(() => settings.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'settings can reopen without taskbar entry');
+  await chat.evaluate('document.querySelector("#back-chat").click()');
+  await main.evaluate('window.__TAURI__.core.invoke("show_settings")');
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'diagnostic settings command routes to chat page');
   assertSingleTaskbarEntry();
   assert.equal(await settings.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
+  await settings.evaluate('window.scrollTo(0,0)');
   await settings.screenshot('parity-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride', {width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'embedded form fits narrow chat');
+  await settings.screenshot('parity-settings-narrow');
+  await chat.call('Emulation.clearDeviceMetricsOverride');
   await settings.evaluate('addMcp(); document.querySelector("#mcps").scrollIntoView()');
   await settings.screenshot('parity-settings-mcp');
+  await chat.evaluate('document.querySelector("#back-chat").click()');
   const toolbar = await page('toolbar');
   assert.equal(await toolbar.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgba(28, 28, 32, 0.9)', 'toolbar stays dark');
   assert.deepEqual(await toolbar.evaluate('[...document.querySelectorAll("button[data-id]")].map(b => b.dataset.id)'), ['copy','search','keep']);
@@ -368,10 +404,12 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#inp").value="恢复测试"; send()');
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'send after error');
   assert.equal(await chat.evaluate('document.querySelector("#err").hidden'), true);
-  await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => {c.aiProviders[0].name='Edited';return window.__TAURI__.core.invoke('save_config',{config:c})})`);
+  await settings.evaluate(`invoke('get_config').then(c => {c.aiProviders[0].name='Edited';return invoke('save_config',{config:c})})`);
   const saved = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   for (const key of ['promptProfiles', 'actionItems', 'future', 'obsidian']) assert.deepEqual(saved[key], config[key]);
   // Edit through the actual form, save, and verify toolbar hot reload and disk preservation.
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'edit integrated form');
   await settings.evaluate('load()');
   await settings.evaluate(`addAction();
     const cards = [...document.querySelectorAll('#actions .prov')], card = cards.at(-1);
@@ -539,9 +577,14 @@ const server = http.createServer(async (req, res) => {
     console.log('PASS: real Chrome MV3 push → Tauri contextual action; mismatched selection rejected; real Word paragraph → prompt → answer; regeneration retains captured context.');
   }
   fs.writeFileSync(configPath, '{broken');
-  assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(async c => {c.aiProviders[0].name='Must not publish';try {await window.__TAURI__.core.invoke('save_config',{config:c});return false}catch{return true}})`), true);
-  assert.equal(await settings.evaluate(`window.__TAURI__.core.invoke('get_config').then(c => c.aiProviders[0].name)`), 'Edited');
+  await chat.evaluate('showSettings()');
+  await settings.evaluate('const name=document.querySelectorAll("#provs input")[1]; name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');
+  await until(() => settings.evaluate('document.querySelector("#msg").textContent.startsWith("保存失败:")'), 'save failure visible in integrated form');
+  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'), 'Must not publish', 'failed save keeps form edits');
+  assert.equal(await settings.evaluate(`invoke('get_config').then(c => c.aiProviders[0].name)`), 'Edited');
   assert.equal(fs.readFileSync(configPath, 'utf8'), '{broken');
+  await settings.evaluate('document.querySelector(".bar").scrollIntoView()');
+  await settings.screenshot('parity-settings-save-error');
   console.log('PASS: WebView2 chat/action streaming, multiline follow-up, action persistence, regeneration into new session with old history retained, configured actions add/edit/disable/reorder/delete/hot reload, request isolation, history reload/deletion, error recovery, Markdown/Mermaid, inert HTML, configuration IPC success/failure.');
   execFileSync('powershell.exe', ['-NoProfile', '-Command', `
     Add-Type -TypeDefinition 'using System;using System.Text;using System.Runtime.InteropServices;public class Close{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public static void Chat(uint pid){bool found=false;EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var title=new StringBuilder(256);GetWindowText(h,title,256);if(id==pid&&title.ToString()=="Select2AI Chat"){found=true;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);if(!found)throw new Exception("Test chat window not found");}}'

@@ -7,6 +7,11 @@
   <style>
     * { box-sizing:border-box; }
     body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; display:flex; height:100vh; overflow:hidden; color-scheme:light; }
+    .view { width:100%; height:100%; min-width:0; }
+    .view:not([hidden]) { display:flex; }
+    #settings-view { flex-direction:column; }
+    #settings-view h2 { margin:0; font-size:14px; }
+    #settings-frame { flex:1; min-height:0; width:100%; border:0; }
     .side { width:200px; flex:none; border-right:1px solid #eee; background:#fafafc; display:flex; flex-direction:column; }
     .side .head { padding:12px 12px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
     .side .new { padding:2px 8px; background:#eaeaef; border:none; color:#666; border-radius:5px; cursor:pointer; font-size:12px; }
@@ -40,6 +45,7 @@
   </style>
 </head>
 <body>
+  <div id="chat-view" class="view">
   <div class="side">
     <div class="head"><b>会话</b><button class="new" onclick="newSession()">+ 新建</button></div>
     <div class="slist" id="slist"></div>
@@ -59,12 +65,35 @@
       <button id="save" class="save-ob icon" title="存到 Obsidian" aria-label="存到 Obsidian" onclick="saveToOb()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21 12 17 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
     </div>
   </div>
+  </div>
+  <section id="settings-view" class="view" aria-label="设置" hidden>
+    <div class="top"><button id="back-chat" onclick="showChat()">← 返回聊天</button><h2>设置</h2></div>
+    <iframe id="settings-frame" title="设置表单"></iframe>
+  </section>
   <script>
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     let sid = null, curAssistant = null, busy = false, requestId = null;
+    let chatScroll = 0;
 
     listen('action-init', () => { document.getElementById('action').hidden = false; });
+    listen('open-settings', showSettings);
+
+    function showSettings() {
+      if (!document.getElementById('settings-view').hidden) return;
+      chatScroll = document.getElementById('msgs').scrollTop;
+      const frame = document.getElementById('settings-frame');
+      if (!frame.hasAttribute('src')) frame.src = 'settings.html';
+      document.getElementById('chat-view').hidden = true;
+      document.getElementById('settings-view').hidden = false;
+      document.getElementById('back-chat').focus();
+    }
+    function showChat() {
+      document.getElementById('settings-view').hidden = true;
+      document.getElementById('chat-view').hidden = false;
+      document.getElementById('msgs').scrollTop = chatScroll;
+      document.getElementById('settings').focus();
+    }
 
     function toggleSide() { const side = document.querySelector('.side'); side.hidden = !side.hidden; side.style.display = side.hidden ? 'none' : ''; }
     document.addEventListener('keydown', e => {

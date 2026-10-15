@@ -10,11 +10,14 @@
 
 The chat header has a gear icon for Settings. Closing the chat window exits this build
 and stops its background hooks; it does not leave an invisible tray process.
-Only chat appears in the taskbar. Settings and action answers are still separate
-windows, but no longer create taskbar entries. After using an action, the chat
+Only chat appears in the taskbar. The gear opens Settings inside the chat window;
+use **返回聊天** to return without losing the conversation, draft or reading position.
+Generation continues while Settings is open; unsaved form edits survive switching.
+Settings changes take effect when saved. There is no separate settings window.
+Action answers remain floating windows without taskbar entries. After using an action, the chat
 header shows a text speech-bubble icon (**划词回答**) to reopen its current answer
 without generating again.
-Closing Settings or the action window hides it; reopen it from the chat header.
+Closing the action window hides it; reopen it from the chat header.
 Inputs start blank, with no placeholder. Enter sends; Shift+Enter inserts a newline.
 Buttons use icons: paper plane (Send), overlapping sheets (Copy), circular arrow
 (Regenerate), gear (Settings), text speech bubble (Action answer) and bookmark

@@ -21,7 +21,7 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Next local preview: 0.3.0-alpha.5
+### Next local preview: 0.3.0-alpha.6
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
@@ -30,9 +30,11 @@ Ctrl-hold state. Keep only one Select2AI/Praxis process running during testing.
 The chat header includes Settings; release builds use the Windows GUI subsystem
 so the executable does not create a persistent terminal window. Debug builds
 retain their console for development.
-Only chat appears in the taskbar. Settings and action answers remain separate
-auxiliary windows, opened from the chat header; the action-answer button appears
-after the first action and reopens the current answer without another AI request.
+Only chat appears in the taskbar. Settings opens inside chat with a Return to chat
+button, preserving conversation, draft, reading position and unsaved form edits.
+Generation continues while settings is open. There is no separate settings window.
+Action answers remain floating windows; the chat header's action-answer button
+appears after the first action and reopens its answer without another AI request.
 Chat and action inputs have no placeholder text. Send, Copy, Regenerate,
 Settings, Action answer and Save to Obsidian use monochrome icons with Chinese
 hover hints and accessible names. Enter sends; Shift+Enter inserts a newline.
