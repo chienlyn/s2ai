@@ -15,6 +15,8 @@ use std::thread;
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
@@ -361,6 +363,7 @@ fn save_config(app: AppHandle, state: State<AppState>, config: ai::AppConfig) ->
 #[tauri::command]
 fn show_settings(app: AppHandle) {
     if let Some(w) = app.get_webview_window("chat") {
+        let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
         let _ = w.emit("open-settings", ());
@@ -459,8 +462,10 @@ fn emit_ai(app: &AppHandle, request_id: &str, event: ai::StreamEvent) {
 #[tauri::command]
 fn show_chat(app: AppHandle) {
     if let Some(w) = app.get_webview_window("chat") {
+        let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        let _ = w.emit("open-chat", ());
     }
 }
 
@@ -700,11 +705,34 @@ fn main() {
             .inner_size(700.0, 540.0)
             .visible(true)
             .build()?;
+            let open = MenuItem::with_id(app, "open-chat", "打开聊天", true, None::<&str>)?;
+            let settings = MenuItem::with_id(app, "open-settings", "设置", true, None::<&str>)?;
+            let exit = MenuItem::with_id(app, "exit", "退出", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &settings, &exit])?;
+            TrayIconBuilder::with_id("select2ai")
+                .icon(app.default_window_icon().cloned().ok_or("tray icon unavailable")?)
+                .tooltip("Select2AI")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open-chat" => show_chat(app.clone()),
+                    "open-settings" => show_settings(app.clone()),
+                    "exit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if matches!(event, TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. }) {
+                        show_chat(tray.app_handle().clone());
+                    }
+                })
+                .build(app)?;
+            // Only hide on close after the tray was successfully created.
             if let Some(chat) = app.get_webview_window("chat") {
-                let handle = app.handle().clone();
+                let window = chat.clone();
                 chat.on_window_event(move |ev| {
-                    if matches!(ev, tauri::WindowEvent::CloseRequested { .. }) {
-                        handle.exit(0);
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = ev {
+                        api.prevent_close();
+                        let _ = window.hide();
                     }
                 });
             }

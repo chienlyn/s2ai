@@ -78,6 +78,7 @@
 
     listen('action-init', () => { document.getElementById('action').hidden = false; });
     listen('open-settings', showSettings);
+    listen('open-chat', showChat);
 
     function showSettings() {
       if (!document.getElementById('settings-view').hidden) return;
@@ -89,6 +90,7 @@
       document.getElementById('back-chat').focus();
     }
     function showChat() {
+      if (document.getElementById('settings-view').hidden) return;
       document.getElementById('settings-view').hidden = true;
       document.getElementById('chat-view').hidden = false;
       document.getElementById('msgs').scrollTop = chatScroll;

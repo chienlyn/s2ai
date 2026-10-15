@@ -69,6 +69,11 @@ const firstStreamGate = new Promise(resolve => { finishFirstStream = resolve; })
 const requests = [];
 const followAnswer = '# 追问回答\n\nSecond answer, not the first.\n\n' + answer;
 const clients = [];
+function nativeTray(operation, menuIndex = -1, screenshot) {
+  const args = ['-NoProfile','-File',path.join(__dirname,'test-native-access.ps1'),'-ProcessId',String(child.pid),'-Operation',operation,'-MenuIndex',String(menuIndex)];
+  if (screenshot) args.push('-Screenshot',path.join(artifacts,screenshot+'.png'));
+  return JSON.parse(execFileSync('powershell.exe', args, {encoding:'utf8',windowsHide:true}));
+}
 function nativeWindows(pid) {
   const source = `
     Add-Type -TypeDefinition 'using System;using System.Text;using System.Collections.Generic;using System.Runtime.InteropServices;public class Windows{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern IntPtr GetWindowLongPtr(IntPtr h,int index);[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public class Row{public long handle;public string title;public long style;public bool visible;}public static Row[] ForProcess(uint pid){var rows=new List<Row>();EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var s=new StringBuilder(256);GetWindowText(h,s,256);if(id==pid&&s.ToString().StartsWith("Select2AI"))rows.Add(new Row{handle=h.ToInt64(),title=s.ToString(),style=GetWindowLongPtr(h,-20).ToInt64(),visible=IsWindowVisible(h)});return true;},IntPtr.Zero);return rows.ToArray();}}'
@@ -605,8 +610,29 @@ const server = http.createServer(async (req, res) => {
     Add-Type -TypeDefinition 'using System;using System.Text;using System.Runtime.InteropServices;public class Close{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public static void Chat(uint pid){bool found=false;EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var title=new StringBuilder(256);GetWindowText(h,title,256);if(id==pid&&title.ToString()=="Select2AI Chat"){found=true;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);if(!found)throw new Exception("Test chat window not found");}}'
     [Close]::Chat(${child.pid})
   `], {windowsHide:true});
-  await until(() => child.exitCode !== null, 'closing visible main window exits application rather than leaving hidden hooks');
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'closing main window hides to tray');
+  assert.equal(child.exitCode, null, 'background process remains available');
+  const trayIcon = nativeTray('Probe');
+  assert.ok(trayIcon.rect.right > trayIcon.rect.left, 'Shell registered this process tray icon');
+  nativeTray('Left');
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'single tray click restores chat');
+  assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true, 'tray click switches from settings to chat');
+  await chat.evaluate('document.querySelector("#inp").value="Tray draft"');
+  const chatHandle = nativeWindows(child.pid).find(w=>w.title==='Select2AI Chat').handle;
+  assert.deepEqual(nativeTray('Menu',1,'parity-tray-menu').names, ['打开聊天','设置','退出']);
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'native tray Settings opens embedded page');
+  execFileSync('powershell.exe', ['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Minimize{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}';[Minimize]::PostMessage([IntPtr]${chatHandle},0x112,[IntPtr]0xf020,[IntPtr]::Zero)|Out-Null`], {windowsHide:true});
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isMinimized()'), 'native system minimize');
+  nativeTray('Menu',0);
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isMinimized().then(v=>!v)'), 'tray Open restores minimized window');
+  assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
+  assert.equal(await chat.evaluate('document.querySelector("#inp").value'), 'Tray draft');
+  assert.equal(nativeWindows(child.pid).find(w=>w.title==='Select2AI Chat').handle,chatHandle, 'tray restores existing HWND');
+  assertSingleTaskbarEntry();
+  nativeTray('Menu',2);
+  await until(() => child.exitCode !== null, 'native tray Exit terminates background process');
   assert.equal(child.exitCode, 0);
+  console.log('PASS: native tray registration, single-click callback, native menu Settings/Open/Exit, hide-on-close, minimized restore and same-window draft preservation.');
 })().catch(error => {
   console.error(error);
   const logPath = path.join(appDir, 'debug.log');
