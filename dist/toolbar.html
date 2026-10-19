@@ -28,8 +28,7 @@
       try {
         const sel = await invoke('get_selection');
         if (!sel?.text?.trim()) throw new Error('未检测到选区');
-        if (action.id === 'copy') await invoke('write_clipboard', {text:sel.text});
-        else if (action.id === 'search' || action.searchEngine) {
+        if (action.searchEngine) {
           const template = action.searchEngine?.split('|').at(-1);
           if (!template) throw new Error('未配置搜索 URL');
           const url = template.replaceAll('{{queryString}}', encodeURIComponent(sel.text.trim()));

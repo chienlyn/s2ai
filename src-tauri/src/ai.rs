@@ -82,6 +82,8 @@ pub struct ActionItem {
     pub mcp_retrieval: Option<Retrieval>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pi: Option<crate::pi::PiConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_answer: Option<Retrieval>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,15 +102,17 @@ pub struct ActionContext {
     pub retrieval: Option<Retrieval>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pi: Option<crate::pi::PiConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_answer: Option<Retrieval>,
 }
 
 fn enabled() -> bool { true }
 
 fn default_actions() -> Vec<ActionItem> {
     serde_json::from_value(serde_json::json!([
-        {"id":"copy", "name":"Copy", "enabled":true, "isBuiltIn":true},
         {"id":"search", "name":"Search", "enabled":true, "isBuiltIn":true,
-         "searchEngine":"google|https://www.google.com/search?q={{queryString}}"},
+         "prompt":"请对所选内容进行简明扼要的综述，说明关键含义与背景，并附可核查的来源。\n\n所选内容：{{text}}\n\n上下文：{{context}}",
+         "mcpAnswer":{"serverId":"perplexity","toolName":"search","arguments":{"query":"{{prompt}}","mode":"auto","answer_only":false,"language":"zh-CN"}}},
         {"id":"explain", "name":"Explain", "enabled":true, "isBuiltIn":false,
          "prompt":"选中内容：{{text}}\n\n语境：\n{{context}}\n\n请结合语境，用中文简明解释选中内容。优先依据语境判断人物、术语或指代；语境不足时明确说明。"},
         {"id":"translate", "name":"Translate", "enabled":true, "isBuiltIn":false,
@@ -127,6 +131,54 @@ pub enum StreamEvent {
     Error { error: String },
 }
 
+/// Direct MCP answers require no second AI endpoint and cannot silently fall back.
+pub async fn direct_answer<F: FnMut(StreamEvent)>(
+    target: &Retrieval, history: &[crate::session::ChatMessage], mcp: &crate::mcp::McpManager, mut emit: F,
+) -> Result<String,String> {
+    let prompt = if history.len() == 1 { history[0].content.clone() } else {
+        format!("Conversation context (JSON, oldest first). Answer the latest user message:\n{}",serde_json::to_string(history).map_err(|e|e.to_string())?)
+    };
+    if prompt.len() > 512*1024 { return Err("MCP 会话超过 512 KiB，请新建会话".into()); }
+    let tools = mcp.get_tools(&target.server_id).await?;
+    if !tools.iter().any(|t|t.name==target.tool_name) { return Err("MCP 回答工具不存在，请检查动作配置".into()); }
+    let mut args = target.arguments.clone();
+    if !args.is_object() { return Err("MCP 参数必须是 JSON 对象".into()); }
+    expand_arguments(&mut args,"{{prompt}}",&prompt);
+    emit(StreamEvent::Tool {name:target.tool_name.clone(),status:"正在请求".into()});
+    let result = mcp.call_tool(&target.server_id,&target.tool_name,args).await?;
+    let payload = result.get("structuredContent").cloned().or_else(|| {
+        result["content"].as_array()?.iter().filter_map(|b|b["text"].as_str()).find_map(|s|serde_json::from_str::<serde_json::Value>(s).ok())
+    });
+    if result["isError"] == true || payload.as_ref().is_some_and(|p|p.get("error").is_some_and(|v| !v.is_null()) || p["success"]==false) {
+        return Err("Perplexity/MCP 请求失败；请检查服务登录或工具参数，未回退至其他 AI".into());
+    }
+    let mut text = if let Some(payload) = &payload {
+        payload["answer"].as_str().ok_or("MCP 未返回 answer 文本")?.to_owned()
+    } else { result["content"].as_array().ok_or("MCP 未返回文本")?.iter().filter_map(|b|b["text"].as_str()).collect::<Vec<_>>().join("\n\n") };
+    if text.trim().is_empty() { return Err("MCP 返回空回答".into()); }
+    if let Some(sources) = payload.as_ref().and_then(|p|p["sources"].as_array()).filter(|a|!a.is_empty()) {
+        text.push_str("\n\n### 来源\n");
+        for (index, source) in sources.iter().take(30).enumerate() {
+            if let Some(url) = source.as_str().or_else(||source["url"].as_str()) {
+                if url.starts_with("https://") || url.starts_with("http://") { text.push_str(&format!("\n- [来源 {}]({})",index+1,url.replace(['<','>','\n','\r'],"").replace('(',"%28").replace(')',"%29"))); }
+            }
+        }
+    }
+    if text.len() > 2*1024*1024 { return Err("MCP 回答超过 2 MiB".into()); }
+    emit(StreamEvent::Replace {text:text.clone()});
+    emit(StreamEvent::Tool {name:target.tool_name.clone(),status:"完成".into()});
+    Ok(text)
+}
+
+fn expand_arguments(value: &mut serde_json::Value, token: &str, text: &str) {
+    match value {
+        serde_json::Value::String(s) => *s=s.replace(token,text),
+        serde_json::Value::Array(a) => for v in a {expand_arguments(v,token,text)},
+        serde_json::Value::Object(o) => for v in o.values_mut() {expand_arguments(v,token,text)},
+        _ => {},
+    }
+}
+
 /// Run a prerequisite before the answer request; the model cannot skip it.
 pub async fn retrieve<F: FnMut(StreamEvent)>(
     action: &ActionContext, tools: &[(String, crate::mcp::McpTool)],
@@ -136,17 +188,9 @@ pub async fn retrieve<F: FnMut(StreamEvent)>(
     if !tools.iter().any(|(id, t)| id == &retrieval.server_id && t.name == retrieval.tool_name) {
         return Err("前置检索工具未关联或已不可用，请检查动作配置".into());
     }
-    fn expand(value: &mut serde_json::Value, text: &str) {
-        match value {
-            serde_json::Value::String(s) => *s = s.replace("{{text}}", text),
-            serde_json::Value::Array(a) => for v in a { expand(v, text); },
-            serde_json::Value::Object(o) => for v in o.values_mut() { expand(v, text); },
-            _ => {},
-        }
-    }
     let mut arguments = retrieval.arguments.clone();
     if !arguments.is_object() { return Err("前置检索参数必须是 JSON 对象".into()); }
-    expand(&mut arguments, &action.selected_text);
+    expand_arguments(&mut arguments, "{{text}}", &action.selected_text);
     emit(StreamEvent::Retrieval { status: "正在检索".into(), text: String::new() });
     let result = mcp.call_tool(&retrieval.server_id, &retrieval.tool_name, arguments.clone()).await?;
     let payload = result.get("structuredContent").cloned().or_else(|| {

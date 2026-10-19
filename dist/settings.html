@@ -144,15 +144,15 @@
         const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; }; card.append(name);
         const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
         enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
-        if (action.id !== 'copy') {
-          const label = document.createElement('label'), field = document.createElement(action.id === 'search' || action.searchEngine ? 'input' : 'textarea');
+        {
+          const label = document.createElement('label'), field = document.createElement(action.searchEngine ? 'input' : 'textarea');
           const search = field.tagName === 'INPUT'; label.textContent = search ? '搜索引擎（name|https://…{{queryString}}）' : '提示词（支持 {{text}}、{{context}}）';
           if (!search) field.rows = 4;
           field.value = (search ? action.searchEngine : action.prompt) || '';
           field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
           label.append(field); card.append(label);
         }
-        if (action.id !== 'copy' && action.id !== 'search' && !action.searchEngine) renderActionBackend(action, card);
+        if (!action.searchEngine) renderActionBackend(action, card);
         for (const [title, delta] of [['上移', -1], ['下移', 1]]) {
           const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title; button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
           button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions(); }; card.append(button, ' ');
@@ -163,16 +163,37 @@
     function renderActionBackend(action, card) {
       const label=document.createElement('label'); label.textContent='执行后端';
       const backend=document.createElement('select'); backend.dataset.field='backend';
-      backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC（演示，禁用工具）','pi'));
-      backend.value=action.pi?'pi':'api'; label.append(backend); card.append(label);
+      backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC','pi')); backend.add(new Option('MCP 直接回答（如 Perplexity）','mcp'));
+      backend.value=action.mcpAnswer?'mcp':action.pi?'pi':'api'; label.append(backend); card.append(label);
       const panel=document.createElement('div'); card.append(panel);
-      let draft=action.pi||{launcher:'',nodePath:'',agentDirectory:'',provider:'',model:'',timeoutSeconds:120};
-      backend.onchange=()=>{action.pi=backend.value==='pi'?draft:null;showBackend()};
+      let draft=action.pi||{research:false,launcher:'',nodePath:'',agentDirectory:'',provider:'',model:'',timeoutSeconds:120};
+      const direct=action.mcpAnswer||{serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
+      backend.onchange=()=>{action.pi=backend.value==='pi'?draft:null;action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend()};
       function showBackend() {
         panel.replaceChildren();
+        if(action.mcpAnswer) {
+          const help=document.createElement('p');help.textContent='直接调用指定 MCP 工具；不会再请求应用 AI 端点，也不会失败后回退。{{prompt}} 替换为上方提示词与选中内容；追问包含会话文本。工具可联网或写入数据，仅使用可信服务。';panel.append(help);
+          const serverLabel=document.createElement('label');serverLabel.textContent='MCP 服务器';
+          const server=document.createElement('select');server.dataset.field='answer-server';
+          const servers=new Map(cfg.mcpServers.map(s=>[s.id,s]));if(!servers.has(direct.serverId))servers.set(direct.serverId,{id:direct.serverId,name:direct.serverId,enabled:false});
+          for(const s of servers.values())server.add(new Option((s.name||s.id)+(s.enabled?'':'（不可用）'),s.id));
+          server.value=direct.serverId;server.onchange=()=>direct.serverId=server.value;serverLabel.append(server);panel.append(serverLabel);
+          const toolLabel=document.createElement('label');toolLabel.textContent='工具名称';
+          const tool=document.createElement('input');tool.dataset.field='answer-tool';tool.value=direct.toolName;tool.oninput=()=>direct.toolName=tool.value;toolLabel.append(tool);panel.append(toolLabel);
+          const read=document.createElement('button');read.textContent='读取可用工具';read.className='test';
+          const status=document.createElement('p');status.setAttribute('role','status');
+          read.onclick=async()=>{read.disabled=true;try{const tools=await invoke('list_mcp_tools',{serverId:direct.serverId});status.textContent=tools.map(t=>t.name).join('、')||'无工具'}catch(e){status.textContent=String(e)}finally{read.disabled=false}};panel.append(read,status);
+          const argLabel=document.createElement('label');argLabel.textContent='工具参数（JSON，支持 {{prompt}}）';
+          const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
+          args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};argLabel.append(args);panel.append(argLabel);return;
+        }
         if(!action.pi) { renderActionMcp(action,panel); return; }
+        const modeLabel=document.createElement('label');modeLabel.textContent='Pi 模式';
+        const mode=document.createElement('select');mode.dataset.field='pi-research';mode.add(new Option('纯文本（禁用工具与扩展）','false'));mode.add(new Option('研究（启用用户工具、扩展、MCP 和技能）','true'));mode.value=String(!!draft.research);mode.oninput=()=>{draft.research=mode.value==='true';showBackend()};modeLabel.append(mode);panel.append(modeLabel);
         const warning=document.createElement('p');
-        warning.textContent='Pi 演示：不使用应用内 AI 端点或关联 MCP。禁用工具、扩展和项目指令，不等于系统沙箱；启动文件仍以当前用户权限运行，仅选择可信文件。凭据由 Pi 专用目录管理，需手动登录。'; panel.append(warning);
+        warning.textContent= draft.research
+          ? '研究模式：加载所选 Pi 目录的用户工具、扩展、MCP 和技能。可联网、读写文件或执行命令，无逐次工具审批；独立工作目录不是沙箱。未支持的扩展交互会被取消，不会自动授权。请仅使用可信配置。项目发现关闭，不承诺后台任务在请求结束后继续运行。'
+          : '纯文本模式：禁用工具、扩展、MCP 和项目指令；不使用应用 AI 端点。启动文件仍以当前用户权限运行，仅选择可信文件。'; panel.append(warning);
         for(const [key,title,hint] of [
           ['launcher','Pi 启动文件（绝对路径）','…/pi-coding-agent/dist/bundle/cli.js；不支持 .cmd/.ps1'],
           ['nodePath','Node 可执行文件（JavaScript 入口使用）','留空使用 node.exe'],
@@ -275,10 +296,11 @@
     }
     async function save() {
       try {
-        for(const field of document.querySelectorAll('#actions textarea, #actions input')) if(!field.checkValidity()) throw Error(field.validationMessage);
+        for(const field of document.querySelectorAll('#actions textarea, #actions input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
         for(const action of cfg.actionItems) {
           if(action.pi && !action.pi.launcher.trim()) throw Error('请为“'+action.name+'”填写 Pi 启动文件');
-          if(!action.pi && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
+          if(action.mcpAnswer && (!action.mcpAnswer.serverId || !action.mcpAnswer.toolName.trim())) throw Error('请为“'+action.name+'”选择 MCP 服务器与工具');
+          if(!action.pi && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
         }
         await invoke('save_config', { config: cfg });
         document.getElementById('msg').textContent = '已保存';
@@ -303,7 +325,7 @@
             <select onchange="um(${i},'transport',this.value)">
               <option value="http" ${s.transport==='http'?'selected':''}>http</option>
               <option value="sse" ${s.transport==='sse'?'selected':''}>sse</option>
-              <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio (未实现)</option>
+              <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio</option>
             </select>
           </label>
           <label>URL<input value="${s.url||''}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
@@ -312,8 +334,14 @@
           <div class="models" id="mtest-${i}"></div>
         </details>`).join('');
       document.querySelectorAll('#mcps summary').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id);
+      document.querySelectorAll('#mcps details').forEach((card,i)=>{
+        const s=cfg.mcpServers[i];if(s.transport!=='stdio')return;
+        const label=document.createElement('label');label.textContent='stdio 启动配置（可信程序；启动时即可产生副作用）';
+        const field=document.createElement('textarea');field.rows=8;field.dataset.field='stdio-config';field.value=JSON.stringify({command:s.command||'',args:s.args||[],env:s.env||{}},null,2);
+        field.oninput=()=>{try{const value=JSON.parse(field.value);if(typeof value.command!=='string'||!Array.isArray(value.args)||value.args.some(a=>typeof a!=='string')||!value.env||Array.isArray(value.env)||typeof value.env!=='object'||Object.values(value.env).some(v=>typeof v!=='string'))throw Error('需要 command 字符串、args 字符串数组和 env 字符串对象');Object.assign(s,value);field.setCustomValidity('')}catch(e){field.setCustomValidity('stdio JSON 无效：'+e.message)}};label.append(field);card.insertBefore(label,card.querySelector('button.test'));
+      });
     }
-    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; renderProfiles(); renderActions(); }
+    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; if(k==='transport')renderMcp(); renderProfiles(); renderActions(); }
     function addMcp() {
       cfg.mcpServers = cfg.mcpServers || [];
       cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });

@@ -1,6 +1,6 @@
 # Select2AI portable preview — Windows x64
 
-Version **0.3.0-alpha.11** (local Pi demonstration; not yet published). Exit the previous version from its tray before
+Version **0.3.0-alpha.12** (local research/MCP iteration; not yet published). Exit the previous version from its tray before
 starting this one. Keep existing configuration/history backed up; no data is
 bundled with the download.
 
@@ -57,7 +57,9 @@ Unlinked servers are never exposed to the model. Unavailable associations and
 duplicate tool names produce errors. Each answer allows at most eight model
 rounds. History retains profile and conversation text, not full tool IO; opening
 history does not replay tools. With no profiles configured, chat is tool-free.
-Only the existing HTTP transport is supported, not stdio or legacy SSE transport.
+HTTP and stdio transports are supported; legacy SSE is not. stdio configuration
+accepts a trusted executable, argument array and environment object. The app
+starts the subprocess when needed and owns its Windows process tree.
 
 ## Selection action MCP tools (alpha.9)
 
@@ -65,7 +67,8 @@ In Settings → Selection actions, expand an AI action and check its MCP servers
 Choose **按需调用** to let the model decide, or **先检索再回答** to execute one
 specified linked tool before generating an answer. Select the retrieval server,
 click **读取工具**, choose a read-only tool and enter JSON arguments, then Save.
-Copy and URL-search actions do not use MCP. Actions do not inherit chat Profiles.
+Custom URL-search actions do not use MCP. Actions do not inherit chat Profiles.
+The default Copy action has been removed; answer-copy remains.
 
 For Unified Search, choose `search` with these arguments:
 
@@ -75,7 +78,8 @@ For Unified Search, choose `search` with these arguments:
 
 String-value tokens expand safely to the original selection. The local HTTP
 service must be running separately; HTTP supports local bilingual corpus search
-without Perplexity. Automatic service startup and stdio are not included.
+without Perplexity. HTTP service startup is not managed by the app; stdio
+servers, when configured, are started and owned by the app.
 Do not choose `append_results` as retrieval: it writes files.
 
 The answer window shows progress and expandable source/result text. Retrieval
@@ -131,10 +135,10 @@ Preserve all facts, numbers and qualifications. Return the translation only.
 Selection: {{text}}
 ```
 
-Pi actions bypass application AI providers and MCP, including Unified Search.
+Pi actions bypass application AI providers and application MCP associations.
 Do not use this backend for corpus-backed `cs` retrieval yet. Tools, extensions,
 skills, prompt templates, themes, MCP and automatic project context discovery are
-disabled; a fixed text-analysis system prompt and app-owned `pi-work` directory
+disabled in the default **text mode**; a fixed text-analysis system prompt and app-owned `pi-work` directory
 are used. **This is not an OS sandbox**: the launcher executes with your user
 permissions. Choose trusted files only. Provider environment variables inherited
 by the application may still be visible to Pi; the dedicated directory does not
@@ -154,6 +158,48 @@ its history, regenerate, then stop a longer request. Confirm the actual Pi/model
 works before relying on it. Automated tests use a Node protocol fixture with no
 Pi imports, network access or model calls; they do not establish real-provider
 compatibility or translation quality.
+
+## Research and Perplexity (alpha.12)
+
+For **综合调研** and **主题综述**, choose Pi RPC → **研究** and point the action at
+your existing trusted Pi configuration directory (for example `%USERPROFILE%\.pi\agent`).
+No credentials, packages or MCP entries are copied or installed by Select2AI.
+User tools/extensions/MCP/skills are enabled; project discovery stays disabled.
+Each request has a separate retained working directory under `pi-work`.
+Research can execute commands, read/write user files and contact external services
+without per-tool approval. This is **not a sandbox**. Unsupported confirm/input/
+select/editor extension dialogs are cancelled, never automatically authorized.
+Extensions requiring these dialogs may not work. Stale paths in Pi MCP config
+must be repaired separately. Tools and final text are tested with fixtures only.
+Prompts should require synchronous completion; detached subagent/background work
+is not guaranteed to finish before the owned process tree is closed.
+
+For **Search**, use **MCP 直接回答**, not Pi or browser URL search:
+
+1. Settings → MCP: add a trusted Perplexity server, choose `stdio`, and enter its
+   executable, `args` array and `env` object as JSON. Reuse your own working local
+   MCP configuration. Runtime, server installation and login must already exist;
+   none are bundled. Do not share cookie/token-bearing configuration.
+2. Settings → Selection actions → Search: choose that server and tool `search`.
+   The prompt is editable. Suggested prompt:
+   `请对所选内容进行简明扼要的综述，说明关键含义与背景，并附可核查的来源。\n\n所选内容：{{text}}\n\n上下文：{{context}}`
+3. Tool arguments for the locally inspected Perplexity subscription MCP:
+
+   ```json
+   {"query":"{{prompt}}","mode":"auto","answer_only":false,"language":"zh-CN"}
+   ```
+
+`{{prompt}}` expands to the rendered prompt, safely inside JSON string values.
+Search returns the MCP answer and source links directly in the light reading view;
+there is no second AI-provider request and no silent fallback. The selected text,
+context and follow-up conversation are sent to Perplexity. Follow-up/history retain
+the action backend snapshot but use current server connection settings; each query
+is independent and replays conversation text, not a native Perplexity thread.
+Stop cancels the request and closes its owned subprocess. Failed/stopped answers
+are not stored. The whole query times out after 120 seconds. Input is bounded to
+512 KiB and stdio records/answers to 2 MiB. Server-initiated interaction is rejected.
+Application-level errors and empty answers fail visibly. Real login/search quality
+still require manual acceptance; automated tests never query Perplexity.
 
 ## Data isolation
 
@@ -179,19 +225,19 @@ to selected text.
 
 - Windows x64 with Microsoft Edge WebView2 Runtime (normally present on Windows
   10/11). WebView2 is not bundled; machines without it need that prerequisite.
-- No Rust or Tauri CLI is needed. Normal API/MCP use does not need Node.js;
-  optional Pi actions need a separately installed compatible Pi/runtime.
+- No Rust or Tauri CLI is needed. HTTP API/MCP use does not need Node.js;
+  stdio servers need their configured runtimes. Pi needs a compatible Pi/Node installation.
 - This is an unsigned prerelease, not a production installer.
 - This is the **main-branch Electron-parity track**, not the older master-branch
   native mouse-gesture/tray experiment. This build has its own tray; single-instance
   enforcement and mouse-only activation are not included.
-- Selection-action Profile reuse, stdio/legacy SSE transport and full
+- Selection-action Profile reuse, legacy SSE transport and full
   Obsidian parity remain open.
-- Alpha.11 verification uses isolated app data, local API/MCP fixtures and a
-  model-free Pi RPC subprocess. It covers settings, streaming, action/history
+- Alpha.12 verification uses isolated app data, local API/MCP fixtures and
+  model-free Pi RPC/stdio MCP subprocesses. It covers settings, streaming, action/history
   routing, stop/timeout/error cleanup and existing tray/window/API/MCP behavior.
   Word/Chrome context integration was tested in alpha.10, not revalidated in this
-  iteration. Real Pi/model calls and physical Ctrl-hold still need manual testing.
+  iteration. Real Pi/Perplexity calls and physical Ctrl-hold still need manual testing.
 
 See `BUILD.txt` for the source revision, version and executable SHA256.
 

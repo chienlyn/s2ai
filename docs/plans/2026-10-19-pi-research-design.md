@@ -22,12 +22,15 @@ Settings exposes mode and warnings; Action and reopened history identify researc
 versus text-only mode. Preserve routing/mode snapshots and API/MCP behavior. Fix
 backend de-selection persistence so a saved null Pi config really clears it.
 
-Additional request: remove Copy from default and current actions (answer-copy
-remains). Existing Search is browser-based; switch its default/current URL to
-Perplexity web search, sending an editable concise-overview prompt plus selected
-text, safely URL-encoded. It remains a browser action, not an API/MCP call. Generic
-custom HTTP search links remain supported. Users edit Search's prompt in Settings.
+Additional request (updated): remove Copy from default and current actions
+(answer-copy remains). Search directly calls local Perplexity MCP search with an
+editable concise-overview prompt. Reuse the actual Amp-configured Python MCP
+launcher, not stale .pi config paths. Add stdio transport with bounded JSONL,
+initialization, notification handling, timeouts and owned process cleanup.
+MCP direct-answer actions do not call a second AI provider or fall back silently;
+they retain prompt/tool snapshots for follow-up and history. Unsupported server
+interaction is rejected. Generic custom HTTP browser search links remain supported.
 
 Deliver local alpha.12 release/portable build and update current APPDATA config
 after backing it up, preserving unrelated entries and secrets. No GitHub release,
-push, tag, t14 sync, real-model call or opening a live Perplexity query is included.
+push, tag, t14 sync or real Pi/Perplexity query is included.

@@ -21,22 +21,31 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Local iteration: 0.3.0-alpha.11 — Pi RPC demonstration
+### Local iteration: 0.3.0-alpha.12 — research actions and Perplexity MCP
 
-The latest **published** download above remains alpha.10. Alpha.11 adds an opt-in
-Pi RPC backend to AI selection actions; it is a local test build, not a published
-release. Existing API/MCP actions remain the default. See the
-[alpha.11 notes](docs/releases/v0.3.0-alpha.11.md) and
+The latest **published** download above remains alpha.10. Alpha.12 adds opt-in
+Pi research mode and direct Perplexity MCP Search; it is a local test build,
+not a published release. See the
+[alpha.12 notes](docs/releases/v0.3.0-alpha.12.md) and
 [Pi setup instructions](docs/portable.md#pi-rpc-demonstration-alpha11).
 Pi/Node are optional prerequisites only for Pi actions; neither is bundled.
 
 In Settings → Selection actions, expand an AI action, choose **Pi RPC**, configure
 its trusted launcher and dedicated Pi directory, and Save. Answers use the same
 light Markdown view, follow-up and history; a square Stop icon appears during Pi
-generation. Pi actions deliberately bypass application AI providers and MCP.
-Tools, extensions and project instructions are disabled, but this is **not an OS
-sandbox**. Verification uses a model-free RPC fixture, not a real Pi/model call;
+generation. Pi bypasses application AI providers and application MCP associations.
+Text mode disables tools/extensions; opt-in **research mode** loads the chosen
+Pi directory's user tools, extensions, MCP and skills. It can read/write files,
+execute commands and use the network without per-tool approval. Separate working
+directories are **not an OS sandbox**. Unsupported extension dialogs are cancelled.
+Verification uses model-free protocol fixtures, not real Pi/Perplexity queries;
 real provider authentication and response quality require manual acceptance.
+
+The default toolbar no longer includes Copy (answer-copy remains). Search now
+uses a configurable **MCP direct answer** backend with an editable concise-overview
+prompt; no browser search or second AI provider is involved. Configure a trusted
+Perplexity stdio server in Settings → MCP, then select its `search` tool on the
+Search action. See [setup and security notes](docs/portable.md#research-and-perplexity-alpha12).
 
 See the [alpha.10 release notes](docs/releases/v0.3.0-alpha.10.md) for the previous
 Electron-parity iteration. Additional visual customization is still deferred.
@@ -94,8 +103,8 @@ associations and duplicate tool names fail visibly rather than being ignored.
 Requests are bounded to eight model rounds. History retains the profile and
 conversation text, not full tool inputs/results; reopening history does not
 re-execute tools. With no profiles configured, chat remains ordinary text chat.
-This stage uses the existing HTTP MCP client; stdio and legacy SSE transport
-are not implemented. Actions have their own associations, separate from Profiles.
+HTTP and owned stdio subprocess MCP transports are supported; legacy SSE is not.
+Actions have their own associations, separate from Profiles.
 
 ### Selection actions and prerequisite retrieval (introduced in alpha.9)
 
@@ -104,7 +113,7 @@ Expand an AI action in Settings → Selection actions to check its MCP servers.
 before answering** runs one explicitly selected linked tool before the first AI
 request. Choose a retrieval server, Read tools, select a read-only search tool,
 and enter a JSON argument object. `{{text}}` in string values expands to the
-original selection without breaking JSON quoting. Copy/URL search are unchanged.
+original selection without breaking JSON quoting. Custom URL-search actions remain supported.
 
 For the local Unified Search HTTP server (`http://127.0.0.1:8765/mcp`), select
 `search`, not the file-writing `append_results`. Example arguments:
@@ -161,7 +170,7 @@ that older track does not contain this preview's chat/action reading experience.
   recoverable errors. Completion is emitted only after the answer is saved.
 - Actions support editable names/prompts, enable/disable, ordering and custom
   add/delete. The toolbar reloads saved actions and sizes to fit (scrolling when
-  needed). Copy and HTTP(S) search links are available without an AI provider.
+  needed). HTTP(S) links and direct MCP answers need no application AI provider.
 - Action answers are saved as selection sessions, support multiline follow-up,
   copy the latest raw answer and expose the full original selection. Regeneration
   starts a new session from the original prompt and retains the old conversation.
@@ -178,11 +187,11 @@ that older track does not contain this preview's chat/action reading experience.
 
 - `selected` (every mouse-up) trigger is not wired; it needs reliable selection
   detection rather than triggering on ordinary clicks.
-- Selection-action Profile reuse, stdio/legacy SSE transport and full
+- Selection-action Profile reuse, legacy SSE transport and full
   Obsidian template/index integration remain incomplete. Context extraction depends on extension/site
   access or the source app exposing Word COM/UIA TextPattern; unavailable context
-  falls back to the selected text. Search does not yet directly open a
-  selected URL/file path as Electron does; only HTTP(S) search templates are supported.
+  falls back to the selected text. Opening a selected URL/file path directly as
+  Electron does remains unimplemented; Search now returns Perplexity MCP answers.
 
 ## Browser and native context
 

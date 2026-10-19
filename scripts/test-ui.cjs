@@ -195,7 +195,6 @@ const server = http.createServer(async (req, res) => {
     defaultProviderId: 'fixture', mcpServers: [],
     promptProfiles: [{ id: 'keep', name:'普通聊天', systemPrompt:'', userPromptTemplate:null, modelOverride:null, mcpServerIds:[] }],
     actionItems: [
-      {id:'copy', name:'Copy', enabled:true, isBuiltIn:true},
       {id:'search', name:'Search', enabled:true, isBuiltIn:true, searchEngine:'google|https://www.google.com/search?q={{queryString}}'},
       {id:'keep', name:'研报解释', enabled:true, isBuiltIn:false, prompt:'请解释 {{text}}', future:{keep:11}},
       {id:'disabled', name:'未启用', enabled:false, isBuiltIn:false, prompt:'Never run'}
@@ -255,7 +254,7 @@ const server = http.createServer(async (req, res) => {
   const startupToolbar = await page('toolbar');
   await main.evaluate(`window.__TAURI__.event.emit('selection', {text:'startup fixture',x:100,y:100})`);
   await until(() => startupToolbar.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'selection event opens menu even with diagnostics hidden');
-  await until(() => startupToolbar.evaluate('document.querySelectorAll("button[data-id]").length === 3'), 'startup toolbar actions loaded');
+  await until(() => startupToolbar.evaluate('document.querySelectorAll("button[data-id]").length === 2'), 'startup toolbar actions loaded');
   await startupToolbar.screenshot('parity-startup-menu');
   await startupToolbar.evaluate('hide()');
   assert.equal(await main.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false);
@@ -502,7 +501,7 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#back-chat").click()');
   const toolbar = await page('toolbar');
   assert.equal(await toolbar.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgba(28, 28, 32, 0.9)', 'toolbar stays dark');
-  assert.deepEqual(await toolbar.evaluate('[...document.querySelectorAll("button[data-id]")].map(b => b.dataset.id)'), ['copy','search','keep']);
+  assert.deepEqual(await toolbar.evaluate('[...document.querySelectorAll("button[data-id]")].map(b => b.dataset.id)'), ['search','keep']);
   await toolbar.evaluate('window.__TAURI__.core.invoke("show_toolbar", {x:100,y:100})');
   await toolbar.screenshot('parity-toolbar-actions');
   await toolbar.evaluate('hide()');
@@ -536,13 +535,13 @@ const server = http.createServer(async (req, res) => {
     document.querySelector('#actions [data-id="keep"]').open=true; document.querySelector('#actions [data-id="keep"] input[type=checkbox]').click();
     [...card.querySelectorAll('button')].find(b=>b.textContent==='上移').click(); document.querySelector('#actions-heading').scrollIntoView(); save();`);
   await until(() => settings.evaluate('document.querySelector("#msg").textContent === "已保存"'), 'actions saved');
-  await until(() => toolbar.evaluate('!document.querySelector("button[data-id=keep]") && document.querySelectorAll("button[data-id]").length === 3'), 'toolbar hot reload');
+  await until(() => toolbar.evaluate('!document.querySelector("button[data-id=keep]") && document.querySelectorAll("button[data-id]").length === 2'), 'toolbar hot reload');
   const actionConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const added = actionConfig.actionItems.find(a => a.name === '新译法 <safe>');
   assert.ok(added); assert.equal(added.prompt, '请改写 {{text}}');
   assert.equal(actionConfig.actionItems.find(a => a.id === 'keep').enabled, false);
   assert.deepEqual(actionConfig.actionItems.find(a => a.id === 'keep').future, {keep:11});
-  assert.deepEqual(actionConfig.actionItems.map(a => a.id), ['copy','search','keep',added.id,'disabled']);
+  assert.deepEqual(actionConfig.actionItems.map(a => a.id), ['search','keep',added.id,'disabled']);
   assert.equal(await settings.evaluate('document.querySelectorAll("#actions safe").length'), 0, 'action names are inert text');
   await settings.screenshot('parity-settings-actions');
   await settings.evaluate(`document.querySelector('#actions [data-id="${added.id}"]').scrollIntoView({block:'start'})`);
@@ -559,9 +558,9 @@ const server = http.createServer(async (req, res) => {
   await action.screenshot('parity-action-narrow');
   await action.call('Emulation.clearDeviceMetricsOverride');
   await settings.evaluate(`document.querySelector('#actions [data-id="${added.id}"] .del').click(); save()`);
-  await until(() => toolbar.evaluate('document.querySelectorAll("button[data-id]").length === 2'), 'deleted action removed');
+  await until(() => toolbar.evaluate('document.querySelectorAll("button[data-id]").length === 1'), 'deleted action removed');
   assert.equal(JSON.parse(fs.readFileSync(configPath, 'utf8')).actionItems.some(a => a.id === added.id), false);
-  assert.equal(await settings.evaluate('document.querySelector("#actions [data-id=copy] .del").disabled'), true);
+  assert.equal(await settings.evaluate('document.querySelector("#actions [data-id=search] .del").disabled'), true);
   if (process.env.TAURI_CONTEXT_APPS === '1') {
     // The browser uses a disposable profile. CDP creates selections only in this fixture;
     // production context must travel through the real MV3 content/background scripts and HTTP.
@@ -865,7 +864,7 @@ const server = http.createServer(async (req, res) => {
   console.log('PASS: action on-demand tools and prerequisite settings/save/discovery, retrieval before AI, escaped JSON arguments, source/result presentation, zero hits versus RPC/tool/application failures, unlinked tool rejection, follow-up/regeneration/history snapshots.');
   // Real subprocess + WebView integration, but never an AI CLI/model call.
   const beforePi=await chat.evaluate("invoke('get_config')"), apiBeforePi=requestCount, mcpBeforePi=mcpCalls.length;
-  const piConfig={launcher:path.join(root,'scripts/fixtures/pi-rpc.js'),nodePath:process.execPath,agentDirectory:path.join(appDir,'pi-agent'),provider:'fixture',model:'text-only',timeoutSeconds:5};
+  const piConfig={launcher:path.join(root,'scripts/fixtures/pi-rpc.js'),nodePath:process.execPath,agentDirectory:path.join(appDir,'pi-agent'),provider:'fixture',model:'text-only',timeoutSeconds:5,research:false};
   await chat.evaluate(`invoke('get_config').then(c=>{c.aiProviders=[];c.actionItems.push({id:'pi-demo',name:'Pi 文本演示',enabled:true,prompt:'解释选中的术语 {{text}}',mcpServerIds:['missing'],pi:null});return invoke('save_config',{config:c})})`);
   await chat.evaluate('showSettings()');
   await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=pi-demo]');card.open=true;const backend=card.querySelector('[data-field=backend]');backend.value='pi';backend.dispatchEvent(new Event('change'));return save()})`);
@@ -938,6 +937,80 @@ const server = http.createServer(async (req, res) => {
   await runPi('startup failure');await until(()=>action.evaluate('!busy'),'missing Pi launcher');
   assert.ok(await action.evaluate('document.querySelector("#err").textContent.includes("绝对路径")'));
   assert.equal(requestCount,apiBeforePi,'Pi never calls application AI endpoint');assert.equal(mcpCalls.length,mcpBeforePi,'Pi ignores dormant MCP associations');
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=pi-demo]');card.open=true;const mode=card.querySelector('[data-field=pi-research]');mode.value='true';mode.dispatchEvent(new Event('input'));const launcher=card.querySelector('[data-field=pi-launcher]');launcher.value=${JSON.stringify(piConfig.launcher)};launcher.dispatchEvent(new Event('input'));return save()})`);
+  assert.equal(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='pi-demo').pi.research,true);
+  await settings.evaluate('document.querySelector("#actions [data-id=pi-demo] [data-field=backend]").scrollIntoView({block:"start"})');
+  await settings.screenshot('pi-research-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  await settings.screenshot('pi-research-settings-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('showChat()');
+  const researchSid=await runPi('pi-research-success');
+  await until(()=>action.evaluate('busy && document.querySelector("#tool-status").textContent.includes("search")'),'research tool status');
+  await action.screenshot('pi-research-running');
+  await until(()=>action.evaluate('!busy'),'research complete');
+  assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.startsWith("# 研究综述")'));
+  assert.equal(await action.evaluate('document.querySelector(".assistant").textContent.includes("not the final")'),false);
+  await action.screenshot('pi-research-complete');
+  await chat.evaluate(`openS(${JSON.stringify(researchSid)})`);
+  assert.ok(await chat.evaluate('document.body.textContent.includes("研究")'));
+  await chat.evaluate('document.querySelector("#inp").value="研究追问";send()');
+  await until(()=>chat.evaluate('!busy'),'research history follow-up');
+  assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.endsWith("历史消息数：3")'));
+  await chat.screenshot('pi-research-history');
+
+  // Direct stdio MCP: no AI provider and no browser/model dependency.
+  const direct={serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
+  const stdioServer={id:'perplexity',name:'Perplexity 本地夹具',enabled:true,transport:'stdio',command:process.execPath,args:[path.join(root,'scripts/fixtures/mcp-stdio.js')],env:{FIXTURE_LOG:path.join(artifacts,'mcp-stdio.jsonl')}};
+  await chat.evaluate(`invoke('get_config').then(c=>{c.mcpServers.push(${JSON.stringify(stdioServer)});const a=c.actionItems.find(a=>a.id==='search');delete a.searchEngine;a.prompt='简明综述 {{text}}';a.mcpAnswer=${JSON.stringify(direct)};return invoke('save_config',{config:c})})`);
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('mcp');const field=document.querySelector('[data-field=stdio-config]');field.value=${JSON.stringify(JSON.stringify({command:stdioServer.command,args:stdioServer.args,env:stdioServer.env},null,2))};field.dispatchEvent(new Event('input'));return save()})`);
+  await settings.evaluate('const field=document.querySelector("[data-field=stdio-config]");field.closest("details").open=true;field.scrollIntoView({block:"center"})');
+  await settings.screenshot('perplexity-stdio-settings');
+  await settings.evaluate(`setTab('actions');const card=document.querySelector('#actions [data-id=search]');card.open=true;const prompt=card.querySelector('textarea');prompt.value='请简明综述：{{text}}';prompt.dispatchEvent(new Event('input'));card.querySelector('[data-field=backend]').scrollIntoView({block:'start'});save()`);
+  assert.equal(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='search').prompt,'请简明综述：{{text}}');
+  await settings.screenshot('perplexity-search-settings');
+  await settings.evaluate('document.querySelector("#actions [data-id=search] [data-field=answer-arguments]").scrollIntoView({block:"center"})');
+  assert.equal(await settings.evaluate('document.querySelector("#actions [data-id=search] [data-field=answer-arguments]").getBoundingClientRect().bottom<=document.querySelector(".bar").getBoundingClientRect().top'),true,'direct MCP parameters scroll above footer');
+  await settings.screenshot('perplexity-search-parameters');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.querySelector("#content").scrollWidth<=document.querySelector("#content").clientWidth'),true);
+  await settings.screenshot('perplexity-search-settings-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('showChat()');
+  async function runSearch(text){const old=await action.evaluate('sid');await action.evaluate(`invoke('run_action',{actionId:'search',selectedText:${JSON.stringify(text)}})`);await until(()=>action.evaluate(`sid && sid!==${JSON.stringify(old)}`),'new Search session');return action.evaluate('sid');}
+  const directSid=await runSearch('中文 "quoted"\n{{prompt}} & | $');
+  await until(()=>action.evaluate('!busy'),'direct MCP answer');
+  assert.ok(await action.evaluate(`document.querySelector('.assistant').answerText.includes(${JSON.stringify('中文 "quoted"\n{{prompt}} & | $')})`));
+  assert.equal(await action.evaluate('document.querySelector(".assistant a").href'),'https://example.org/evidence');
+  await action.evaluate('document.querySelector("#out").scrollTop=0');
+  await action.screenshot('perplexity-search-complete');
+  await action.call('Emulation.setDeviceMetricsOverride',{width:360,height:500,deviceScaleFactor:1,mobile:false});
+  await action.screenshot('perplexity-search-narrow');await action.call('Emulation.clearDeviceMetricsOverride');
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='search').mcpAnswer=null;return invoke('save_config',{config:c})})`);
+  await action.evaluate('document.querySelector("#inp").value="进一步解释";send()');await until(()=>action.evaluate('!busy'),'direct follow-up snapshot');
+  assert.equal((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(directSid)}})`)).messages.length,4);
+  await action.evaluate('regenerate()');await until(()=>action.evaluate('!busy'),'direct regeneration');
+  assert.notEqual(await action.evaluate('sid'),directSid);
+  await chat.evaluate(`openS(${JSON.stringify(directSid)})`);
+  await chat.evaluate('document.querySelector("#inp").value="历史追问";send()');await until(()=>chat.evaluate('!busy'),'direct history continuation');
+  assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.includes("历史追问")'));
+  await chat.screenshot('perplexity-search-history');
+  await chat.evaluate('document.querySelector("#inp").value="stdio-hang";send()');
+  await until(()=>chat.evaluate('busy && !document.querySelector("#stop").disabled'),'direct history Stop ready');await chat.evaluate('stopPi()');await until(()=>chat.evaluate('!busy'),'direct history stopped');
+  assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("已停止")'));
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='search').mcpAnswer=${JSON.stringify(direct)};return invoke('save_config',{config:c})})`);
+  for(const text of ['stdio-auth-error','stdio-rpc-error','stdio-malformed','stdio-exit','stdio-hang']){
+    const failureSid=await runSearch(text);
+    if(text==='stdio-hang'){await until(()=>action.evaluate('busy && !document.querySelector("#stop").disabled'),'direct action Stop ready');await action.evaluate('document.querySelector("#stop").click()');}
+    await until(()=>action.evaluate('!busy'),text);assert.equal(await action.evaluate('document.querySelector("#err").hidden'),false,text);
+    assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0);
+    assert.equal((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(failureSid)}})`)).messages.length,1);
+  }
+  await action.screenshot('perplexity-search-stopped');
+  assert.equal(requestCount,apiBeforePi,'direct MCP never falls back to application AI');
+  assert.equal(mcpCalls.length,mcpBeforePi,'direct MCP never calls unrelated HTTP MCP');
+  console.log('PASS: research tool/intermediate/final UI and history; direct stdio Search settings/prompt, Markdown sources, follow-up/regenerate/history snapshots, Stop/errors without fallback. Model-free fixtures only.');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.mcpServers=c.mcpServers.filter(s=>s.id!=='perplexity');c.actionItems.find(a=>a.id==='search').mcpAnswer=null;return invoke('save_config',{config:c})})`);
   await chat.evaluate(`invoke('get_config').then(c=>{c.aiProviders=${JSON.stringify(beforePi.aiProviders)};c.actionItems=c.actionItems.filter(a=>a.id!=='pi-demo');return invoke('save_config',{config:c})})`);
   await chat.evaluate('newSession()');await settings.evaluate('load()');
   console.log('PASS: Pi settings persistence/narrow layout, no API configured, UTF-8 preview versus authoritative Markdown, hide without cancel, follow-up/regeneration/history routing snapshots, Stop in both windows, timeout/protocol/startup/process failures without saved partial answers, no API/MCP traffic. Model-free RPC fixture only.');

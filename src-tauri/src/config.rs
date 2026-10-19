@@ -21,6 +21,11 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
                     old.iter().find(|item| item["id"] == entry["id"])
                 }) {
                     if let Some(mut merged) = existing.as_object().cloned() {
+                        if key == "actionItems" {
+                            for owned in ["pi", "mcpAnswer", "searchEngine", "prompt"] {
+                                if entry.get(owned).is_none() { merged.remove(owned); }
+                            }
+                        }
                         merged.extend(entry.as_object().unwrap().clone());
                         *entry = Value::Object(merged);
                     }
@@ -74,6 +79,8 @@ mod tests {
         edits.default_profile_id = Some("research".into());
         // Simulate an Electron edit after the Tauri settings window was opened.
         let mut latest = original.clone();
+        latest["actionItems"][0]["pi"] = json!({"launcher":"old-entry.js"});
+        latest["actionItems"][0]["mcpAnswer"] = json!({"serverId":"old","toolName":"search","arguments":{}});
         latest["chatHotkey"] = json!("Control+Alt+F11");
         latest["obsidian"]["vaultPath"] = json!("new-vault");
         latest["actionItems"][0]["future"] = json!(12);
@@ -96,6 +103,8 @@ mod tests {
         assert_eq!(result["mcpServers"][0]["future"], json!({"keep": 11}));
         assert_eq!(result["actionItems"][0]["future"], 12);
         assert_eq!(result["actionItems"][0]["prompt"], "Revised {{text}}");
+        assert!(result["actionItems"][0].get("pi").is_none(),"clearing Pi backend must not resurrect its old config");
+        assert!(result["actionItems"][0].get("mcpAnswer").is_none());
         assert_eq!(saved.obsidian.unwrap().vault_path, "new-vault");
 
         // Removing all entries must not resurrect disk-side entries.
