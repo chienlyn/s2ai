@@ -6,9 +6,9 @@ and source context into the lightweight Tauri runtime.
 
 ## Download and run without installation
 
-**[v0.3.0-alpha.10 release and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.10)**
+**[v0.3.0-alpha.12 release and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.12)**
 
-1. Download `Select2AI-0.3.0-alpha.10-windows-x64-portable.zip` and extract it fully
+1. Download `Select2AI-0.3.0-alpha.12-windows-x64-portable.zip` and extract it fully
    to a writable folder.
 2. Close other Praxis / Select2AI instances, then run **Start-Select2AI.cmd**.
 3. Configure your AI provider in Settings. Select text and hold Ctrl for at least
@@ -21,11 +21,10 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Local iteration: 0.3.0-alpha.12 — research actions and Perplexity MCP
+### 0.3.0-alpha.12 — research actions and Perplexity MCP
 
-The latest **published** download above remains alpha.10. Alpha.12 adds opt-in
-Pi research mode and direct Perplexity MCP Search; it is a local test build,
-not a published release. See the
+Alpha.12 adds opt-in Pi research mode and direct Perplexity MCP Search.
+It is an unsigned Windows prerelease. See the
 [alpha.12 notes](docs/releases/v0.3.0-alpha.12.md) and
 [Pi setup instructions](docs/portable.md#pi-rpc-demonstration-alpha11).
 Pi/Node are optional prerequisites only for Pi actions; neither is bundled.

@@ -1,6 +1,6 @@
 # Select2AI portable preview — Windows x64
 
-Version **0.3.0-alpha.12** (local research/MCP iteration; not yet published). Exit the previous version from its tray before
+Version **0.3.0-alpha.12** (unsigned research/MCP prerelease). Exit the previous version from its tray before
 starting this one. Keep existing configuration/history backed up; no data is
 bundled with the download.
 
