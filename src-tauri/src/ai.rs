@@ -80,6 +80,8 @@ pub struct ActionItem {
     pub mcp_server_ids: Vec<String>,
     #[serde(default)]
     pub mcp_retrieval: Option<Retrieval>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pi: Option<crate::pi::PiConfig>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,6 +98,8 @@ pub struct ActionContext {
     pub selected_text: String,
     pub mcp_server_ids: Vec<String>,
     pub retrieval: Option<Retrieval>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pi: Option<crate::pi::PiConfig>,
 }
 
 fn enabled() -> bool { true }
@@ -116,6 +120,7 @@ fn default_actions() -> Vec<ActionItem> {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum StreamEvent {
     Text { text: String },
+    Replace { text: String },
     Tool { name: String, status: String },
     Retrieval { status: String, text: String },
     Done,

@@ -863,6 +863,84 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='keep').mcpRetrieval=null;return invoke('save_config',{config:c})})`);
   await chat.evaluate('newSession()');await settings.evaluate('load()');
   console.log('PASS: action on-demand tools and prerequisite settings/save/discovery, retrieval before AI, escaped JSON arguments, source/result presentation, zero hits versus RPC/tool/application failures, unlinked tool rejection, follow-up/regeneration/history snapshots.');
+  // Real subprocess + WebView integration, but never an AI CLI/model call.
+  const beforePi=await chat.evaluate("invoke('get_config')"), apiBeforePi=requestCount, mcpBeforePi=mcpCalls.length;
+  const piConfig={launcher:path.join(root,'scripts/fixtures/pi-rpc.js'),nodePath:process.execPath,agentDirectory:path.join(appDir,'pi-agent'),provider:'fixture',model:'text-only',timeoutSeconds:5};
+  await chat.evaluate(`invoke('get_config').then(c=>{c.aiProviders=[];c.actionItems.push({id:'pi-demo',name:'Pi 文本演示',enabled:true,prompt:'解释选中的术语 {{text}}',mcpServerIds:['missing'],pi:null});return invoke('save_config',{config:c})})`);
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=pi-demo]');card.open=true;const backend=card.querySelector('[data-field=backend]');backend.value='pi';backend.dispatchEvent(new Event('change'));return save()})`);
+  assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("启动文件")'),'empty launcher rejected');
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions [data-id=pi-demo]');for(const [key,value] of Object.entries(${JSON.stringify(piConfig)})){const field=card.querySelector('[data-field=pi-'+key+']');field.value=value;field.dispatchEvent(new Event('input'))}return save()})()`);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='pi-demo').pi,piConfig);
+  await settings.evaluate('load().then(()=>{setTab("actions");const card=document.querySelector("#actions [data-id=pi-demo]");card.open=true;card.querySelector("[data-field=backend]").scrollIntoView({block:"start"})})');
+  await settings.screenshot('pi-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.querySelector("#content").scrollWidth<=document.querySelector("#content").clientWidth'),true);
+  await settings.screenshot('pi-settings-narrow');
+  await settings.evaluate('document.querySelector("#actions [data-id=pi-demo] [data-field=pi-timeoutSeconds]").scrollIntoView({block:"center"})');
+  assert.equal(await settings.evaluate('(()=>{const field=document.querySelector("#actions [data-id=pi-demo] [data-field=pi-timeoutSeconds]").getBoundingClientRect();return field.bottom<=document.querySelector(".bar").getBoundingClientRect().top})()'),true,'lower Pi fields scroll above fixed footer');
+  await settings.screenshot('pi-settings-narrow-end');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await settings.screenshot('pi-settings-end');
+  async function runPi(text) {
+    const old=await action.evaluate('sid');
+    await action.evaluate(`invoke('run_action',{actionId:'pi-demo',selectedText:${JSON.stringify(text)}})`);
+    await until(()=>action.evaluate(`sid && sid!==${JSON.stringify(old)}`),'new Pi session');
+    return action.evaluate('sid');
+  }
+  const piSid=await runPi('pi-success 中文 "quoted" & | $');
+  await until(()=>action.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant").textContent.includes("流式预览")'),'Pi preview and accessible Stop');
+  assert.notEqual(await action.evaluate('getComputedStyle(document.querySelector("#stop")).display'),'none');
+  await action.screenshot('pi-action-streaming');
+  await action.evaluate('closeAction()');
+  await until(()=>action.evaluate('!busy'),'hidden Pi generation completes');
+  assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'),false,'hiding does not cancel');
+  await action.evaluate("invoke('show_action')");
+  assert.equal(await action.evaluate('document.querySelector(".assistant").answerText'),'# Pi 演示\n\n**最终回答**：语料与译法。\n\n历史消息数：1');
+  assert.equal(await action.evaluate('document.querySelector(".assistant strong").textContent'),'最终回答');
+  assert.equal(await action.evaluate('getComputedStyle(document.querySelector("#stop")).display'),'none');
+  await action.screenshot('pi-action-complete');
+  // An edited action must not reroute saved history or follow-up to API/MCP.
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='pi-demo').pi=null;return invoke('save_config',{config:c})})`);
+  await action.evaluate('document.querySelector("#inp").value="换一个英译";send()');await until(()=>action.evaluate('!busy'),'Pi follow-up');
+  assert.ok(await action.evaluate('document.querySelector(".assistant:last-child").answerText.endsWith("历史消息数：3")'));
+  const piStored=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(piSid)}})`);
+  assert.equal(piStored.messages.length,4);assert.deepEqual(piStored.actionContext.pi,piConfig);
+  await action.evaluate('regenerate()');await until(()=>action.evaluate('!busy'),'Pi regeneration');
+  assert.notEqual(await action.evaluate('sid'),piSid);
+  assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.endsWith("历史消息数：1")'));
+  await chat.evaluate(`showChat();openS(${JSON.stringify(piSid)})`);
+  await chat.evaluate('document.querySelector("#inp").value="从 Pi 历史继续";send()');
+  await until(()=>chat.evaluate('!busy'),'Pi reopened history continuation');
+  assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.endsWith("历史消息数：5")'));
+  await chat.screenshot('pi-chat-history');
+  await chat.evaluate('document.querySelector("#inp").value="pi-hang";send()');
+  await until(()=>chat.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant:last-child").textContent.includes("流式预览")'),'history Stop ready');
+  await chat.screenshot('pi-chat-streaming');await chat.evaluate('stopPi()');
+  await until(()=>chat.evaluate('!busy'),'history stopped');
+  assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("已停止")'));
+  assert.equal((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(piSid)}})`)).messages.length,7,'stopped preview never saved');
+  await chat.screenshot('pi-chat-stopped');
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='pi-demo').pi=${JSON.stringify(piConfig)};return invoke('save_config',{config:c})})`);
+  for(const [text,expected] of [['pi-hang','已停止'],['pi-timeout','超时'],['pi-model-error','fixture provider failure'],['pi-exit','提前退出'],['pi-malformed','JSON']]) {
+    await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='pi-demo').pi.timeoutSeconds=${text==='pi-timeout'?1:5};return invoke('save_config',{config:c})})`);
+    const testSid=await runPi(text);
+    if(text==='pi-hang') {
+      await until(()=>action.evaluate('!document.querySelector("#stop").disabled && document.querySelector(".assistant").textContent.includes("流式预览")'),'action Stop ready');
+      await action.evaluate('document.querySelector("#stop").click()');
+    }
+    await until(()=>action.evaluate('!busy'),text);
+    assert.ok(await action.evaluate(`document.querySelector('#err').textContent.includes(${JSON.stringify(expected)})`),text);
+    assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0,'failed preview removed');
+    assert.equal((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(testSid)}})`)).messages.length,1,'failed answer not persisted');
+    if(text==='pi-timeout') await action.screenshot('pi-action-timeout');
+  }
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='pi-demo').pi.launcher='C:\\missing-pi.js';return invoke('save_config',{config:c})})`);
+  await runPi('startup failure');await until(()=>action.evaluate('!busy'),'missing Pi launcher');
+  assert.ok(await action.evaluate('document.querySelector("#err").textContent.includes("绝对路径")'));
+  assert.equal(requestCount,apiBeforePi,'Pi never calls application AI endpoint');assert.equal(mcpCalls.length,mcpBeforePi,'Pi ignores dormant MCP associations');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.aiProviders=${JSON.stringify(beforePi.aiProviders)};c.actionItems=c.actionItems.filter(a=>a.id!=='pi-demo');return invoke('save_config',{config:c})})`);
+  await chat.evaluate('newSession()');await settings.evaluate('load()');
+  console.log('PASS: Pi settings persistence/narrow layout, no API configured, UTF-8 preview versus authoritative Markdown, hide without cancel, follow-up/regeneration/history routing snapshots, Stop in both windows, timeout/protocol/startup/process failures without saved partial answers, no API/MCP traffic. Model-free RPC fixture only.');
   fs.writeFileSync(configPath, '{broken');
   await chat.evaluate('showSettings()');
   await settings.evaluate('document.querySelector("#tab-ai").click(); const name=document.querySelectorAll("#provs input")[1]; name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');

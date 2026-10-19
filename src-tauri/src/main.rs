@@ -50,6 +50,7 @@ mod ai;
 mod session;
 mod config;
 mod context;
+mod pi;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
@@ -66,6 +67,7 @@ struct AppState {
     last_selection: Mutex<Option<LastSelection>>,
     sessions: Mutex<Option<session::SessionStore>>,
     mcp: mcp::McpManager,
+    pi: pi::PiManager,
     context: context::ContextBridge,
 }
 
@@ -469,7 +471,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     app.emit("action-init", serde_json::json!({
         "actionId": item.id, "name": item.name, "selectedText": text,
         "context": captured,
-        "actionContext": ai::ActionContext { selected_text: text.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone() },
+        "actionContext": ai::ActionContext { selected_text: text.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone() },
         "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
         "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
     })).map_err(|e| e.to_string())?;
@@ -550,19 +552,12 @@ async fn chat_send(
 ) -> Result<(), String> {
     // lazily create session row, append user message, then stream reply and append it
     let cfg = state.config.lock().unwrap().clone();
-    let provider = cfg
+    let mut provider = cfg
         .default_provider_id
         .as_ref()
         .and_then(|id| cfg.ai_providers.iter().find(|p| &p.id == id))
         .or_else(|| cfg.ai_providers.first())
         .cloned();
-    let mut provider = match provider {
-        Some(p) => p,
-        None => {
-            return Err("AI 未配置".into());
-        }
-    };
-
     let stored = {
         let store = state.sessions.lock().unwrap();
         store.as_ref().ok_or("session store unavailable")?.get(&session_id)?
@@ -571,6 +566,9 @@ async fn chat_send(
     let action_context = if is_action {
         stored.as_ref().and_then(|s| s.action_context.clone()).or(action_context)
     } else { None };
+    let pi_config = action_context.as_ref().and_then(|a| a.pi.clone());
+    if pi_config.is_none() && provider.is_none() { return Err("AI 未配置".into()); }
+    let pi_request = if pi_config.is_some() { Some(state.pi.reserve(&session_id, &request_id)?) } else { None };
     let profile = if is_action { None } else {
         let selected = profile_id.as_ref().or(cfg.default_profile_id.as_ref());
         match selected {
@@ -578,7 +576,9 @@ async fn chat_send(
             None => cfg.prompt_profiles.first().cloned(),
         }
     };
-    if let Some(model) = profile.as_ref().and_then(|p| p.model_override.as_ref()).filter(|m| !m.is_empty()) { provider.model = model.clone(); }
+    if let Some(model) = profile.as_ref().and_then(|p| p.model_override.as_ref()).filter(|m| !m.is_empty()) {
+        if let Some(provider) = provider.as_mut() { provider.model = model.clone(); }
+    }
     let message = match profile.as_ref().and_then(|p| p.user_prompt_template.as_deref()).filter(|t| !t.is_empty()) {
         Some(template) if template.contains("{{text}}") => template.replace("{{text}}", &message),
         Some(template) => format!("{template}\n\n{message}"),
@@ -601,7 +601,7 @@ async fn chat_send(
 
     let app2 = app.clone();
     let sid = session_id.clone();
-    dbg_log(&format!("[chat_send] provider='{}' model='{}'", provider.name, provider.model));
+    dbg_log(if pi_config.is_some() { "[chat_send] Pi RPC" } else { "[chat_send] API" });
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
             if !matches!(ev, ai::StreamEvent::Done) { emit_ai(&app2, &request_id, ev); }
@@ -610,12 +610,16 @@ async fn chat_send(
         // tool call to a different URL halfway through generation.
         let mcp = mcp::McpManager::new(cfg.mcp_servers);
         let result = async {
+            if let (Some(config), Some(request)) = (&pi_config, &pi_request) {
+                let work = config_path().parent().unwrap().join("pi-work");
+                return pi::answer(config, &history, request, &work, &emit).await;
+            }
             let ids = action_context.as_ref().map(|a| a.mcp_server_ids.as_slice())
                 .or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.as_slice())).unwrap_or(&[]);
             let tools = mcp.merged_tools(ids).await?;
             if let Some(action) = &action_context { ai::retrieve(action, &tools, &mcp, &mut msgs, &emit).await?; }
             let system = profile.as_ref().map(|p| p.system_prompt.as_str()).filter(|s| !s.is_empty());
-            ai::stream_answer(&provider, system, msgs, tools, &mcp, emit).await
+            ai::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, msgs, tools, &mcp, emit).await
         }.await;
         match result {
             Ok(full) => {
@@ -634,12 +638,18 @@ async fn chat_send(
                 }
             }
             Err(e) => {
-                dbg_log(&format!("[chat_send] stream error: {}", e));
+                if pi_config.is_some() { dbg_log("[chat_send] Pi failed; details shown in window"); }
+                else { dbg_log(&format!("[chat_send] stream error: {}", e)); }
                 emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
             }
         }
     });
     Ok(())
+}
+
+#[tauri::command]
+fn stop_pi(state: State<AppState>, request_id: String) {
+    state.pi.cancel(&request_id);
 }
 
 // ---------- MCP ----------
@@ -718,6 +728,7 @@ fn main() {
         last_selection: Mutex::new(None),
         sessions: Mutex::new(sessions),
         mcp,
+        pi: pi::PiManager::default(),
         context: context::ContextBridge::start(std::env::var("SELECT2AI_CONTEXT_PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(9527)),
     };
     tauri::Builder::default()
@@ -741,6 +752,7 @@ fn main() {
             get_session,
             delete_session,
             chat_send,
+            stop_pi,
             write_clipboard,
             open_search,
             save_config,

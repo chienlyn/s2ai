@@ -23,7 +23,8 @@
     #status { color:#999; font-size:12px; }
     #mcp-info, #tool-status { padding:3px 14px; font-size:12px; color:#777; overflow-wrap:anywhere; }
     #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
-    button.icon { width:34px; height:34px; padding:0; flex:none; display:inline-flex; align-items:center; justify-content:center; }
+    button.icon { width:34px; height:34px; padding:0; flex:none; align-items:center; justify-content:center; }
+    button.icon:not([hidden]) { display:inline-flex; }
     button:focus-visible { outline:2px solid #5265ad; outline-offset:3px; }
     @media(max-width:400px) { .hdr { gap:6px; padding:8px; } }
   </style>
@@ -32,6 +33,7 @@
   <div class="hdr" data-tauri-drag-region>
     <span id="aid" data-tauri-drag-region>…</span>
     <span id="status" data-tauri-drag-region role="status" aria-live="polite"></span>
+    <button id="stop" class="icon" hidden title="停止 Pi" aria-label="停止 Pi" onclick="stopPi()"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
     <button id="copy" class="icon" title="复制" aria-label="复制" onclick="copyAnswer()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
     <button id="regen" class="icon" title="重新生成" aria-label="重新生成" onclick="regenerate()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg></button>
     <button onclick="closeAction()" aria-label="关闭">✕</button>
@@ -51,13 +53,15 @@
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     const out = document.getElementById('out');
-    let item = null, sid = null, requestId = null, busy = false, curAssistant = null;
+    let item = null, sid = null, requestId = null, busy = false, curAssistant = null, piReady = false;
     function showError(error = '') { const el = document.getElementById('err'); el.textContent = String(error); el.hidden = !error; }
     function updateControls() {
       document.getElementById('status').textContent = busy ? '处理中…' : '';
       document.getElementById('send').disabled = busy || !sid || !document.getElementById('inp').value.trim();
       document.getElementById('regen').disabled = busy || !item;
       document.getElementById('copy').disabled = busy || ![...out.querySelectorAll('.assistant')].some(e => e.answerText);
+      document.getElementById('stop').hidden = !busy || !item?.actionContext?.pi;
+      document.getElementById('stop').disabled = !piReady;
     }
     function addMessage(role, text) {
       const el = document.createElement('div'); el.className = 'm ' + role; el.answerText = text;
@@ -65,7 +69,7 @@
       out.append(el); out.scrollTop = out.scrollHeight; return el;
     }
     async function run(action) {
-      const id = crypto.randomUUID(); requestId = id; sid = null; busy = true;
+      const id = crypto.randomUUID(); requestId = id; sid = null; busy = true; piReady=false;
       out.replaceChildren(); showError(); updateControls();
       document.getElementById('tool-status').hidden=true; document.getElementById('retrieval-panel').hidden=true;
       curAssistant = addMessage('assistant', '');
@@ -74,9 +78,12 @@
         if (requestId !== id) return;
         sid = allocated;
         await invoke('chat_send', {sessionId:sid, message:action.message, requestId:id, source:'action', actionContext:action.actionContext||null});
+        if(requestId!==id && action.actionContext?.pi) await invoke('stop_pi',{requestId:id});
+        if(requestId===id) { piReady=true;updateControls(); }
       } catch (error) { if (requestId === id) finish(error); }
     }
     listen('action-init', (e) => {
+      if (busy && item?.actionContext?.pi && requestId) invoke('stop_pi',{requestId}).catch(showError);
       item = e.payload;
       document.getElementById('aid').textContent = item.name || item.actionId;
       document.getElementById('aid').title = item.name || item.actionId;
@@ -85,8 +92,8 @@
       document.getElementById('context-source').textContent = item.context?.source || '';
       document.getElementById('context-text').textContent = item.context?.contextText || '';
       document.getElementById('context-text').title = item.context?.url || '';
-      const info=document.getElementById('mcp-info'); info.hidden=!item.actionContext?.mcpServerIds.length;
-      info.textContent='MCP：'+(item.mcpSummary||item.actionContext?.mcpServerIds.join('、')||'')+(item.actionContext?.retrieval?' · 先检索再回答':' · 按需调用');
+      const info=document.getElementById('mcp-info'); info.hidden=!item.actionContext?.pi && !item.actionContext?.mcpServerIds.length;
+      info.textContent=item.actionContext?.pi ? 'Pi RPC · 演示 · 工具已禁用' : 'MCP：'+(item.mcpSummary||item.actionContext?.mcpServerIds.join('、')||'')+(item.actionContext?.retrieval?' · 先检索再回答':' · 按需调用');
       document.getElementById('inp').value = '';
       run(item);
     });
@@ -94,15 +101,21 @@
     async function send() {
       const inp = document.getElementById('inp'), text = inp.value.trim();
       if (busy || !sid || !text) return;
-      busy = true; requestId = crypto.randomUUID(); inp.value = ''; showError(); updateControls();
+      busy = true; piReady=false; requestId = crypto.randomUUID(); inp.value = ''; showError(); updateControls();
       document.getElementById('tool-status').hidden=true; document.getElementById('retrieval-panel').hidden=true;
       addMessage('user', text); curAssistant = addMessage('assistant', '');
       const id = requestId;
-      try { await invoke('chat_send', {sessionId:sid, message:text, requestId:id, source:'action'}); }
+      const pi=!!item?.actionContext?.pi;
+      try {
+        await invoke('chat_send', {sessionId:sid, message:text, requestId:id, source:'action'});
+        if(requestId!==id && pi) await invoke('stop_pi',{requestId:id});
+        if(requestId===id){piReady=true;updateControls()}
+      }
       catch (error) { if (requestId === id) finish(error); }
     }
     function finish(error) {
-      if (curAssistant?.answerText) MarkdownView.render(curAssistant, curAssistant.answerText, true);
+      if (error && item?.actionContext?.pi) curAssistant?.remove();
+      else if (curAssistant?.answerText) MarkdownView.render(curAssistant, curAssistant.answerText, true);
       else curAssistant?.remove();
       curAssistant = null; requestId = null; busy = false;
       if (error) { showError(error); const tool=document.getElementById('tool-status');if(!tool.hidden)tool.textContent='本次调用未完成'; }
@@ -116,8 +129,8 @@
         document.getElementById('retrieval-panel').hidden=!ev.text;document.getElementById('retrieval-text').textContent=ev.text;
       }
       else if (ev.type === 'tool') { const status=document.getElementById('tool-status');status.hidden=false;status.textContent='MCP · '+ev.name+' · '+ev.status; }
-      else if (ev.type === 'text') {
-        curAssistant.answerText += ev.text;
+      else if (ev.type === 'text' || ev.type === 'replace') {
+        curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;
         MarkdownView.render(curAssistant, curAssistant.answerText);
         out.scrollTop = out.scrollHeight;
       }
@@ -129,6 +142,11 @@
       if (!answer || busy) return;
       try { await invoke('write_clipboard', {text:answer.answerText}); document.getElementById('status').textContent = '已复制'; }
       catch (error) { showError(error); }
+    }
+    async function stopPi() {
+      if (!requestId) return;
+      document.getElementById('stop').disabled=true;
+      try { await invoke('stop_pi',{requestId}); } catch(error) { showError(error);updateControls(); }
     }
     function closeAction() { invoke('hide_action').catch(showError); }
     document.addEventListener('contextmenu', event => {

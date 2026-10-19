@@ -1,6 +1,6 @@
 # Select2AI portable preview — Windows x64
 
-Version **0.3.0-alpha.10**. Exit the previous version from its tray before
+Version **0.3.0-alpha.11** (local Pi demonstration; not yet published). Exit the previous version from its tray before
 starting this one. Keep existing configuration/history backed up; no data is
 bundled with the download.
 
@@ -90,6 +90,71 @@ tools for automatic model calls, including potentially writable tools: selecting
 a read-only prerequisite does not restrict the other tools. Link trusted servers
 only; retrieved text is sent to your AI provider.
 
+## Pi RPC demonstration (alpha.11)
+
+This optional backend runs a trusted, separately installed Pi; it does not open
+a terminal. The normal API backend still needs no Node or Pi installation.
+The demonstration targets the Pi RPC protocol documented at
+<https://pi.dev/docs/latest/rpc> (Pi 1.2.0 package layout was inspected).
+Actual Pi authentication/model calls have **not** been exercised by automation.
+
+1. Install a compatible Pi yourself. For JavaScript distributions, use the Node
+   version required by that Pi release (the inspected package requires 22.19+).
+   Locate its actual `dist/bundle/cli.js` entry; do not select `pi.cmd` or a shell
+   script. An example npm location is
+   `%APPDATA%\npm\node_modules\@earendil-works\pi-coding-agent\dist\bundle\cli.js`.
+   Resolve `%APPDATA%` to a full path in the form; environment tokens are not expanded.
+2. Choose a **dedicated absolute Pi configuration directory**. With the portable
+   launcher, leaving it blank uses `data\Select2AI\pi-agent` beside the EXE.
+   Direct EXE launch defaults to `%APPDATA%\Select2AI\pi-agent`.
+3. Authenticate manually using Pi's own interactive UI: in your terminal, set
+   `PI_CODING_AGENT_DIR` to that same directory before launching Pi and logging in.
+   Do not copy your usual Pi profile wholesale, or paste provider keys into action
+   prompts. Select2AI does not install Pi, log in or transfer application API keys.
+4. In Settings → Selection actions, expand an AI action, choose **Pi RPC**, enter
+   the launcher's absolute `.js`/`.mjs` or native `.exe` path, and set the dedicated
+   directory. For JavaScript entries, specify your Node EXE or leave it as
+   `node.exe` on PATH. Provider/model are optional Pi overrides, not application
+   endpoint names. Set timeout to 1–600 seconds (default 120) and Save.
+5. Select text, hold Ctrl and choose this action. Markdown renders in the existing
+   light action window. The square icon stops Pi; closing/hiding the window does
+   not cancel it. Follow-up, regeneration and reopening action history retain the
+   Pi configuration captured at the first invocation. Editing the action applies
+   to new invocations only; changing a saved Pi launch path requires a new action
+   invocation, not reopening its old history.
+
+For a translation demo, use an action named `Pi 英译` with a prompt such as:
+
+```text
+Translate the selected Chinese into publication-ready American English.
+Preserve all facts, numbers and qualifications. Return the translation only.
+Selection: {{text}}
+```
+
+Pi actions bypass application AI providers and MCP, including Unified Search.
+Do not use this backend for corpus-backed `cs` retrieval yet. Tools, extensions,
+skills, prompt templates, themes, MCP and automatic project context discovery are
+disabled; a fixed text-analysis system prompt and app-owned `pi-work` directory
+are used. **This is not an OS sandbox**: the launcher executes with your user
+permissions. Choose trusted files only. Provider environment variables inherited
+by the application may still be visible to Pi; the dedicated directory does not
+isolate the process environment or network. Text is sent to the provider Pi uses.
+
+Each turn starts a fresh RPC child with no Pi session file. Application SQLite
+history is replayed as labeled JSON text, not native Pi conversation state; it
+does not retain thinking/tool state. Only a settled final assistant message is
+saved. Failed/stopped previews are removed; the submitted user turn stays in
+history. Input is limited to 512 KiB, each RPC line to 1 MiB, and answer text to
+2 MiB. Timeout/Stop terminates the owned process tree. Errors may show up to
+16 KiB of Pi stderr; it may contain private data, so review before sharing.
+Pi's dedicated directory can contain credentials: **never redistribute `data`**.
+
+Manual acceptance: after authenticating, run one translation, follow up, reopen
+its history, regenerate, then stop a longer request. Confirm the actual Pi/model
+works before relying on it. Automated tests use a Node protocol fixture with no
+Pi imports, network access or model calls; they do not establish real-provider
+compatibility or translation quality.
+
 ## Data isolation
 
 Always use the launcher. It stores configuration/history in `data\Select2AI`
@@ -114,19 +179,19 @@ to selected text.
 
 - Windows x64 with Microsoft Edge WebView2 Runtime (normally present on Windows
   10/11). WebView2 is not bundled; machines without it need that prerequisite.
-- No Rust, Node.js or Tauri CLI is needed to run this package.
+- No Rust or Tauri CLI is needed. Normal API/MCP use does not need Node.js;
+  optional Pi actions need a separately installed compatible Pi/runtime.
 - This is an unsigned prerelease, not a production installer.
 - This is the **main-branch Electron-parity track**, not the older master-branch
   native mouse-gesture/tray experiment. This build has its own tray; single-instance
   enforcement and mouse-only activation are not included.
 - Selection-action Profile reuse, stdio/legacy SSE transport and full
   Obsidian parity remain open.
-- Automated verification uses isolated app data and a local AI fixture. Real
-  Chrome extension and Word context requests, Word COM and WPF UIA were tested.
-  The packaged EXE passed default-hotkey, native dragging, generation-preserving
-  toggle, MCP and portable-launcher checks. One expanded Word rerun could not
-  acquire foreground focus; an earlier full context regression passed.
-  Physical Ctrl-hold acquisition still needs manual desktop testing.
+- Alpha.11 verification uses isolated app data, local API/MCP fixtures and a
+  model-free Pi RPC subprocess. It covers settings, streaming, action/history
+  routing, stop/timeout/error cleanup and existing tray/window/API/MCP behavior.
+  Word/Chrome context integration was tested in alpha.10, not revalidated in this
+  iteration. Real Pi/model calls and physical Ctrl-hold still need manual testing.
 
 See `BUILD.txt` for the source revision, version and executable SHA256.
 

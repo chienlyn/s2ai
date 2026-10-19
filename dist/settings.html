@@ -152,13 +152,43 @@
           field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
           label.append(field); card.append(label);
         }
-        if (action.id !== 'copy' && action.id !== 'search' && !action.searchEngine) renderActionMcp(action, card);
+        if (action.id !== 'copy' && action.id !== 'search' && !action.searchEngine) renderActionBackend(action, card);
         for (const [title, delta] of [['上移', -1], ['下移', 1]]) {
           const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title; button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
           button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions(); }; card.append(button, ' ');
         }
         list.append(card);
       });
+    }
+    function renderActionBackend(action, card) {
+      const label=document.createElement('label'); label.textContent='执行后端';
+      const backend=document.createElement('select'); backend.dataset.field='backend';
+      backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC（演示，禁用工具）','pi'));
+      backend.value=action.pi?'pi':'api'; label.append(backend); card.append(label);
+      const panel=document.createElement('div'); card.append(panel);
+      let draft=action.pi||{launcher:'',nodePath:'',agentDirectory:'',provider:'',model:'',timeoutSeconds:120};
+      backend.onchange=()=>{action.pi=backend.value==='pi'?draft:null;showBackend()};
+      function showBackend() {
+        panel.replaceChildren();
+        if(!action.pi) { renderActionMcp(action,panel); return; }
+        const warning=document.createElement('p');
+        warning.textContent='Pi 演示：不使用应用内 AI 端点或关联 MCP。禁用工具、扩展和项目指令，不等于系统沙箱；启动文件仍以当前用户权限运行，仅选择可信文件。凭据由 Pi 专用目录管理，需手动登录。'; panel.append(warning);
+        for(const [key,title,hint] of [
+          ['launcher','Pi 启动文件（绝对路径）','…/pi-coding-agent/dist/bundle/cli.js；不支持 .cmd/.ps1'],
+          ['nodePath','Node 可执行文件（JavaScript 入口使用）','留空使用 node.exe'],
+          ['agentDirectory','Pi 专用配置目录（绝对路径）','留空使用当前应用数据目录下的 pi-agent'],
+          ['provider','Pi provider（可选）','使用专用 Pi 配置'],
+          ['model','Pi model（可选）','使用专用 Pi 配置'],
+          ['timeoutSeconds','超时（秒，1–600）','120']
+        ]) {
+          const label=document.createElement('label'); label.textContent=title;
+          const field=document.createElement('input'); field.dataset.field='pi-'+key; field.placeholder=hint; field.value=action.pi[key]??'';
+          if(key==='timeoutSeconds'){field.type='number';field.min='1';field.max='600'}
+          field.oninput=()=>draft[key]=key==='timeoutSeconds'?Number(field.value):field.value;
+          label.append(field); panel.append(label);
+        }
+      }
+      showBackend();
     }
     function renderActionMcp(action, card) {
       const heading=document.createElement('label'); heading.textContent='关联 MCP 工具'; card.append(heading);
@@ -245,8 +275,11 @@
     }
     async function save() {
       try {
-        for(const field of document.querySelectorAll('#actions textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
-        for(const action of cfg.actionItems) if(action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
+        for(const field of document.querySelectorAll('#actions textarea, #actions input')) if(!field.checkValidity()) throw Error(field.validationMessage);
+        for(const action of cfg.actionItems) {
+          if(action.pi && !action.pi.launcher.trim()) throw Error('请为“'+action.name+'”填写 Pi 启动文件');
+          if(!action.pi && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
+        }
         await invoke('save_config', { config: cfg });
         document.getElementById('msg').textContent = '已保存';
         document.getElementById('msg').className = 'msg ok';

@@ -21,11 +21,25 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Current preview: 0.3.0-alpha.10
+### Local iteration: 0.3.0-alpha.11 — Pi RPC demonstration
 
-See the [release notes](docs/releases/v0.3.0-alpha.10.md) for changes since alpha.1,
-verification scope and remaining limitations. This closes the current iteration;
-additional visual customization is deferred.
+The latest **published** download above remains alpha.10. Alpha.11 adds an opt-in
+Pi RPC backend to AI selection actions; it is a local test build, not a published
+release. Existing API/MCP actions remain the default. See the
+[alpha.11 notes](docs/releases/v0.3.0-alpha.11.md) and
+[Pi setup instructions](docs/portable.md#pi-rpc-demonstration-alpha11).
+Pi/Node are optional prerequisites only for Pi actions; neither is bundled.
+
+In Settings → Selection actions, expand an AI action, choose **Pi RPC**, configure
+its trusted launcher and dedicated Pi directory, and Save. Answers use the same
+light Markdown view, follow-up and history; a square Stop icon appears during Pi
+generation. Pi actions deliberately bypass application AI providers and MCP.
+Tools, extensions and project instructions are disabled, but this is **not an OS
+sandbox**. Verification uses a model-free RPC fixture, not a real Pi/model call;
+real provider authentication and response quality require manual acceptance.
+
+See the [alpha.10 release notes](docs/releases/v0.3.0-alpha.10.md) for the previous
+Electron-parity iteration. Additional visual customization is still deferred.
 
 Normal startup now opens chat directly; the prototype diagnostic page stays
 hidden but continues initializing the selection hook and forwarding menu events.
