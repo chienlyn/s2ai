@@ -83,6 +83,8 @@ pub struct ActionItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pi: Option<crate::pi::PiConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opencode: Option<crate::opencode::OpenCodeConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
 }
 
@@ -102,6 +104,8 @@ pub struct ActionContext {
     pub retrieval: Option<Retrieval>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pi: Option<crate::pi::PiConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opencode: Option<crate::opencode::OpenCodeConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
 }

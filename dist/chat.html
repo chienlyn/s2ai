@@ -103,6 +103,7 @@
       const p = chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value);
       document.getElementById('profile').hidden=actionSession;
       const ids=actionSession ? actionContext?.mcpServerIds||[] : p?.mcpServerIds||[];
+      if(actionSession && actionContext?.opencode) { document.getElementById('mcp-info').textContent='划词动作 · OpenCode · 实验性 · 纯文本 · 工具已禁用';return; }
       if(actionSession && actionContext?.pi) { document.getElementById('mcp-info').textContent=actionContext.pi.research?'划词动作 · Pi RPC · 研究 · 工具与扩展已启用':'划词动作 · Pi RPC · 纯文本 · 工具已禁用'; return; }
       if(actionSession && actionContext?.mcpAnswer) { document.getElementById('mcp-info').textContent='划词动作 · MCP 直接回答 · '+actionContext.mcpAnswer.serverId+' / '+actionContext.mcpAnswer.toolName;return; }
       document.getElementById('mcp-info').textContent = (actionSession?'划词动作 · ':'')+(ids.length ? 'MCP：'+ids.map(id=>{
@@ -142,7 +143,7 @@
       document.getElementById('send').disabled = busy || !document.getElementById('inp').value.trim();
       document.getElementById('save').disabled = busy || !sid;
       document.getElementById('profile').disabled = busy || actionSession;
-      document.getElementById('stop').hidden = !busy || !actionSession || !(actionContext?.pi || actionContext?.mcpAnswer);
+      document.getElementById('stop').hidden = !busy || !actionSession || !(actionContext?.pi || actionContext?.opencode || actionContext?.mcpAnswer);
       document.getElementById('stop').disabled = !piReady;
       document.querySelector('.new').disabled = busy;
       document.querySelectorAll('.delete').forEach(b => b.disabled = busy);
@@ -225,7 +226,7 @@
     }
     function finish(error) {
       if (curAssistant) {
-        if (error && (actionContext?.pi || actionContext?.mcpAnswer)) curAssistant.remove();
+        if (error && (actionContext?.pi || actionContext?.opencode || actionContext?.mcpAnswer)) curAssistant.remove();
         else if (curAssistant.answerText) MarkdownView.render(curAssistant.querySelector('.c'), curAssistant.answerText, true);
         else curAssistant.remove();
       }
@@ -255,7 +256,7 @@
         document.getElementById('retrieval-panel').hidden=!ev.text;document.getElementById('retrieval-text').textContent=ev.text;
       }
       else if (ev.type === 'tool') {
-        const el=document.getElementById('tool-status'); el.hidden=false; el.textContent=(actionContext?.pi?'Pi':'MCP')+' · '+ev.name+' · '+ev.status;
+        const el=document.getElementById('tool-status'); el.hidden=false; el.textContent=(actionContext?.opencode?'OpenCode':actionContext?.pi?'Pi':'MCP')+' · '+ev.name+' · '+ev.status;
       }
       else if (ev.type === 'text' || ev.type === 'replace') {
         curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;

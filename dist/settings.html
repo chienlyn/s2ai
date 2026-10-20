@@ -164,13 +164,33 @@
       const label=document.createElement('label'); label.textContent='执行后端';
       const backend=document.createElement('select'); backend.dataset.field='backend';
       backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC','pi')); backend.add(new Option('MCP 直接回答（如 Perplexity）','mcp'));
-      backend.value=action.mcpAnswer?'mcp':action.pi?'pi':'api'; label.append(backend); card.append(label);
+      backend.add(new Option('OpenCode（实验性 · 纯文本）','opencode'));
+      backend.value=action.opencode?'opencode':action.mcpAnswer?'mcp':action.pi?'pi':'api'; label.append(backend); card.append(label);
       const panel=document.createElement('div'); card.append(panel);
       let draft=action.pi||{research:false,launcher:'',nodePath:'',agentDirectory:'',provider:'',model:'',timeoutSeconds:120};
+      const opencode=action.opencode||{launcher:'',nodePath:'',profileDirectory:'',model:'magpie/devin/swe-2',timeoutSeconds:120};
       const direct=action.mcpAnswer||{serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
-      backend.onchange=()=>{action.pi=backend.value==='pi'?draft:null;action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend()};
+      backend.onchange=()=>{action.pi=backend.value==='pi'?draft:null;action.opencode=backend.value==='opencode'?opencode:null;action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend()};
       function showBackend() {
         panel.replaceChildren();
+        if(action.opencode) {
+          const help=document.createElement('p');help.textContent='实验性：仅适配 OpenCode 2.0.32。禁用工具、插件与 MCP，不使用应用 AI 端点，也不失败回退。独立配置目录需包含 v2 格式的 config/opencode.json；只复制所选 provider 至应用专属会话目录，保留原生分支以便追问。独立目录不是沙箱，仅选择可信启动文件与配置。';panel.append(help);
+          const auth=document.createElement('p');auth.textContent='认证使用专用配置或其引用的环境变量（如 MAGPIE_API_KEY）；使用环境变量时需先设置，再启动应用。不会读取 Pi 密钥或全局 OpenCode 认证。真实 provider 尚需手动验收。';panel.append(auth);
+          for(const [key,title,hint] of [
+            ['launcher','OpenCode 启动文件（绝对路径）','…/node_modules/@opencode/cli/bin/opencode.exe'],
+            ['nodePath','Node 可执行文件（仅 JavaScript 入口使用）','原生 EXE 无需填写；JS 入口留空使用 node.exe'],
+            ['profileDirectory','OpenCode 独立配置目录（绝对路径）','目录下需包含 config/opencode.json'],
+            ['model','OpenCode provider/model','magpie/devin/swe-2'],
+            ['timeoutSeconds','超时（秒，1–600）','120']
+          ]) {
+            const label=document.createElement('label');label.textContent=title;
+            const field=document.createElement('input');field.dataset.field='opencode-'+key;field.placeholder=hint;field.value=opencode[key]??'';
+            if(key==='timeoutSeconds'){field.type='number';field.min='1';field.max='600';field.required=true}
+            field.oninput=()=>opencode[key]=key==='timeoutSeconds'?Number(field.value):field.value;
+            label.append(field);panel.append(label);
+          }
+          return;
+        }
         if(action.mcpAnswer) {
           const help=document.createElement('p');help.textContent='直接调用指定 MCP 工具；不会再请求应用 AI 端点，也不会失败后回退。{{prompt}} 替换为上方提示词与选中内容；追问包含会话文本。工具可联网或写入数据，仅使用可信服务。';panel.append(help);
           const serverLabel=document.createElement('label');serverLabel.textContent='MCP 服务器';
@@ -299,8 +319,13 @@
         for(const field of document.querySelectorAll('#actions textarea, #actions input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
         for(const action of cfg.actionItems) {
           if(action.pi && !action.pi.launcher.trim()) throw Error('请为“'+action.name+'”填写 Pi 启动文件');
+          if(action.opencode) {
+            if(!action.opencode.launcher.trim()) throw Error('请为“'+action.name+'”填写 OpenCode 启动文件');
+            if(!action.opencode.profileDirectory.trim()) throw Error('请为“'+action.name+'”填写 OpenCode 独立配置目录');
+            if(!/^[^/\s]+\/\S+$/.test(action.opencode.model.trim())) throw Error('OpenCode 模型格式应为 provider/model');
+          }
           if(action.mcpAnswer && (!action.mcpAnswer.serverId || !action.mcpAnswer.toolName.trim())) throw Error('请为“'+action.name+'”选择 MCP 服务器与工具');
-          if(!action.pi && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
+          if(!action.pi && !action.opencode && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
         }
         await invoke('save_config', { config: cfg });
         document.getElementById('msg').textContent = '已保存';

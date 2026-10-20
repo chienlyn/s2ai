@@ -31,6 +31,7 @@ pub struct SessionWithMessages {
     pub row: SessionRow,
     pub messages: Vec<ChatMessage>,
     pub action_context: Option<crate::ai::ActionContext>,
+    pub opencode_session: Option<crate::opencode::NativeSession>,
 }
 
 fn db_path() -> std::path::PathBuf {
@@ -85,6 +86,12 @@ impl SessionStore {
             .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?.iter().any(|c| c == "action_context");
         if !has_context {
             conn.execute_batch("ALTER TABLE sessions ADD COLUMN action_context TEXT").map_err(|e| e.to_string())?;
+        }
+        let has_native = conn.prepare("PRAGMA table_info(sessions)").map_err(|e| e.to_string())?
+            .query_map([], |r| r.get::<_, String>(1)).map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?.iter().any(|c| c == "opencode_session");
+        if !has_native {
+            conn.execute_batch("ALTER TABLE sessions ADD COLUMN opencode_session TEXT").map_err(|e| e.to_string())?;
         }
         Ok(Self { conn })
     }
@@ -156,6 +163,15 @@ impl SessionStore {
         Ok(())
     }
 
+    /// The native branch must never advance without its corresponding final answer.
+    pub fn complete_opencode(&self, id: &str, text: String, native: &crate::opencode::NativeSession) -> Result<(), String> {
+        let transaction = self.conn.unchecked_transaction().map_err(|e|e.to_string())?;
+        self.append(id,"action",&[ChatMessage{role:"assistant".into(),content:text}])?;
+        self.conn.execute("UPDATE sessions SET opencode_session=? WHERE id=?",
+            params![serde_json::to_string(native).map_err(|e|e.to_string())?,id]).map_err(|e|e.to_string())?;
+        transaction.commit().map_err(|e|e.to_string())
+    }
+
     pub fn get(&self, id: &str) -> Result<Option<SessionWithMessages>, String> {
         let row = self
             .conn
@@ -178,6 +194,10 @@ impl SessionStore {
                 row: SessionRow { id: id.clone(), created_at: ca, updated_at: ua, title, profile_id: pid, model, source },
                 messages: serde_json::from_str(&msgs).map_err(|e| format!("Cannot read session messages: {}", e))?,
                 action_context: self.action_context(&id)?,
+                opencode_session: {
+                    let raw: Option<String> = self.conn.query_row("SELECT opencode_session FROM sessions WHERE id=?",params![id],|r|r.get(0)).map_err(|e|e.to_string())?;
+                    raw.map(|s|serde_json::from_str(&s).map_err(|e|format!("Cannot read OpenCode session: {e}"))).transpose()?
+                },
             })),
         }
     }
@@ -211,6 +231,29 @@ impl SessionStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_branch_and_answer_commit_together() {
+        let conn=Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE sessions (
+            id TEXT PRIMARY KEY, created_at INTEGER, updated_at INTEGER,
+            title TEXT, profile_id TEXT, model TEXT, source TEXT, messages TEXT,
+            action_context TEXT, opencode_session TEXT
+        )").unwrap();
+        let store=SessionStore{conn};
+        store.append("native","action",&[ChatMessage{role:"user".into(),content:"TC-7391".into()}]).unwrap();
+        let first=crate::opencode::NativeSession{id:"ses_first".into(),directory:"owned-directory".into(),synced_messages:2};
+        store.complete_opencode("native","final answer".into(),&first).unwrap();
+        let saved=store.get("native").unwrap().unwrap();
+        assert_eq!(saved.messages.len(),2);assert_eq!(saved.messages[1].content,"final answer");
+        assert_eq!(saved.opencode_session.unwrap().id,"ses_first");
+        // Force the native-state write to fail after the answer update.
+        store.conn.execute_batch("CREATE TRIGGER reject_native BEFORE UPDATE OF opencode_session ON sessions BEGIN SELECT RAISE(FAIL,'fixture write failure'); END").unwrap();
+        let next=crate::opencode::NativeSession{id:"ses_next".into(),directory:first.directory.clone(),synced_messages:4};
+        assert!(store.complete_opencode("native","must roll back".into(),&next).is_err());
+        let saved=store.get("native").unwrap().unwrap();
+        assert_eq!(saved.messages.len(),2);assert_eq!(saved.opencode_session.unwrap().id,"ses_first");
+    }
 
     #[test]
     fn unsupported_electron_history_is_not_silently_replaced() {

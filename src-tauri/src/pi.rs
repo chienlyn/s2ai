@@ -38,8 +38,8 @@ impl Drop for Request {
 impl PiManager {
     pub fn reserve(&self, session: &str, id: &str) -> Result<Request, String> {
         let mut running = self.running.lock().unwrap();
-        if running.contains_key(session) { return Err("此 Pi 会话仍在处理中，请先停止或等待完成".into()); }
-        if running.values().any(|(request, _)| request == id) { return Err("Pi 请求 ID 重复".into()); }
+        if running.contains_key(session) { return Err("此会话仍在处理中，请先停止或等待完成".into()); }
+        if running.values().any(|(request, _)| request == id) { return Err("请求 ID 重复".into()); }
         let cancelled = Arc::new(AtomicBool::new(false));
         running.insert(session.into(), (id.into(), cancelled.clone()));
         Ok(Request { session:session.into(), id:id.into(), cancelled, running:self.running.clone() })
@@ -69,7 +69,7 @@ impl Job {
             let result = SetInformationJobObject(handle, JobObjectExtendedLimitInformation,
                 &info as *const _ as *const _, std::mem::size_of_val(&info) as u32)
                 .and_then(|_| AssignProcessToJobObject(handle, HANDLE(child.raw_handle().unwrap())));
-            if let Err(e) = result { let _ = CloseHandle(handle); return Err(format!("Pi 进程隔离失败：{e}")); }
+            if let Err(e) = result { let _ = CloseHandle(handle); return Err(format!("子进程隔离失败：{e}")); }
             Ok(Self(handle))
         }
     }

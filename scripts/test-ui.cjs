@@ -959,6 +959,79 @@ const server = http.createServer(async (req, res) => {
   assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.endsWith("历史消息数：3")'));
   await chat.screenshot('pi-research-history');
 
+  // OpenCode protocol fixture only: never launch the installed AI CLI.
+  const ocSource=path.join(appDir,'opencode-source');fs.mkdirSync(path.join(ocSource,'config'),{recursive:true});
+  const ocProfile={providers:{fixture:{models:{'text-only':{}}}},plugins:['must-not-load'],permissions:[{action:'*',resource:'*',effect:'allow'}]};
+  fs.writeFileSync(path.join(ocSource,'config/opencode.json'),JSON.stringify(ocProfile));
+  const ocConfig={launcher:path.join(root,'scripts/fixtures/opencode-jsonl.js'),nodePath:process.execPath,profileDirectory:ocSource,model:'fixture/text-only',timeoutSeconds:5};
+  await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems.push({id:'oc-demo',name:'OpenCode 文本演示',enabled:true,prompt:'解释 {{text}}',mcpServerIds:['missing']});return invoke('save_config',{config:c})});`);
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=oc-demo]');card.open=true;const b=card.querySelector('[data-field=backend]');b.value='opencode';b.dispatchEvent(new Event('change'));return save()})`);
+  assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("OpenCode 启动文件")'));
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions [data-id=oc-demo]');for(const [key,value] of Object.entries(${JSON.stringify(ocConfig)})){const field=card.querySelector('[data-field=opencode-'+key+']');field.value=value;field.dispatchEvent(new Event('input'))}return save()})()`);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='oc-demo').opencode,ocConfig);
+  await settings.evaluate('load().then(()=>{setTab("actions");const card=document.querySelector("#actions [data-id=oc-demo]");card.open=true;card.querySelector("[data-field=backend]").closest("label").scrollIntoView({block:"start"})})');
+  await settings.screenshot('opencode-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.querySelector("#content").scrollWidth<=document.querySelector("#content").clientWidth'),true);
+  await settings.screenshot('opencode-settings-narrow');
+  await settings.evaluate('document.querySelector("#actions [data-id=oc-demo] [data-field=opencode-timeoutSeconds]").scrollIntoView({block:"center"})');
+  assert.equal(await settings.evaluate('document.querySelector("[data-field=opencode-timeoutSeconds]").getBoundingClientRect().bottom<=document.querySelector(".bar").getBoundingClientRect().top'),true);
+  await settings.screenshot('opencode-settings-narrow-end');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await settings.screenshot('opencode-settings-end');
+  await chat.evaluate('showChat()');
+  async function runOpenCode(text){
+    const old=await action.evaluate('sid');
+    await action.evaluate(`invoke('run_action',{actionId:'oc-demo',selectedText:${JSON.stringify(text)}})`);
+    await until(()=>action.evaluate(`sid && sid!==${JSON.stringify(old)}`),'new OpenCode action');return action.evaluate('sid');
+  }
+  const ocSid=await runOpenCode('TC-7391 中文 "quoted" & | $');
+  await until(()=>action.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant")?.textContent.includes("OpenCode 演示")'),'OpenCode preview/Stop');
+  await action.screenshot('opencode-streaming');
+  await until(()=>action.evaluate('!busy'),'OpenCode final');
+  assert.equal(await action.evaluate('document.querySelector(".assistant strong").textContent'),'最终回答');
+  assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.endsWith("完成。")'));
+  const ocFirst=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(ocSid)}})`);
+  assert.equal(ocFirst.opencodeSession.syncedMessages,2);
+  await action.screenshot('opencode-action-complete');
+  // Editing/removing the source action must not reroute a saved conversation.
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='oc-demo').opencode=null;return invoke('save_config',{config:c})})`);
+  await action.evaluate('document.querySelector("#inp").value="还记得标记吗？";send()');await until(()=>action.evaluate('!busy'),'OpenCode native follow-up');
+  assert.ok(await action.evaluate('document.querySelector(".assistant:last-child").answerText.includes("原生用户轮数：2 · 记忆：TC-7391")'));
+  const ocNext=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(ocSid)}})`);
+  assert.notEqual(ocNext.opencodeSession.id,ocFirst.opencodeSession.id);assert.equal(ocNext.opencodeSession.directory,ocFirst.opencodeSession.directory);
+  await action.evaluate('regenerate()');await until(()=>action.evaluate('!busy'),'OpenCode regeneration');
+  assert.notEqual(await action.evaluate('sid'),ocSid);
+  assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.includes("原生用户轮数：1")'));
+  await chat.evaluate(`openS(${JSON.stringify(ocSid)})`);
+  await chat.evaluate('document.querySelector("#inp").value="从历史继续";send()');await until(()=>chat.evaluate('!busy'),'OpenCode saved-history continuation');
+  assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.includes("原生用户轮数：3 · 记忆：TC-7391")'));
+  await chat.screenshot('opencode-chat-history');
+  const ocBeforeStop=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(ocSid)}})`);
+  await chat.evaluate('document.querySelector("#inp").value="oc-hang";send()');
+  await until(()=>chat.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant:last-child")?.textContent.includes("OpenCode 演示")'),'OpenCode history Stop');
+  await chat.evaluate('stopPi()');await until(()=>chat.evaluate('!busy'),'OpenCode stopped');
+  const ocStopped=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(ocSid)}})`);
+  assert.equal(ocStopped.messages.length,ocBeforeStop.messages.length+1);assert.deepEqual(ocStopped.opencodeSession,ocBeforeStop.opencodeSession);
+  assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("已停止")'));
+  await chat.screenshot('opencode-chat-stopped');
+  await chat.evaluate('document.querySelector("#inp").value="停止后继续";send()');await until(()=>chat.evaluate('!busy'),'OpenCode recovery uses committed parent');
+  assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.includes("原生用户轮数：5 · 记忆：TC-7391")'));
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='oc-demo').opencode=${JSON.stringify(ocConfig)};return invoke('save_config',{config:c})})`);
+  for(const [text,expected] of [['oc-error','回答失败'],['oc-timeout','超时'],['oc-exit','异常退出']]){
+    await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='oc-demo').opencode.timeoutSeconds=${text==='oc-timeout'?1:5};return invoke('save_config',{config:c})})`);
+    const id=await runOpenCode(text);await until(()=>action.evaluate('!busy'),text);
+    const saved=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(id)}})`);
+    assert.equal(saved.messages.length,1);assert.equal(saved.opencodeSession,null);
+    assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0);
+    assert.ok(await action.evaluate(`document.querySelector('#err').textContent.includes(${JSON.stringify(expected)})`));
+    assert.equal(await action.evaluate('document.body.textContent.includes("SECRET-FIXTURE-KEY")'),false);
+  }
+  assert.equal(requestCount,apiBeforePi,'OpenCode never falls back to API');assert.equal(mcpCalls.length,mcpBeforePi,'OpenCode never calls application MCP');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ocSource,'config/opencode.json'),'utf8')),ocProfile,'source profile unchanged');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems=c.actionItems.filter(a=>a.id!=='oc-demo');return invoke('save_config',{config:c})})`);
+  console.log('PASS: OpenCode fixture settings/narrow layout, Markdown, native fork/history/regeneration, Stop/recovery, errors not saved, private diagnostics and no API/MCP fallback. No AI CLI/model executed.');
+
   // Direct stdio MCP: no AI provider and no browser/model dependency.
   const direct={serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
   const stdioServer={id:'perplexity',name:'Perplexity 本地夹具',enabled:true,transport:'stdio',command:process.execPath,args:[path.join(root,'scripts/fixtures/mcp-stdio.js')],env:{FIXTURE_LOG:path.join(artifacts,'mcp-stdio.jsonl')}};

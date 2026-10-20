@@ -51,6 +51,7 @@ mod session;
 mod config;
 mod context;
 mod pi;
+mod opencode;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
@@ -470,7 +471,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     app.emit("action-init", serde_json::json!({
         "actionId": item.id, "name": item.name, "selectedText": text,
         "context": captured,
-        "actionContext": ai::ActionContext { selected_text: text.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), mcp_answer:item.mcp_answer.clone() },
+        "actionContext": ai::ActionContext { selected_text: text.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), opencode:item.opencode.clone(), mcp_answer:item.mcp_answer.clone() },
         "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
         "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
     })).map_err(|e| e.to_string())?;
@@ -566,10 +567,14 @@ async fn chat_send(
         stored.as_ref().and_then(|s| s.action_context.clone()).or(action_context)
     } else { None };
     let pi_config = action_context.as_ref().and_then(|a| a.pi.clone());
+    let opencode_config = action_context.as_ref().and_then(|a| a.opencode.clone());
+    let native_session = stored.as_ref().and_then(|s|s.opencode_session.clone());
     let direct = action_context.as_ref().and_then(|a|a.mcp_answer.clone());
-    if pi_config.is_some() && direct.is_some() { return Err("动作不能同时配置 Pi 与 MCP 直接回答".into()); }
-    if pi_config.is_none() && direct.is_none() && provider.is_none() { return Err("AI 未配置".into()); }
-    let pi_request = if pi_config.is_some() || direct.is_some() { Some(state.pi.reserve(&session_id, &request_id)?) } else { None };
+    if [pi_config.is_some(),opencode_config.is_some(),direct.is_some()].iter().filter(|&&v|v).count()>1 {
+        return Err("动作不能同时配置 Pi、OpenCode 或 MCP 直接回答".into());
+    }
+    if pi_config.is_none() && opencode_config.is_none() && direct.is_none() && provider.is_none() { return Err("AI 未配置".into()); }
+    let pi_request = if pi_config.is_some() || opencode_config.is_some() || direct.is_some() { Some(state.pi.reserve(&session_id, &request_id)?) } else { None };
     let profile = if is_action { None } else {
         let selected = profile_id.as_ref().or(cfg.default_profile_id.as_ref());
         match selected {
@@ -602,7 +607,7 @@ async fn chat_send(
 
     let app2 = app.clone();
     let sid = session_id.clone();
-    dbg_log(if pi_config.is_some() { "[chat_send] Pi RPC" } else if direct.is_some() { "[chat_send] MCP answer" } else { "[chat_send] API" });
+    dbg_log(if pi_config.is_some() { "[chat_send] Pi RPC" } else if opencode_config.is_some() { "[chat_send] OpenCode" } else if direct.is_some() { "[chat_send] MCP answer" } else { "[chat_send] API" });
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
             if !matches!(ev, ai::StreamEvent::Done) { emit_ai(&app2, &request_id, ev); }
@@ -610,7 +615,14 @@ async fn chat_send(
         // A request owns its server snapshot, so editing settings cannot reroute a
         // tool call to a different URL halfway through generation.
         let mcp = mcp::McpManager::new(cfg.mcp_servers);
+        let mut completed_native = None;
         let result = async {
+            if let (Some(config), Some(request)) = (&opencode_config, &pi_request) {
+                let root = config_path().parent().unwrap().join("opencode-work");
+                let (text,native) = opencode::answer(config,&history,native_session.as_ref(),request,&root,&emit).await?;
+                completed_native=Some(native);
+                return Ok(text);
+            }
             if let (Some(config), Some(request)) = (&pi_config, &pi_request) {
                 let work = config_path().parent().unwrap().join("pi-work");
                 return pi::answer(config, &history, request, &work, &emit).await;
@@ -635,9 +647,12 @@ async fn chat_send(
                     let state2 = app2.state::<AppState>();
                     let store = state2.sessions.lock().unwrap();
                     store.as_ref().ok_or_else(|| "session store unavailable".to_string())
-                        .and_then(|store| store.append(&sid, "chat", &[
-                            session::ChatMessage { role: "assistant".into(), content: full }
-                        ]))
+                        .and_then(|store| match completed_native {
+                            Some(native) => store.complete_opencode(&sid,full,&native),
+                            None => store.append(&sid, "chat", &[
+                                session::ChatMessage { role: "assistant".into(), content: full }
+                            ]),
+                        })
                 };
                 match saved {
                     Ok(()) => emit_ai(&app2, &request_id, ai::StreamEvent::Done),
@@ -645,7 +660,7 @@ async fn chat_send(
                 }
             }
             Err(e) => {
-                if pi_config.is_some() || direct.is_some() { dbg_log("[chat_send] backend failed; details shown in window"); }
+                if pi_config.is_some() || opencode_config.is_some() || direct.is_some() { dbg_log("[chat_send] backend failed; details shown in window"); }
                 else { dbg_log(&format!("[chat_send] stream error: {}", e)); }
                 emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
             }

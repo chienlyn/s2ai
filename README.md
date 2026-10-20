@@ -21,6 +21,19 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
+### Unreleased — experimental OpenCode actions
+
+The development build adds **OpenCode (experimental, text only)** to Settings →
+Selection actions. This does not replace Pi, change existing actions or update
+the alpha.12 download above. Configure a trusted OpenCode 2.0.32 launcher, an
+independent v2 profile and `provider/model` (for example `magpie/devin/swe-2`).
+Tools, integrations and plugins are disabled; there is no API/MCP fallback.
+Markdown output, Stop, regeneration and native fork-based follow-ups work through
+the existing action/chat windows. Saved native branches advance only together
+with completed answers. Credentials are not imported from Pi or global OpenCode.
+See [configuration and manual acceptance](docs/opencode-spike.md#tauri-integration-experimental).
+Model-free tests do not establish real provider/authentication compatibility.
+
 ### 0.3.0-alpha.12 — research actions and Perplexity MCP
 
 Alpha.12 adds opt-in Pi research mode and direct Perplexity MCP Search.
