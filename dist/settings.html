@@ -18,6 +18,8 @@
     .prov input, .prov select, .prov textarea { width:100%; background:#fff; border:1px solid #ddd; color:#1d1d1f; padding:7px 9px; border-radius:7px; margin:4px 0; font:inherit; font-size:13px; }
     .prov input[type=radio], .prov input[type=checkbox] { width:auto; }
     .prov p { overflow-wrap:anywhere; font-size:12px; color:#777; }
+    .prov fieldset { min-width:0; margin:12px 0 0; border:1px solid #ddd; border-radius:7px; }
+    .prov legend, .prov fieldset label { overflow-wrap:anywhere; }
     .prov .row { display:flex; gap:8px; }
     .prov .row input { flex:1; min-width:0; }
     label { font-size:12px; color:#666; display:block; margin-top:6px; }
@@ -41,6 +43,7 @@
     <button id="tab-actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
     <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
     <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
+    <button id="tab-general" role="tab" aria-controls="panel-general" aria-selected="false" tabindex="-1" onclick="setTab('general')">通用</button>
   </nav>
   <main id="content">
   <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
@@ -52,6 +55,7 @@
   <h3 id="actions-heading">划词动作</h3>
   <div id="actions"></div>
   <button class="ghost" onclick="addAction()">+ 添加动作</button>
+  <button class="ghost" id="add-cli" onclick="addAction(true)">+ 自定义 CLI 示例</button>
   </section>
   <section id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" hidden>
   <h3>MCP 服务器</h3>
@@ -60,9 +64,17 @@
   </section>
   <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
     <h3>聊天 Profiles</h3>
-    <p>仅聊天使用。勾选后，模型可自动调用所选 MCP 的工具；仅关联可信服务器，工具结果会发送至 AI 端点。</p>
+    <p>在此配置聊天后端、工具来源与消息右键动作。切换 Profile 开始新会话；历史保留首次发送时的配置快照。</p>
     <div id="profiles"></div>
     <button class="ghost" onclick="addProfile()">+ 添加 Profile</button>
+  </section>
+  <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
+    <h3>文字选择</h3>
+    <div class="prov">
+      <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 在聊天窗口选中消息正文后自动复制</label>
+      <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> 在 action 窗口选中消息正文后自动复制</label>
+      <p>默认关闭。拖选结束后复制纯文本；不影响输入框、焦点或选区。消息右键仅显示 Profile 关联动作；复制仍可使用 Ctrl+C。action 窗口右键关闭仅作用于空白背景。</p>
+    </div>
   </section>
   </main>
   </div>
@@ -74,11 +86,11 @@
     const { invoke } = window.parent.__TAURI__.core;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
     let tab = 'ai';
-    const positions = {ai:0, actions:0, mcp:0, profiles:0};
+    const positions = {ai:0, actions:0, mcp:0, profiles:0, general:0};
     function setTab(next) {
       positions[tab] = document.getElementById('content').scrollTop;
       tab = next;
-      for (const id of ['ai', 'actions', 'mcp', 'profiles']) {
+      for (const id of ['ai', 'actions', 'mcp', 'profiles', 'general']) {
         document.getElementById('panel-'+id).hidden = id !== next;
         const button = document.getElementById('tab-'+id);
         button.setAttribute('aria-selected', String(id === next));
@@ -87,7 +99,7 @@
       document.getElementById('content').scrollTop = positions[next];
     }
     document.querySelector('.nav').addEventListener('keydown', event => {
-      const ids = ['ai', 'actions', 'mcp', 'profiles'];
+      const ids = ['ai', 'actions', 'mcp', 'profiles', 'general'];
       const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
       if (!step) return;
       event.preventDefault(); setTab(ids[(ids.indexOf(tab)+step+ids.length)%ids.length]); document.getElementById('tab-'+tab).focus();
@@ -95,6 +107,8 @@
 
     async function load() {
       cfg = await invoke('get_config');
+      document.getElementById('auto-copy-chat').checked=!!cfg.autoCopyChatSelection;
+      document.getElementById('auto-copy-action').checked=!!cfg.autoCopyActionSelection;
       render();
       renderMcp();
       renderActions();
@@ -115,22 +129,48 @@
         }
         const defLabel=document.createElement('label'), radio=document.createElement('input'); radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
         radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 默认 Profile'); card.append(defLabel);
-        const heading=document.createElement('label'); heading.textContent='关联 MCP'; card.append(heading);
+        const backendGroup=document.createElement('details');backendGroup.dataset.group='backend';
+        const backendTitle=document.createElement('summary');backendTitle.textContent='执行后端';backendGroup.append(backendTitle);card.append(backendGroup);
+        const resources=document.createElement('details');resources.dataset.group='resources';
+        const resourcesTitle=document.createElement('summary');resourcesTitle.textContent='工具与资源';resources.append(resourcesTitle);card.append(resources);
+        const nativeInfo=document.createElement('p');nativeInfo.textContent='Pi 研究模式使用其配置目录的 MCP、工具与技能；OpenCode 使用内置工具及执行后端中明确选中的专用配置 MCP，可关闭内置 Exa 搜索；自定义 CLI 自管资源。应用 MCP 不会再次注入。';resources.append(nativeInfo);
+        const mcpList=document.createElement('div');resources.append(mcpList);
+        const syncResources=()=>{const native=!!(p.pi||p.opencode||p.cli);nativeInfo.hidden=!native;mcpList.hidden=native;card.querySelector('[data-field=modelOverride]').parentElement.hidden=native};
+        renderActionBackend(p,backendGroup,true,syncResources);syncResources();
+        const heading=document.createElement('label'); heading.textContent='关联 MCP（应用 AI API）'; mcpList.append(heading);
         const servers = new Map(cfg.mcpServers.map(s=>[s.id,s]));
         for(const id of p.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
         for(const s of servers.values()) {
           const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id;
           box.checked=(p.mcpServerIds||[]).includes(s.id);
           box.onchange=()=>{p.mcpServerIds=(p.mcpServerIds||[]).filter(id=>id!==s.id); if(box.checked) p.mcpServerIds.push(s.id)};
-          label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除；关联将报错）')); card.append(label);
+          label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除；关联将报错）')); mcpList.append(label);
         }
-        if(!servers.size) card.append('请先在 MCP 服务器分类添加服务器。');
+        if(!servers.size) mcpList.append('请先在 MCP 服务器分类添加服务器。');
+        const actionsGroup=document.createElement('details');actionsGroup.dataset.group='actions';
+        const actionsTitle=document.createElement('summary');actionsTitle.textContent='消息右键动作';actionsGroup.append(actionsTitle);card.append(actionsGroup);
+        const actionList=document.createElement('div');actionsGroup.append(actionList);
+        function fillActions() {
+          actionList.replaceChildren();p.actionIds=p.actionIds||[];
+          const ids=[...p.actionIds,...cfg.actionItems.filter(a=>!a.searchEngine && !p.actionIds.includes(a.id)).map(a=>a.id)];
+          for(const id of ids) {
+            const action=cfg.actionItems.find(a=>a.id===id), row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.dataset.action=id;box.checked=p.actionIds.includes(id);
+            box.onchange=()=>{p.actionIds=p.actionIds.filter(a=>a!==id);if(box.checked)p.actionIds.push(id);fillActions()};
+            label.append(box,' '+(action?.name||id)+(action?.enabled?'':'（不可用）'));row.append(label);
+            if(box.checked)for(const [text,step] of [['上移',-1],['下移',1]]) {
+              const b=document.createElement('button'), index=p.actionIds.indexOf(id);b.className='ghost';b.textContent=text;b.disabled=index+step<0||index+step>=p.actionIds.length;
+              b.onclick=()=>{p.actionIds.splice(index,1);p.actionIds.splice(index+step,0,id);fillActions()};row.append(b,' ');
+            }
+            actionList.append(row);
+          }
+        }
+        fillActions();
         list.append(card);
       });
     }
     function addProfile() {
       cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:'新 Profile',systemPrompt:'',mcpServerIds:[]}); renderProfiles();
-      document.querySelector('#profiles details:last-child').open=true;
+      document.querySelector('#profiles > details:last-child').open=true;
     }
     function renderActions() {
       const list = document.getElementById('actions');
@@ -152,7 +192,12 @@
           field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
           label.append(field); card.append(label);
         }
-        if (!action.searchEngine) renderActionBackend(action, card);
+        if (!action.searchEngine) {
+          const label=document.createElement('label');label.textContent='任务说明（可选，仅展示预期流程，不发送给模型）';
+          const field=document.createElement('textarea');field.dataset.field='briefing';field.rows=3;field.maxLength=2000;field.value=action.briefing||'';
+          field.oninput=()=>action.briefing=field.value.trim()?field.value:null;
+          label.append(field);card.append(label);renderActionBackend(action, card);
+        }
         for (const [title, delta] of [['上移', -1], ['下移', 1]]) {
           const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title; button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
           button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions(); }; card.append(button, ' ');
@@ -160,21 +205,69 @@
         list.append(card);
       });
     }
-    function renderActionBackend(action, card) {
+    function renderActionBackend(action, card, profile = false, onChange = () => {}) {
       const label=document.createElement('label'); label.textContent='执行后端';
       const backend=document.createElement('select'); backend.dataset.field='backend';
-      backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC','pi')); backend.add(new Option('MCP 直接回答（如 Perplexity）','mcp'));
-      backend.add(new Option('OpenCode（实验性 · 纯文本）','opencode'));
-      backend.value=action.opencode?'opencode':action.mcpAnswer?'mcp':action.pi?'pi':'api'; label.append(backend); card.append(label);
+      backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC','pi')); if(!profile)backend.add(new Option('MCP 直接回答（如 Perplexity）','mcp'));
+      backend.add(new Option('OpenCode','opencode')); backend.add(new Option('自定义 CLI（stdin / stdout）','cli'));
+      backend.value=action.cli?'cli':action.opencode?'opencode':action.mcpAnswer?'mcp':action.pi?'pi':'api'; label.append(backend); card.append(label);
       const panel=document.createElement('div'); card.append(panel);
       let draft=action.pi||{research:false,launcher:'',nodePath:'',agentDirectory:'',provider:'',model:'',timeoutSeconds:120};
-      const opencode=action.opencode||{launcher:'',nodePath:'',profileDirectory:'',model:'magpie/devin/swe-2',timeoutSeconds:120};
+      const opencode=action.opencode||{launcher:'',nodePath:'',profileDirectory:'',model:'',tools:false,timeoutSeconds:120};
+      const cli=action.cli||{launcher:'',nodePath:'',args:[],workingDirectory:'',model:'',timeoutSeconds:120};
       const direct=action.mcpAnswer||{serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
-      backend.onchange=()=>{action.pi=backend.value==='pi'?draft:null;action.opencode=backend.value==='opencode'?opencode:null;action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend()};
+      const detected=document.createElement('p');detected.dataset.field='backend-detection';detected.setAttribute('role','status');detected.hidden=true;card.append(detected);
+      backend.onchange=async()=>{
+        const kind=backend.value;
+        action.pi=kind==='pi'?draft:null;action.opencode=kind==='opencode'?opencode:null;action.cli=kind==='cli'?cli:null;action.mcpAnswer=kind==='mcp'?direct:null;showBackend();
+        onChange();detected.hidden=!['pi','opencode'].includes(kind);if(detected.hidden)return;
+        detected.textContent='正在检测本机配置…';
+        try {
+          const defaults=(await invoke('get_backend_defaults'))[kind]||{};
+          if(!card.isConnected || backend.value!==kind)return;
+          const target=kind==='pi'?draft:opencode;
+          const fields=kind==='pi'?['launcher','nodePath','agentDirectory','provider','model']:['launcher','nodePath','profileDirectory','model'];
+          for(const key of fields)if(!String(target[key]||'').trim() && defaults[key]) {
+            if(key==='nodePath' && /\.exe$/i.test(target.launcher))continue;
+            if(key==='model' && kind==='opencode' && target.profileDirectory!==defaults.profileDirectory)continue;
+            if(kind==='pi' && key==='provider' && target.model && target.model!==defaults.model)continue;
+            if(kind==='pi' && key==='model' && target.provider && target.provider!==defaults.provider)continue;
+            target[key]=defaults[key];const field=panel.querySelector('[data-field="'+kind+'-'+key+'"]');if(field)field.value=target[key];
+          }
+          const required=kind==='pi'?['launcher','agentDirectory']:['launcher','profileDirectory','model'];
+          const missing=required.filter(key=>!String(target[key]||'').trim());
+          detected.textContent=missing.length?'未找到完整本机配置，请补充：'+missing.join('、'):'已补全可检测的空字段；请核对后保存。';
+        } catch(e) {if(backend.value===kind)detected.textContent='本机检测失败，请手动填写配置。'}
+      };
       function showBackend() {
         panel.replaceChildren();
+        if(action.cli) {
+          const help=document.createElement('p');help.textContent='仅用于可信的非交互 CLI：UTF-8 stdin 输入任务，stdout 返回纯文本 / Markdown；追问重放带角色的 JSON 历史，不恢复 CLI 原生会话。参数按字符串数组原样传递，不替换提示词，不自动调用 shell；模型以 SELECT2AI_MODEL 环境变量传入，参数中可用 {{model}} 引用。stderr 不作为回答显示；退出码 0 且非空输出才保存。';panel.append(help);
+          const warning=document.createElement('p');warning.textContent='警告：继承应用环境和用户 CLI 配置，以当前用户权限运行，可联网、执行命令及读写文件，无逐次审批；独立工作目录不是沙箱。不支持需要终端交互的 CLI。不要在参数中填写密钥；配置完成后再启用此动作。';panel.append(warning);
+          for(const [key,title,hint] of [
+            ['launcher','CLI 启动文件（绝对路径）','可信 .exe / .js / .mjs；不支持 .cmd / .ps1'],
+            ['nodePath','Node 可执行文件（仅 JavaScript 入口使用）','原生 EXE 留空；JS 留空使用 node.exe'],
+            ['workingDirectory','工作目录（可选，绝对路径）','留空为每次调用创建独立目录'],
+            ['model','模型（可选）','留空使用默认 AI 端点配置的模型；经 SELECT2AI_MODEL 环境变量及参数 {{model}} 传入'],
+            ['timeoutSeconds','超时（秒，1–600）','120']
+          ]) {
+            const label=document.createElement('label');label.textContent=title;
+            const field=document.createElement('input');field.dataset.field='cli-'+key;field.placeholder=hint;field.value=cli[key]??'';
+            if(key==='timeoutSeconds'){field.type='number';field.min='1';field.max='600';field.required=true}
+            field.oninput=()=>cli[key]=key==='timeoutSeconds'?Number(field.value):field.value;
+            label.append(field);panel.append(label);
+          }
+          const label=document.createElement('label');label.textContent='启动参数（JSON 字符串数组，不含提示词）';
+          const args=document.createElement('textarea');args.dataset.field='cli-args';args.rows=4;args.value=JSON.stringify(cli.args,null,2);
+          args.oninput=()=>{try{const value=JSON.parse(args.value);if(!Array.isArray(value)||value.some(v=>typeof v!=='string'))throw Error('必须是 JSON 字符串数组');cli.args=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('CLI 参数无效：'+e.message)}};
+          label.append(args);panel.append(label);return;
+        }
         if(action.opencode) {
-          const help=document.createElement('p');help.textContent='实验性：仅适配 OpenCode 2.0.32。禁用工具、插件与 MCP，不使用应用 AI 端点，也不失败回退。独立配置目录需包含 v2 格式的 config/opencode.json；只复制所选 provider 至应用专属会话目录，保留原生分支以便追问。独立目录不是沙箱，仅选择可信启动文件与配置。';panel.append(help);
+          const help=document.createElement('p');help.textContent='适配 OpenCode 2.0.32，不使用应用 AI 端点，也不失败回退。独立配置目录需包含 v2 格式的 config/opencode.json；只复制所选 provider 和明确选中的原生 MCP，保留原生分支以便追问。不导入全局配置、外部插件或技能。';panel.append(help);
+          const modeLabel=document.createElement('label');modeLabel.textContent='OpenCode 模式';
+          const mode=document.createElement('select');mode.dataset.field='opencode-tools';mode.add(new Option('纯文本（禁用工具）','false'));mode.add(new Option('工具（启用内置工具）','true'));mode.value=String(!!opencode.tools);
+          mode.oninput=()=>{opencode.tools=mode.value==='true';showBackend()};modeLabel.append(mode);panel.append(modeLabel);
+          const warning=document.createElement('p');warning.textContent=opencode.tools?'工具模式：内置工具和选中的 MCP 可联网、执行命令及读写文件，无逐次审批。独立目录不是操作系统沙箱；外部目录权限与交互提问被拒绝，但不能限制 shell 的所有访问。仅选择可信启动文件与服务。修改仅影响新会话，旧历史保留原配置；旧任务请重新生成。':'纯文本模式：内置工具与 MCP 均禁用，保留的选择不会自动升级权限。';panel.append(warning);
           const auth=document.createElement('p');auth.textContent='认证使用专用配置或其引用的环境变量（如 MAGPIE_API_KEY）；使用环境变量时需先设置，再启动应用。不会读取 Pi 密钥或全局 OpenCode 认证。真实 provider 尚需手动验收。';panel.append(auth);
           for(const [key,title,hint] of [
             ['launcher','OpenCode 启动文件（绝对路径）','…/node_modules/@opencode/cli/bin/opencode.exe'],
@@ -189,6 +282,24 @@
             field.oninput=()=>opencode[key]=key==='timeoutSeconds'?Number(field.value):field.value;
             label.append(field);panel.append(label);
           }
+          const searchLabel=document.createElement('label'),search=document.createElement('input');search.type='checkbox';search.dataset.field='opencode-websearch';search.checked=opencode.websearch!==false;search.disabled=!opencode.tools;
+          search.onchange=()=>{if(search.checked)delete opencode.websearch;else opencode.websearch=false};searchLabel.append(search,' 内置 Exa 搜索（关键词发送至 Exa；可关闭并改用 MCP 搜索）');panel.append(searchLabel);
+          const native=document.createElement('fieldset');native.disabled=!opencode.tools;
+          const legend=document.createElement('legend');legend.textContent='原生 MCP（专用配置 mcp.servers）';native.append(legend);
+          const note=document.createElement('p');note.textContent='只启用明确选中的服务，不使用应用 MCP。远程服务需 oauth:false 和预配置认证；本地 command/cwd 需绝对路径。不支持交互登录或文件插值。Stop/超时会结束进程树。';native.append(note);
+          const choices=document.createElement('div'),feedback=document.createElement('p');feedback.setAttribute('role','status');
+          const read=document.createElement('button');read.type='button';read.dataset.field='opencode-read-mcp';read.textContent='读取专用配置中的 MCP';
+          const fill=servers=>{
+            choices.replaceChildren();const found=new Map(servers.map(s=>[s.name,s]));
+            for(const name of opencode.mcpServers||[])if(!found.has(name))found.set(name,{name,missing:true});
+            for(const s of found.values()){
+              const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.dataset.nativeMcp=s.name;box.checked=(opencode.mcpServers||[]).includes(s.name);box.disabled=!!(s.disabled||s.missing)&&!box.checked;
+              box.onchange=()=>{const names=(opencode.mcpServers||[]).filter(n=>n!==s.name);if(box.checked)names.push(s.name);if(names.length)opencode.mcpServers=names;else delete opencode.mcpServers};
+              label.append(box,' '+s.name+(s.disabled?'（已停用）':s.missing?'（未读取或已移除；发送时核验）':''));choices.append(label);
+            }
+          };
+          read.onclick=async()=>{read.disabled=true;const directory=opencode.profileDirectory;try{const servers=await invoke('list_opencode_mcp',{profileDirectory:directory});if(directory!==opencode.profileDirectory){feedback.textContent='目录已更改，请重新读取。';return}fill(servers);feedback.textContent=servers.length?'已读取服务名称；请明确选择并保存。':'专用配置中没有 mcp.servers。'}catch(e){feedback.textContent=String(e)}finally{read.disabled=false}};
+          fill([]);native.append(read,choices,feedback);panel.append(native);
           return;
         }
         if(action.mcpAnswer) {
@@ -207,7 +318,7 @@
           const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
           args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};argLabel.append(args);panel.append(argLabel);return;
         }
-        if(!action.pi) { renderActionMcp(action,panel); return; }
+        if(!action.pi) { if(!profile) renderActionMcp(action,panel); return; }
         const modeLabel=document.createElement('label');modeLabel.textContent='Pi 模式';
         const mode=document.createElement('select');mode.dataset.field='pi-research';mode.add(new Option('纯文本（禁用工具与扩展）','false'));mode.add(new Option('研究（启用用户工具、扩展、MCP 和技能）','true'));mode.value=String(!!draft.research);mode.oninput=()=>{draft.research=mode.value==='true';showBackend()};modeLabel.append(mode);panel.append(modeLabel);
         const warning=document.createElement('p');
@@ -276,8 +387,13 @@
       read.onclick=async()=>{read.disabled=true;info.textContent='读取中…';try{const tools=await invoke('list_mcp_tools',{serverId:server.value});fillTools(tools);info.textContent=tools.map(t=>t.name+' — '+t.description+'\n'+JSON.stringify(t.inputSchema)).join('\n\n')}catch(e){info.textContent='读取失败：'+e+'；请先保存 MCP 服务器配置。'}finally{read.disabled=false}};
       panel.append(serverLabel,toolLabel,read,info,argsLabel,hint);card.append(modeLabel,panel);showMode();
     }
-    function addAction() {
-      cfg.actionItems.push({id:'a-'+crypto.randomUUID(), name:'新动作', enabled:true, isBuiltIn:false, prompt:''}); renderActions();
+    function addAction(cliExample = false) {
+      const action={id:'a-'+crypto.randomUUID(), name:cliExample?'自定义 CLI 示例':'新动作', enabled:!cliExample, isBuiltIn:false, prompt:cliExample?'请分析以下内容并用 Markdown 回答：\n\n{{text}}\n\n上下文：{{context}}':''};
+      if(cliExample) {
+        action.cli={launcher:'',nodePath:'',args:[],workingDirectory:'',model:'',timeoutSeconds:120};
+        action.briefing='预期流程：分析选中内容 → 整理要点 → 输出 Markdown。此说明不是实时进度。';
+      }
+      cfg.actionItems.push(action); renderActions();
       document.querySelector('#actions details:last-child').open = true;
     }
     function render() {
@@ -316,16 +432,17 @@
     }
     async function save() {
       try {
-        for(const field of document.querySelectorAll('#actions textarea, #actions input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
-        for(const action of cfg.actionItems) {
+        for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
+        for(const action of [...cfg.actionItems,...cfg.promptProfiles]) {
           if(action.pi && !action.pi.launcher.trim()) throw Error('请为“'+action.name+'”填写 Pi 启动文件');
           if(action.opencode) {
             if(!action.opencode.launcher.trim()) throw Error('请为“'+action.name+'”填写 OpenCode 启动文件');
             if(!action.opencode.profileDirectory.trim()) throw Error('请为“'+action.name+'”填写 OpenCode 独立配置目录');
             if(!/^[^/\s]+\/\S+$/.test(action.opencode.model.trim())) throw Error('OpenCode 模型格式应为 provider/model');
           }
+          if(action.cli && action.enabled!==false && !action.cli.launcher.trim()) throw Error('请为“'+action.name+'”填写 CLI 启动文件，或先停用此动作');
           if(action.mcpAnswer && (!action.mcpAnswer.serverId || !action.mcpAnswer.toolName.trim())) throw Error('请为“'+action.name+'”选择 MCP 服务器与工具');
-          if(!action.pi && !action.opencode && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
+          if(!action.pi && !action.opencode && !action.cli && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
         }
         await invoke('save_config', { config: cfg });
         document.getElementById('msg').textContent = '已保存';

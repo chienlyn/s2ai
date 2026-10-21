@@ -4,6 +4,10 @@
   <meta charset="utf-8"/>
   <link rel="stylesheet" href="markdown.css"/>
   <script src="markdown.js"></script>
+  <link rel="stylesheet" href="message-actions.css"/>
+  <script src="message-actions.js"></script>
+  <link rel="stylesheet" href="artifacts.css"/>
+  <script src="artifacts.js"></script>
   <style>
     * { box-sizing:border-box; }
     body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; display:flex; height:100vh; overflow:hidden; color-scheme:light; }
@@ -13,8 +17,7 @@
     #settings-view h2 { margin:0; font-size:14px; }
     #settings-frame { flex:1; min-height:0; width:100%; border:0; }
     .side { width:200px; flex:none; border-right:1px solid #eee; background:#fafafc; display:flex; flex-direction:column; }
-    .side .head { padding:12px 12px 8px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
-    .side .new { padding:2px 8px; background:#eaeaef; border:none; color:#666; border-radius:5px; cursor:pointer; font-size:12px; }
+    .side[hidden] { display:none; }
     .slist { flex:1; overflow-y:auto; }
     .sitem { padding:9px 12px; font-size:12.5px; cursor:pointer; border-left:2px solid transparent; overflow-wrap:anywhere; display:flex; align-items:center; gap:6px; }
     .sitem .title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -24,10 +27,19 @@
     .main { flex:1; min-width:0; display:flex; flex-direction:column; }
     .top { padding:8px 14px; border-bottom:1px solid #eee; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .top button { background:none; border:1px solid #ddd; color:#666; border-radius:6px; cursor:pointer; padding:4px 8px; }
-    #status { margin-left:10px; color:#999; font-size:12px; }
-    #profile { max-width:170px; min-width:0; border:1px solid #ddd; border-radius:6px; padding:5px; background:#fff; color:#555; }
-    #mcp-info { font-size:12px; color:#777; overflow-wrap:anywhere; flex-basis:100%; }
-    #tool-status { margin:6px 18px; color:#555; font-size:12px; flex:none; overflow-wrap:anywhere; }
+    #profile { display:none; }
+    .profile-quick { padding:10px 14px; border-bottom:1px solid #eee; flex:none; }
+    .profile-quick h3 { margin:0 0 7px; font-size:12px; font-weight:500; color:#777; }
+    #profile-choices { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; padding:2px; }
+    #profile-choices button { max-width:100%; overflow-wrap:anywhere; border:1px solid #ddd; border-radius:6px; padding:5px 10px; background:#fff; color:#555; font:inherit; font-size:12px; cursor:pointer; }
+    #profile-choices button[aria-pressed=true] { background:#ececf2; border-color:#b8b8c8; color:#333; }
+    #profile-choice-error { margin:6px 0 0; color:#cf1322; font-size:12px; overflow-wrap:anywhere; }
+    #mcp-info { display:none; }
+    #session-status { padding:5px 14px; border-top:1px solid #eee; display:flex; align-items:center; gap:10px; flex:none; font-size:12px; color:#777; }
+    #backend-model { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #progress { display:flex; align-items:center; min-width:0; max-width:55%; border-left:1px solid #ddd; padding-left:10px; }
+    #progress[data-active=true] { color:#5265ad; }
+    #progress-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     #retrieval-panel { margin:0 18px; font-size:12px; color:#777; }
     #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
     .err { margin:8px 18px 0; padding:8px 12px; border:1px solid #ffccc7; background:#fff1f0; color:#cf1322; border-radius:8px; flex:none; overflow-wrap:anywhere; }
@@ -51,34 +63,41 @@
 </head>
 <body>
   <div id="chat-view" class="view">
-  <div class="side">
-    <div class="head"><b>会话</b><button class="new" onclick="newSession()">+ 新建</button></div>
+  <div class="side" hidden>
     <div class="slist" id="slist"></div>
   </div>
   <div class="main">
     <div class="top">
       <button onclick="toggleSide()" title="切换侧栏 (Ctrl+B)">☰</button>
+      <button id="new" class="new icon" title="新建会话" aria-label="新建会话" onclick="newSession()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="settings" class="icon" title="设置" aria-label="设置" onclick="invoke('show_settings').catch(showError)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 3-1 3-3 1-2 3 2 2-2 2 2 3 3 1 1 3h6l1-3 3-1 2-3-2-2 2-2-2-3-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="action" class="icon" hidden title="划词回答" aria-label="划词回答" onclick="invoke('show_action').catch(showError)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 8h10M7 12h7"/></svg></button>
       <button id="stop" class="icon" hidden title="停止生成" aria-label="停止生成" onclick="stopPi()"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
-      <span id="status" role="status" aria-live="polite" hidden>处理中…</span>
-      <select id="profile" aria-label="聊天 Profile" onchange="profileInfo()"></select>
+      <select id="profile" hidden aria-label="聊天 Profile" onchange="profileInfo()"></select>
       <span id="mcp-info"></span>
+      <button id="artifacts-button" hidden aria-label="切换产物面板">产物</button>
     </div>
     <div id="shortcut-error" class="err" role="alert" hidden></div>
     <div id="err" class="err" role="alert" hidden></div>
-    <div id="tool-status" role="status" aria-live="polite" hidden></div>
+    <div id="workspace" class="workspace"><div class="conversation">
     <details id="retrieval-panel" hidden><summary>检索来源与结果</summary><div id="retrieval-text"></div></details>
     <div class="msgs" id="msgs"></div>
+    <div id="session-status" aria-label="会话状态"><span id="backend-model"></span><div id="progress" role="status" aria-live="polite"><span id="progress-text">就绪</span></div></div>
     <div class="in">
       <textarea id="inp" rows="1" aria-label="消息" aria-description="Enter 发送，Shift+Enter 换行" title="Enter 发送，Shift+Enter 换行" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
       <button id="send" class="icon" title="发送" aria-label="发送" onclick="send()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></button>
       <button id="save" class="save-ob icon" title="存到 Obsidian" aria-label="存到 Obsidian" onclick="saveToOb()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21 12 17 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
     </div>
+    </div></div>
   </div>
   </div>
   <section id="settings-view" class="view" aria-label="设置" hidden>
     <div class="top"><button id="back-chat" onclick="showChat()">← 返回聊天</button><h2>设置</h2></div>
+    <section class="profile-quick" aria-labelledby="profile-choice-heading">
+      <h3 id="profile-choice-heading">新会话使用 · 选择后返回聊天</h3>
+      <div id="profile-choices" role="group" aria-label="新会话 Profile"></div>
+      <div id="profile-choice-error" role="alert" hidden></div>
+    </section>
     <iframe id="settings-frame" title="设置表单"></iframe>
   </section>
   <script>
@@ -87,7 +106,13 @@
     let sid = null, curAssistant = null, busy = false, requestId = null;
     let chatScroll = 0;
     let chatConfig = null;
+    let profileSnapshot = null, taskBusy = false, profileSwitching = false;
     let actionSession = false, actionContext = null, piReady = false;
+    const artifacts=ArtifactPanel.mount({workspace:document.getElementById('workspace'),button:document.getElementById('artifacts-button'),getSessionId:()=>sid,onError:showError});
+    function effectiveProfile() { return profileSnapshot || actionContext?.profile || chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value) || null; }
+    const messageTasks=MessageActions.mount({root:document.getElementById('msgs'),contentSelector:'.m > .c',windowKind:'chat',
+      getSessionId:()=>sid,getProfileId:()=>document.getElementById('profile').value||null,getProfile:effectiveProfile,getConfig:()=>chatConfig,
+      canRun:()=>!busy,onBusyChange:value=>{taskBusy=value;updateControls()},onComplete:()=>loadList().catch(showError),onError:showError});
     async function refreshProfiles(reset = false) {
       chatConfig = await invoke('get_config');
       const select = document.getElementById('profile'), old = select.value;
@@ -100,10 +125,30 @@
       profileInfo();
     }
     function profileInfo() {
-      const p = chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value);
-      document.getElementById('profile').hidden=actionSession;
+      const p = effectiveProfile();
+      if (!progressTimer) {
+        const backend=actionSession?actionContext:p;
+        const provider=chatConfig?.aiProviders.find(p=>p.id===chatConfig.defaultProviderId)||chatConfig?.aiProviders[0];
+        const apiModel=p?.modelOverride||provider?.model||'';
+        let label;
+        if(backend?.opencode)label='OpenCode · '+backend.opencode.model+'（配置模型）';
+        else if(backend?.pi)label='Pi · '+(backend.pi.model?.trim()?(backend.pi.provider?backend.pi.provider+'/':'')+backend.pi.model+'（配置模型）':'由 Pi 配置');
+        else if(backend?.cli){const model=backend.cli.model?.trim()||apiModel.trim();label='CLI · '+(model?model+'（配置模型）':'由 CLI 配置')}
+        else if(backend?.mcpAnswer)label='MCP · '+backend.mcpAnswer.serverId+' / '+backend.mcpAnswer.toolName;
+        else label='API · '+(apiModel||'未配置模型');
+        const el=document.getElementById('backend-model');el.textContent=label;el.title=label;
+      }
+      const choices=document.getElementById('profile-choices');choices.replaceChildren();
+      const profiles=chatConfig?.promptProfiles.length?chatConfig.promptProfiles:[{id:'',name:'普通聊天'}];
+      for(const profile of profiles) {
+        const item=document.createElement('button');item.type='button';item.dataset.profileId=profile.id;
+        item.setAttribute('aria-pressed',String(!actionSession && profile.id===document.getElementById('profile').value));
+        item.textContent=profile.name||profile.id;item.disabled=busy||taskBusy||profileSwitching;
+        item.onclick=()=>chooseProfile(profile.id);choices.append(item);
+      }
       const ids=actionSession ? actionContext?.mcpServerIds||[] : p?.mcpServerIds||[];
-      if(actionSession && actionContext?.opencode) { document.getElementById('mcp-info').textContent='划词动作 · OpenCode · 实验性 · 纯文本 · 工具已禁用';return; }
+      if(actionSession && actionContext?.cli) { document.getElementById('mcp-info').textContent='划词动作 · 自定义 CLI · stdin / stdout · 用户配置';return; }
+      if(actionSession && actionContext?.opencode) { document.getElementById('mcp-info').textContent=actionContext.opencode.tools?'划词动作 · OpenCode · 工具模式 · 内置工具已启用':'划词动作 · OpenCode · 纯文本 · 工具已禁用';return; }
       if(actionSession && actionContext?.pi) { document.getElementById('mcp-info').textContent=actionContext.pi.research?'划词动作 · Pi RPC · 研究 · 工具与扩展已启用':'划词动作 · Pi RPC · 纯文本 · 工具已禁用'; return; }
       if(actionSession && actionContext?.mcpAnswer) { document.getElementById('mcp-info').textContent='划词动作 · MCP 直接回答 · '+actionContext.mcpAnswer.serverId+' / '+actionContext.mcpAnswer.toolName;return; }
       document.getElementById('mcp-info').textContent = (actionSession?'划词动作 · ':'')+(ids.length ? 'MCP：'+ids.map(id=>{
@@ -113,8 +158,11 @@
     listen('config-changed', () => refreshProfiles().catch(showError));
 
     listen('action-init', () => { document.getElementById('action').hidden = false; });
+    // Sessions created in the action window still belong to sidebar groups.
+    listen('session-changed', () => loadList().catch(showError));
+    listen('artifacts-changed', e => {if(e.payload.sessionId===sid) {artifacts.load(sid,true);if(e.payload.error)showError(e.payload.error);}});
     listen('open-settings', showSettings);
-    listen('open-chat', showChat);
+    listen('open-chat', () => { setSide(false); showChat(); });
 
     function showSettings() {
       if (!document.getElementById('settings-view').hidden) return;
@@ -133,29 +181,61 @@
       document.getElementById('settings').focus();
     }
 
-    function toggleSide() { const side = document.querySelector('.side'); side.hidden = !side.hidden; side.style.display = side.hidden ? 'none' : ''; }
+    async function chooseProfile(id) {
+      if(busy || taskBusy || profileSwitching)return;
+      const error=document.getElementById('profile-choice-error');error.hidden=true;
+      profileSwitching=true;updateControls();
+      try {
+        await newSession(id);
+        showChat();document.getElementById('inp').focus();
+      } catch(e) {error.textContent='切换失败：'+e;error.hidden=false;}
+      finally {profileSwitching=false;updateControls();}
+    }
+
+    function setSide(visible) { document.querySelector('.side').hidden = !visible; }
+    function toggleSide() { setSide(document.querySelector('.side').hidden); }
     document.addEventListener('keydown', e => {
       if (e.ctrlKey && e.key.toLowerCase() === 'b' && !e.shiftKey && !e.altKey) { e.preventDefault(); toggleSide(); }
     });
     function showError(error = '') { const el = document.getElementById('err'); el.textContent = String(error); el.hidden = !error; }
+    let progressTimer = null, progressStart = 0, progressStage = '';
+    function setPhase(stage) { progressStage = String(stage || '').slice(0, 120); renderProgress(); }
+    function renderProgress() {
+      const secs = Math.floor((Date.now() - progressStart) / 1000);
+      const text=(progressStage || '就绪')+(progressStart?' · '+secs+'s':'');
+      const el=document.getElementById('progress-text');el.textContent=text;el.title=text;
+    }
+    function progressBegin(stage = '准备中') {
+      profileInfo();
+      progressStage = stage; progressStart = Date.now();
+      document.getElementById('progress').dataset.active = 'true';
+      clearInterval(progressTimer); progressTimer = setInterval(renderProgress, 500);
+      renderProgress();
+    }
+    function progressEnd(stage = '就绪') { setPhase(stage);clearInterval(progressTimer);progressTimer=null;document.getElementById('progress').dataset.active='false'; }
+    function progressReset() { progressStart=0;progressEnd(); }
     function updateControls() {
-      document.getElementById('status').hidden = !busy;
-      document.getElementById('send').disabled = busy || !document.getElementById('inp').value.trim();
-      document.getElementById('save').disabled = busy || !sid;
-      document.getElementById('profile').disabled = busy || actionSession;
-      document.getElementById('stop').hidden = !busy || !actionSession || !(actionContext?.pi || actionContext?.opencode || actionContext?.mcpAnswer);
+      const occupied=busy||taskBusy||profileSwitching;
+      document.getElementById('send').disabled = occupied || !document.getElementById('inp').value.trim();
+      document.getElementById('save').disabled = occupied || !sid;
+      document.getElementById('profile').disabled = occupied || actionSession;
+      document.querySelectorAll('#profile-choices button').forEach(button=>button.disabled=occupied);
+      document.getElementById('stop').hidden = !busy;
       document.getElementById('stop').disabled = !piReady;
-      document.querySelector('.new').disabled = busy;
-      document.querySelectorAll('.delete').forEach(b => b.disabled = busy);
+      document.querySelector('.new').disabled = occupied;
+      document.querySelectorAll('.delete').forEach(b => b.disabled = occupied);
     }
 
-    async function newSession() {
-      if (busy) return;
+    async function newSession(profileId = null) {
+      if (busy || taskBusy) return;
+      messageTasks.reset();profileSnapshot=null;
       sid = null;
+      artifacts.reset();
       actionSession=false; actionContext=null;
+      progressReset();
       await refreshProfiles(true);
+      if(profileId!==null){document.getElementById('profile').value=profileId;profileInfo()}
       document.getElementById('msgs').innerHTML = '';
-      document.getElementById('tool-status').hidden = true;
       document.getElementById('retrieval-panel').hidden = true;
       showError(); updateControls(); await loadList();
     }
@@ -179,7 +259,7 @@
             const title = document.createElement('span'); title.className = 'title'; title.textContent = row.title || '(无标题)'; title.title = title.textContent;
             const del = document.createElement('button'); del.className = 'delete'; del.textContent = '×'; del.title = '删除会话';
             del.onclick = async e => {
-              e.stopPropagation(); if (busy) return;
+              e.stopPropagation(); if (busy || taskBusy) return;
               try { await invoke('delete_session', {id:row.id}); if (sid === row.id) await newSession(); else await loadList(); }
               catch (error) { showError(error); }
             };
@@ -190,48 +270,52 @@
       updateControls();
     }
     async function openS(id) {
-      if (busy) return;
+      if (busy || taskBusy || profileSwitching) return;
       busy = true; updateControls();
       try {
         const s = await invoke('get_session', { id });
         if (!s) return;
         actionSession=s.source==='action'; actionContext=s.actionContext;
+        profileSnapshot=s.profileSnapshot;
+        progressReset();
         await refreshProfiles(true);
         if (s.profileId) {
           const select=document.getElementById('profile');
           if (![...select.options].some(o=>o.value===s.profileId)) select.add(new Option('已删除的 Profile',s.profileId));
           select.value=s.profileId; profileInfo();
         }
-        sid = id; showError(); document.getElementById('msgs').innerHTML = '';
-        document.getElementById('tool-status').hidden = true;
+        messageTasks.reset();sid = id; showError(); document.getElementById('msgs').innerHTML = '';
         document.getElementById('retrieval-panel').hidden = true;
         for (const m of s.messages || []) if (m.role === 'user' || m.role === 'assistant') addMsg(m.role, m.content, true);
+        await messageTasks.restore(id);
+        await artifacts.load(id,true);
         await loadList(); scrollBottom();
       } catch (error) { showError(error); }
       finally { busy = false; updateControls(); }
     }
     async function send() {
       const inp = document.getElementById('inp');
-      const text = inp.value.trim(); if (!text || busy) return;
-      busy = true; piReady=false; updateControls(); showError(); requestId = crypto.randomUUID();
+      const text = inp.value.trim(); if (!text || busy || taskBusy || profileSwitching) return;
+      busy = true; piReady=false; updateControls(); showError(); requestId = crypto.randomUUID(); progressBegin();
       inp.value = '';
-      document.getElementById('tool-status').hidden = true;
       document.getElementById('retrieval-panel').hidden = true;
       try {
         if (!sid) sid = await invoke('new_session');
         addMsg('user', text); curAssistant = addMsg('assistant', '');
         await invoke('chat_send', { sessionId: sid, message: text, requestId, profileId:document.getElementById('profile').value || null });
+        const saved=await invoke('get_session',{id:sid});profileSnapshot=saved?.profileSnapshot||null;profileInfo();
         if(busy) { piReady=true;updateControls(); }
       } catch (error) { finish(error); }
     }
     function finish(error) {
       if (curAssistant) {
-        if (error && (actionContext?.pi || actionContext?.opencode || actionContext?.mcpAnswer)) curAssistant.remove();
+        if (error) curAssistant.remove();
         else if (curAssistant.answerText) MarkdownView.render(curAssistant.querySelector('.c'), curAssistant.answerText, true);
         else curAssistant.remove();
       }
-      curAssistant = null; requestId = null; busy = false;
-      if (error) { showError(error); const tool=document.getElementById('tool-status');if(!tool.hidden)tool.textContent='本次调用未完成'; }
+      const stopped=error && progressStage==='停止中';
+      curAssistant = null; requestId = null; busy = false; progressEnd(error?(stopped?'已停止':'失败'):'已完成');
+      if (error) showError(error);
       updateControls(); loadList().catch(showError);
     }
     function addMsg(role, content, complete = false) {
@@ -252,14 +336,19 @@
       const c = curAssistant.querySelector('.c');
       const ev = e.payload.event;
       if (ev.type === 'retrieval') {
-        const el=document.getElementById('tool-status');el.hidden=false;el.textContent=ev.status;
         document.getElementById('retrieval-panel').hidden=!ev.text;document.getElementById('retrieval-text').textContent=ev.text;
+        setPhase(ev.status);
       }
       else if (ev.type === 'tool') {
-        const el=document.getElementById('tool-status'); el.hidden=false; el.textContent=(actionContext?.opencode?'OpenCode':actionContext?.pi?'Pi':'MCP')+' · '+ev.name+' · '+ev.status;
+        const backend=actionSession?actionContext:effectiveProfile();
+        const status=(backend?.opencode?'OpenCode':backend?.pi?'Pi':'MCP')+' · '+ev.name+' · '+ev.status;
+        setPhase(status);
       }
+      else if (ev.type === 'progress') setPhase(ev.stage);
       else if (ev.type === 'text' || ev.type === 'replace') {
+        const first = !curAssistant.answerText;
         curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;
+        if (first || progressStage!=='生成中') setPhase('生成中');
         MarkdownView.render(c, curAssistant.answerText);
         scrollBottom();
       }
@@ -269,7 +358,7 @@
 
     async function stopPi() {
       if(!requestId) return;
-      document.getElementById('stop').disabled=true;
+      document.getElementById('stop').disabled=true; setPhase('停止中');
       try { await invoke('stop_pi',{requestId}); } catch(error) { showError(error);updateControls(); }
     }
 
