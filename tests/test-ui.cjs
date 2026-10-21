@@ -14,8 +14,9 @@ fs.mkdirSync(appDir);
 const shortcutDisabled = process.env.TAURI_TEST_DISABLE_HOTKEY === '1';
 const answer = '# 阅读视图验证\n\n**重点**与*说明*，包含 `inline code`。\n\n- 中文列表\n- English item\n\n| 项目 | 结果 |\n| --- | --- |\n| Markdown | 正常 |\n\n```js\nconst value = "<safe>";\n```\n\n```mermaid\ngraph LR\n A[选区] --> B[回答]\n```';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function until(fn, description) {
-  for (let i = 0; i < 150; i++) { const result = await fn(); if (result) return result; await sleep(100); }
+async function until(fn, description, timeoutMs) {
+  const limit = Math.max(1, Math.ceil((timeoutMs == null ? 15000 : timeoutMs) / 100));
+  for (let i = 0; i < limit; i++) { const result = await fn(); if (result) return result; await sleep(100); }
   throw new Error('Timed out: ' + description);
 }
 async function checkIconControls(page, expected, inputName) {
@@ -64,6 +65,7 @@ async function connect(target) {
 }
 let child;
 let hotkeyOwner;
+let hermesFixture;
 let browserChild, browserPage;
 let requestCount = 0;
 let finishFirstStream;
@@ -218,6 +220,7 @@ const server = http.createServer(async (req, res) => {
   await new Promise(resolve => reservation.close(resolve));
   child = spawn(exe, [], { env: { ...process.env, APPDATA: profile,
     SELECT2AI_CONTEXT_PORT: '0',
+    SELECT2AI_TEST_HERMES_TOKEN: 'fixture-token-ui',
     WEBVIEW2_USER_DATA_FOLDER: path.join(profile, 'webview'),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}` }, stdio: 'ignore' });
   child.on('error', error => console.error(error));
@@ -270,6 +273,7 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#send").click(); document.querySelector("#inp").value = "下一条草稿"; send()');
   await until(() => chat.evaluate('!!document.querySelector(".assistant h2")'), 'streamed heading');
   assert.equal(await chat.evaluate('document.querySelector("#send").disabled && document.querySelector(".new").disabled'), true);
+  assert.equal(await chat.evaluate('document.querySelector("#stop").hidden'), false, 'active generation shows Stop');
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '下一条草稿', 'session allocation must not erase next draft');
   await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'foreign',event:{type:'text',text:'MUST NOT APPEAR'}})`);
   await chat.screenshot('parity-chat-streaming');
@@ -298,8 +302,14 @@ const server = http.createServer(async (req, res) => {
   assert.equal(stored.messages[1].content, answer, 'store raw source, not HTML');
   assert.equal(requestCount, 1, 'duplicate send blocked');
   await chat.evaluate('document.querySelector("#inp").value = ""; updateControls()');
-  await chat.evaluate(`openS(${JSON.stringify(sid)})`);
+  await until(() => chat.evaluate(`!!document.querySelector('.sitem[data-id="${sid}"]')`), 'saved history entry');
+  assert.deepEqual(await chat.evaluate(`(() => {
+    document.querySelector('.sitem[data-id="${sid}"]').click();
+    return {loading:document.querySelector('.new').disabled, stopHidden:document.querySelector('#stop').hidden};
+  })()`), {loading:true, stopHidden:true}, 'loading saved history must not flash Stop');
+  await until(() => chat.evaluate('!document.querySelector(".new").disabled'), 'history load finished');
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'history diagram');
+  await chat.screenshot('history-restored-no-stop');
   const scrollBeforeSettings = await chat.evaluate('document.querySelector("#msgs").scrollTop=70; document.querySelector("#msgs").scrollTop');
   await chat.evaluate('document.querySelector("#settings").click()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'open settings after history load');
@@ -349,6 +359,237 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('toggleSide()');
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'sidebar collapses again');
   await chat.screenshot('parity-chat-collapsed');
+  // ---------- Hermes Bots: real tests/fixtures/hermes-ws.js, never the SSE port ----------
+  {
+    const priorSid = await chat.evaluate('sid');
+    const priorScroll = await chat.evaluate('document.querySelector("#msgs").scrollTop');
+    const hermesLog = path.join(scratch, 'ui-hermes.jsonl');
+    async function bootHermes(flags) {
+      if (hermesFixture) { try { hermesFixture.kill(); } catch {} await sleep(200); }
+      fs.writeFileSync(hermesLog, '');
+      let out = '';
+      hermesFixture = spawn(process.execPath, [path.join(root, 'tests/fixtures/hermes-ws.js')], {
+        env: { ...process.env, HERMES_FIXTURE_FLAGS: flags, HERMES_FIXTURE_LOG: hermesLog },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      hermesFixture.stdout.on('data', d => { out += d; });
+      hermesFixture.stderr.on('data', d => { out += d; });
+      return await until(() => { const m = out.match(/\{"port":(\d+)\}/); return m && Number(m[1]); }, 'hermes fixture ' + flags);
+    }
+    async function pointHermes(fxPort) {
+      await chat.evaluate('document.querySelector("#settings").click()');
+      await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'settings open for bots');
+      await until(() => settings.evaluate('!!document.querySelector("#tab-bots")'), 'Bots tab exists');
+      await settings.evaluate('document.querySelector("#tab-bots").click()');
+      await settings.evaluate(`document.querySelector('#hermes-endpoint').value='ws://127.0.0.1:${fxPort}/api/ws'; document.querySelector('#hermes-envvar').value='SELECT2AI_MISSING_UI_TOKEN'; document.querySelector('#hermes-save').click()`);
+      await until(() => settings.evaluate(`document.querySelector('#hermes-state').textContent.includes('需要配置服务') && !document.querySelector('#hermes-error').hidden && document.querySelector('#hermes-error').textContent.includes('SELECT2AI_MISSING_UI_TOKEN')`), 'missing credential actionable status');
+      await settings.evaluate('reconnectHermes()');
+      assert.equal(await settings.evaluate(`document.querySelector('#hermes-state').textContent.includes('需要配置服务') && !document.querySelector('#hermes-error').hidden && document.querySelector('#hermes-error').textContent.includes('SELECT2AI_MISSING_UI_TOKEN')`), true, 'reconnect must not leave missing credentials connecting');
+      await settings.screenshot('bots-missing-credential');
+      await settings.evaluate(`document.querySelector('#hermes-endpoint').value='ws://127.0.0.1:${fxPort}/api/ws'; document.querySelector('#hermes-envvar').value='SELECT2AI_TEST_HERMES_TOKEN'; document.querySelector('#hermes-save').click()`);
+      try {
+        await until(() => settings.evaluate('document.querySelector("#hermes-state").textContent.includes("已连接")'), 'fixture ws connected');
+      } catch (error) {
+        console.error('Hermes connection diagnostic:', await chat.evaluate(`invoke('hermes_connection_status')`),
+          await settings.evaluate(`({state:document.querySelector('#hermes-state').textContent,error:document.querySelector('#hermes-error').textContent})`));
+        throw error;
+      }
+    }
+    const submitCount = () => fs.readFileSync(hermesLog, 'utf8').split('\n').filter(l => l.includes('"prompt.submit"')).length;
+    const wired = await chat.evaluate(`invoke('hermes_connection_status').then(()=>true).catch(e=>'ERR:'+((e&&e.message)||e))`);
+    assert.equal(wired, true, 'hermes IPC must be registered: ' + wired);
+    await pointHermes(await bootHermes('inject-approval,hang-turn'));
+    await settings.screenshot('bots-settings-connected');
+    await settings.evaluate('addBot()');
+    await until(() => settings.evaluate('!!document.querySelector("[data-bot-form=\\"new\\"]")'), 'create form');
+    assert.match(await settings.evaluate('document.querySelector("[data-bot-form=\\"new\\"]").textContent'), /知情同意/, 'informed consent shown');
+    await settings.evaluate(`
+      const f=document.querySelector('[data-bot-form="new"]');
+      const set=(label,value)=>{for(const l of f.querySelectorAll('label'))if(l.textContent.includes(label)){const i=l.querySelector('input,textarea');i.value=value;i.dispatchEvent(new Event('input'));}};
+      set('名称','UIBot');set('SOUL','ui fixture bot');
+      f.querySelector('input[type=password]').value='sk-never-persist';f.querySelector('input[type=password]').dispatchEvent(new Event('input'));
+      f.scrollIntoView({block:'center'});`);
+    await settings.screenshot('bots-settings-create');
+    await settings.evaluate('document.querySelector("[data-bot-form=\\"new\\"] button.test:not(.ghost)").click()');
+    await until(() => settings.evaluate(`[...document.querySelectorAll('#bots summary')].some(s=>s.textContent==='UIBot')`), 'bot provisioned ready');
+    assert.equal(await settings.evaluate(`document.body.innerHTML.includes('sk-never-persist')`), false, 'provider key never in DOM');
+    await chat.evaluate('showChat()');
+    await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), 'chat restored');
+    await chat.evaluate('setSide(true)');
+    await until(() => chat.evaluate(`[...document.querySelectorAll('#slist .sitem')].some(i=>i.textContent.includes('长聊'))`), 'canonical entry');
+    assert.equal(await chat.evaluate(`(() => {
+      [...document.querySelectorAll('.sitem')].find(i=>i.textContent.includes('长聊')).click();
+      return document.querySelector('#stop').hidden;
+    })()`), true, 'loading Bot history must not flash Stop');
+    await until(() => chat.evaluate(`document.querySelector('#backend-model').textContent.includes('UIBot')`), 'canonical opened');
+    const sidebarExpected = await chat.evaluate(`(async () => {
+      const bots = await invoke('list_bots');
+      return {
+        headings: bots.map(b => 'Bot · ' + b.name + (b.archived ? '（已归档）' : '')).sort(),
+        conversations: (await Promise.all(bots.map(b => invoke('list_bot_conversations', {botId:b.id})))).flat().map(c => c.id).sort()
+      };
+    })()`);
+    const selectedBotRow = await chat.evaluate(`document.querySelector('#slist .sitem.on')?.dataset.id`);
+    await chat.evaluate('Promise.all(Array.from({length:6}, () => loadList()))');
+    assert.deepEqual(await chat.evaluate(`[...document.querySelectorAll('#slist .group')].map(el => el.textContent).filter(t => t.startsWith('Bot · ')).sort()`), sidebarExpected.headings, 'concurrent refresh renders each Bot group once');
+    assert.deepEqual(await chat.evaluate(`[...document.querySelectorAll('#slist .sitem[data-bot-id]')].map(el => el.dataset.id).sort()`), sidebarExpected.conversations, 'concurrent refresh renders each Bot conversation once');
+    assert.deepEqual(await chat.evaluate(`[...document.querySelectorAll('#slist .sitem.on')].map(el => el.dataset.id)`), [selectedBotRow], 'concurrent refresh preserves the selected conversation');
+    await chat.screenshot('bots-history-restored-no-stop');
+    await chat.evaluate(`document.querySelector('#inp').value='approval-once-distinct'; send()`);
+    await until(() => chat.evaluate(`!!document.querySelector('.m.botreq .btns')`), 'approval card from the fixture, not from message text');
+    assert.equal(await chat.evaluate('document.querySelector("#stop").hidden'), false, 'active Bot generation shows Stop');
+    await chat.evaluate('botHistoryResync()');
+    await sleep(200);
+    assert.deepEqual(await chat.evaluate(`[...document.querySelectorAll('.m.botreq .btns button')].map(b=>b.textContent)`), ['允许一次', '拒绝'], 'approval offers once/deny only');
+    await chat.screenshot('bots-approval');
+    await chat.call('Emulation.setDeviceMetricsOverride', { width:480, height:640, deviceScaleFactor:1, mobile:false });
+    await chat.screenshot('bots-approval-narrow');
+    await chat.call('Emulation.clearDeviceMetricsOverride');
+    await chat.evaluate(`[...document.querySelectorAll('.m.botreq .btns button')].find(b=>b.textContent==='允许一次').click()`);
+    await until(() => chat.evaluate(`[...document.querySelectorAll('.m.botreq')].some(d=>d.dataset.settled==='1')`), 'once clicked');
+    await chat.evaluate('document.querySelector("#stop").click()');
+    await until(() => chat.evaluate(`(document.querySelector('#progress-text').textContent||'').includes('interrupted')`), 'stop settles the hanging turn');
+    await chat.screenshot('bots-chat-turn');
+    await chat.evaluate(`document.querySelector('#inp').value='approval-deny-distinct'; send()`);
+    await until(() => chat.evaluate(`[...document.querySelectorAll('.m.botreq')].some(d=>d.dataset.settled!=='1')`), 'deny card');
+    await chat.evaluate(`[...document.querySelectorAll('.m.botreq')].find(d=>d.dataset.settled!=='1').querySelectorAll('button')[1].click()`);
+    await until(() => chat.evaluate(`[...document.querySelectorAll('.m.botreq')].filter(d=>d.textContent.includes('拒绝')).every(d=>d.dataset.settled==='1')`), 'deny clicked');
+    await chat.evaluate('document.querySelector("#stop").click()');
+    await until(() => chat.evaluate(`(document.querySelector('#progress-text').textContent||'').includes('interrupted')`), 'deny turn stopped');
+    await chat.evaluate('document.querySelector("#settings").click()');
+    await until(() => settings.evaluate('!!document.querySelector("#tab-bots")'), 'settings for archive');
+    await settings.evaluate('document.querySelector("#tab-bots").click()');
+    assert.equal(await settings.evaluate(`(() => { const card=[...document.querySelectorAll('#bots details')].find(d=>d.textContent.includes('UIBot')); const btn=card&&[...card.querySelectorAll('button.test')].find(b=>b.textContent==='归档'); return btn ? (btn.click(), true) : false; })()`), true, 'archive button');
+    await until(() => settings.evaluate(`[...document.querySelectorAll('#bots summary')].some(s=>s.textContent.includes('UIBot') && s.textContent.includes('已归档'))`), 'archived bot stays listed');
+    await settings.evaluate(`document.querySelector('#bots').scrollIntoView({block:'center'})`);
+    await settings.screenshot('bots-archived');
+    await chat.evaluate('showChat()');
+    await chat.evaluate(`[...document.querySelectorAll('.sitem')].find(i=>i.textContent.includes('长聊')).click()`);
+    await until(() => chat.evaluate(`(document.querySelector('#inp').placeholder||'').includes('只读')`), 'archived composer is readonly');
+    const beforeArchivedSend = submitCount();
+    await chat.evaluate(`document.querySelector('#inp').value='archived-must-not-send'; send()`);
+    await sleep(400);
+    assert.equal(submitCount(), beforeArchivedSend, 'archived send does not prompt.submit');
+    await pointHermes(await bootHermes('complete-before-response'));
+    await settings.evaluate('addBot()');
+    await until(() => settings.evaluate('!!document.querySelector("[data-bot-form=\\"new\\"]")'), 'early create form');
+    await settings.evaluate(`
+      const f=document.querySelector('[data-bot-form="new"]');
+      const set=(label,value)=>{for(const l of f.querySelectorAll('label'))if(l.textContent.includes(label)){const i=l.querySelector('input,textarea');i.value=value;i.dispatchEvent(new Event('input'));}};
+      set('名称','EarlyBot');set('SOUL','early complete bot');`);
+    await settings.evaluate('document.querySelector("[data-bot-form=\\"new\\"] button.test:not(.ghost)").click()');
+    await until(() => settings.evaluate(`[...document.querySelectorAll('#bots summary')].some(s=>s.textContent==='EarlyBot')`), 'EarlyBot ready');
+    await chat.evaluate('showChat()');
+    await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), 'early chat restored');
+    await chat.evaluate('setSide(true)');
+    assert.equal(await chat.evaluate(`(() => { const g=[...document.querySelectorAll('#slist .group')].find(el=>el.textContent.includes('EarlyBot')); let el=g&&g.nextElementSibling; while (el && !el.classList.contains('group')) { if (el.classList.contains('sitem') && el.textContent.includes('长聊')) { el.click(); return true; } el=el.nextElementSibling; } return false; })()`), true, 'EarlyBot canonical clicked');
+    await until(() => chat.evaluate(`document.querySelector('#backend-model').textContent.includes('EarlyBot')`), 'EarlyBot opened');
+    await chat.evaluate(`document.querySelector('#inp').value='early-one-distinct'; send()`);
+    await until(() => chat.evaluate(`document.querySelector('#msgs').textContent.includes('fixture answer') && (document.querySelector('#progress-text').textContent||'').includes('已完成')`), 'early turn done');
+    await chat.evaluate(`document.querySelector('#inp').value='early-two-distinct'; send()`);
+    await until(() => chat.evaluate(`document.querySelector('#msgs').textContent.includes('early-two-distinct') && document.querySelector('#msgs').textContent.split('fixture answer').length>=3`), 'second early send not stuck');
+    assert.equal(await chat.evaluate('document.querySelector("#stop").hidden'), true, 'completed Bot turn releases Stop');
+    await chat.evaluate(`document.querySelector('#inp').value='composer-ready-check'; document.querySelector('#inp').dispatchEvent(new Event('input'));`);
+    assert.equal(await chat.evaluate('!document.querySelector("#send").disabled'), true, 'Send enabled after completion when draft is nonempty');
+    await chat.evaluate(`document.querySelector('#inp').value=''; document.querySelector('#inp').dispatchEvent(new Event('input'));`);
+    assert.equal(await chat.evaluate('document.querySelector("#send").disabled'), true, 'Send disabled again after clearing draft');
+    await chat.screenshot('bots-early-turn');
+    async function createBotAndOpenCanonical(name, soul) {
+      await settings.evaluate('addBot()');
+      await until(() => settings.evaluate('!!document.querySelector("[data-bot-form=\\"new\\"]")'), name + ' create form');
+      await settings.evaluate(`
+        const f=document.querySelector('[data-bot-form="new"]');
+        const set=(label,value)=>{for(const l of f.querySelectorAll('label'))if(l.textContent.includes(label)){const i=l.querySelector('input,textarea');i.value=value;i.dispatchEvent(new Event('input'));}};
+        set('名称',${JSON.stringify(name)});set('SOUL',${JSON.stringify(soul)});`);
+      await settings.evaluate('document.querySelector("[data-bot-form=\\"new\\"] button.test:not(.ghost)").click()');
+      await until(() => settings.evaluate(`[...document.querySelectorAll('#bots summary')].some(s=>s.textContent===${JSON.stringify(name)})`), name + ' ready');
+      await chat.evaluate('showChat()');
+      await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), name + ' chat restored');
+      await chat.evaluate('setSide(true)');
+      assert.equal(await chat.evaluate(`(() => { const g=[...document.querySelectorAll('#slist .group')].find(el=>el.textContent.includes(${JSON.stringify(name)})); let el=g&&g.nextElementSibling; while (el && !el.classList.contains('group')) { if (el.classList.contains('sitem') && el.textContent.includes('长聊')) { el.click(); return true; } el=el.nextElementSibling; } return false; })()`), true, name + ' canonical clicked');
+      await until(() => chat.evaluate(`document.querySelector('#backend-model').textContent.includes(${JSON.stringify(name)})`), name + ' opened');
+    }
+    async function openCanonicalByBotName(name) {
+      assert.equal(await chat.evaluate(`(() => { const g=[...document.querySelectorAll('#slist .group')].find(el=>el.textContent.includes(${JSON.stringify(name)})); let el=g&&g.nextElementSibling; while (el && !el.classList.contains('group')) { if (el.classList.contains('sitem') && el.textContent.includes('长聊')) { el.click(); return true; } el=el.nextElementSibling; } return false; })()`), true, name + ' canonical reopen');
+      await until(() => chat.evaluate(`document.querySelector('#backend-model').textContent.includes(${JSON.stringify(name)})`), name + ' reopened');
+    }
+    async function botControls() {
+      return await chat.evaluate(`({ stopHidden: document.querySelector('#stop').hidden, sendDisabled: document.querySelector('#send').disabled, progress: document.querySelector('#progress-text').textContent||'', err: document.querySelector('#err').textContent||'' })`);
+    }
+    const hermesEvents = () => fs.readFileSync(hermesLog, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+    const counterMax = (dir, field) => {
+      const vals = hermesEvents().filter(e => e.dir === dir).map(e => e[field] || 0);
+      return vals.length ? Math.max(...vals) : 0;
+    };
+    const upgradeAttempts = () => counterMax('http-reject', 'upgradeAttempts');
+    const rpcAuthRejects = () => counterMax('rpc-auth', 'profilesListAuthRejects');
+    const submitDrops = () => counterMax('submit-drop', 'promptSubmitDrops');
+    async function saveHermesEndpoint(fxPort) {
+      await chat.evaluate('document.querySelector("#settings").click()');
+      await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'settings open');
+      await until(() => settings.evaluate('!!document.querySelector("#tab-bots")'), 'Bots tab');
+      await settings.evaluate('document.querySelector("#tab-bots").click()');
+      await settings.evaluate(`document.querySelector('#hermes-endpoint').value='ws://127.0.0.1:${fxPort}/api/ws'; document.querySelector('#hermes-envvar').value='SELECT2AI_TEST_HERMES_TOKEN'; document.querySelector('#hermes-save').click()`);
+    }
+    async function connectHealthyHermes(label) {
+      const port = await bootHermes('');
+      await settings.evaluate(`document.querySelector('#hermes-endpoint').value='ws://127.0.0.1:${port}/api/ws'; document.querySelector('#hermes-save').click()`);
+      await until(() => settings.evaluate('document.querySelector("#hermes-state").textContent.includes("已连接")'), label, 30000);
+      return port;
+    }
+    const authFailedVisible = () => settings.evaluate(`document.querySelector('#hermes-state').textContent.includes('连接失败') && !document.querySelector('#hermes-error').hidden && document.querySelector('#hermes-error').textContent.includes('auth rejected')`);
+    const dropPort = await bootHermes('drop-after-submit');
+    await pointHermes(dropPort);
+    await createBotAndOpenCanonical('SwitchBot', 'switch-away anchor');
+    await createBotAndOpenCanonical('PendingBot', 'drop-after-submit bot');
+    const beforeDrop = submitCount();
+    await chat.evaluate(`document.querySelector('#inp').value='drop-after-submit-distinct'; void send()`);
+    await until(() => submitDrops() >= 1, 'fixture logged submit-drop', 30000);
+    await until(async () => /结果未知/.test((await botControls()).progress), 'drop-after-submit marks uncertain pending', 30000);
+    const uncertainControls = await botControls();
+    assert.deepEqual({ stopHidden: uncertainControls.stopHidden, sendDisabled: uncertainControls.sendDisabled }, { stopHidden: true, sendDisabled: true }, 'uncertain pending blocks Stop and Send');
+    assert.equal(submitCount(), beforeDrop + 1, 'drop-after-submit does not auto-resend');
+    await until(() => chat.evaluate(`!document.querySelector('.new').disabled && invoke('hermes_connection_status').then(s=>s.state==='ready')`), 'submit settled and transport reconnected', 30000);
+    await chat.evaluate(`document.querySelector('#inp').value='blocked-after-drop'; send()`);
+    await sleep(300);
+    assert.equal(submitCount(), beforeDrop + 1, 'second send still blocked after drop');
+    assert.match((await botControls()).err, /未完结的发送/, 'blocked send explains uncertain pending');
+    await openCanonicalByBotName('SwitchBot');
+    await openCanonicalByBotName('PendingBot');
+    await until(async () => /发送结果未知|结果未知/.test((await botControls()).progress), 'reopen restores uncertain pending', 30000);
+    const reopenedControls = await botControls();
+    assert.deepEqual({ stopHidden: reopenedControls.stopHidden, sendDisabled: reopenedControls.sendDisabled }, { stopHidden: true, sendDisabled: true }, 'reopened uncertain conversation keeps controls blocked');
+    await chat.screenshot('bots-unknown-pending');
+    const auth401Port = await bootHermes('HTTP401');
+    await saveHermesEndpoint(auth401Port);
+    await until(() => authFailedVisible(), 'HTTP401 terminal auth failed', 30000);
+    await settings.screenshot('bots-auth-failed');
+    await sleep(800);
+    assert.equal(upgradeAttempts(), 1, 'HTTP401 does not auto-redial');
+    await settings.evaluate(`document.querySelector('#hermes-reconnect').click()`);
+    await until(() => upgradeAttempts() >= 2, 'HTTP401 manual reconnect upgrade', 15000);
+    await sleep(800);
+    assert.equal(upgradeAttempts(), 2, 'explicit reconnect adds one upgrade attempt');
+    await connectHealthyHermes('healthy endpoint recovery after HTTP401');
+    const rpc401Port = await bootHermes('JSON-RPC4401');
+    await saveHermesEndpoint(rpc401Port);
+    await until(() => authFailedVisible(), 'RPC4401 terminal auth failed', 30000);
+    await sleep(800);
+    assert.equal(rpcAuthRejects(), 1, 'RPC4401 rejects profiles.list once');
+    await settings.evaluate(`document.querySelector('#hermes-reconnect').click()`);
+    await until(() => rpcAuthRejects() >= 2, 'RPC4401 manual reconnect auth', 15000);
+    await sleep(800);
+    assert.equal(rpcAuthRejects(), 2, 'explicit reconnect retries RPC auth once');
+    await connectHealthyHermes('healthy endpoint recovery after RPC4401');
+    if (priorSid) {
+      await chat.evaluate(`openS(${JSON.stringify(priorSid)})`);
+      await until(() => chat.evaluate(`document.querySelector('.sitem.on')?.dataset.id===${JSON.stringify(priorSid)} && !!document.querySelector('.assistant')`), 'original chat restored');
+    }
+    await chat.evaluate(`setSide(false); document.querySelector('#inp').value=''; document.querySelector('#msgs').scrollTop=${Number(priorScroll) || 0}`);
+    try { hermesFixture.kill(); } catch {}
+    hermesFixture = null;
+    console.log('Bots segment: ws fixture, create, approval, archive, early turnDone, drop-after-submit pending, auth failed — PASS');
+  }
   const action = await page('action');
   nativeTray('ActionHotkey');
   await sleep(300);
@@ -480,7 +721,8 @@ const server = http.createServer(async (req, res) => {
     await chat.call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:2,...chatPoint});
     await chat.call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:2,...chatPoint});
     const chatSelection=await chat.evaluate('window.getSelection().toString()');
-    assert.ok(chatSelection.trim());await until(()=>readClipboard()===chatSelection,'chat selection copies independently');
+    assert.ok(chatSelection.trim(),'trusted double click changes chat message selection');
+    await until(()=>readClipboard()===chatSelection,'chat selection copies independently');
     await chat.screenshot('alpha17-chat-auto-copy-selection');
     await chat.evaluate(`invoke('write_clipboard',{text:'alpha17-keyboard'});document.activeElement.blur()`);
     await chat.call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,modifiers:8});
@@ -980,7 +1222,7 @@ const server = http.createServer(async (req, res) => {
   console.log('PASS: action on-demand tools and prerequisite settings/save/discovery, retrieval before AI, escaped JSON arguments, source/result presentation, zero hits versus RPC/tool/application failures, unlinked tool rejection, follow-up/regeneration/history snapshots.');
   // Real subprocess + WebView integration, but never an AI CLI/model call.
   const beforePi=await chat.evaluate("invoke('get_config')"), apiBeforePi=requestCount, mcpBeforePi=mcpCalls.length;
-  const piConfig={launcher:path.join(root,'scripts/fixtures/pi-rpc.js'),nodePath:process.execPath,agentDirectory:path.join(appDir,'pi-agent'),provider:'fixture',model:'text-only',timeoutSeconds:5,research:false};
+  const piConfig={launcher:path.join(root,'tests/fixtures/pi-rpc.js'),nodePath:process.execPath,agentDirectory:path.join(appDir,'pi-agent'),provider:'fixture',model:'text-only',timeoutSeconds:5,research:false};
   await chat.evaluate(`invoke('get_config').then(c=>{c.aiProviders=[];c.actionItems.push({id:'pi-demo',name:'Pi 文本演示',enabled:true,prompt:'解释选中的术语 {{text}}',mcpServerIds:['missing'],pi:null});return invoke('save_config',{config:c})})`);
   await chat.evaluate('showSettings()');
   await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=pi-demo]');card.open=true;const backend=card.querySelector('[data-field=backend]');backend.value='pi';backend.dispatchEvent(new Event('change'));return save()})`);
@@ -1086,13 +1328,13 @@ const server = http.createServer(async (req, res) => {
   // OpenCode protocol fixture only: never launch the installed AI CLI.
   const ocSource=path.join(appDir,'opencode-source');fs.mkdirSync(path.join(ocSource,'config'),{recursive:true});
   const ocProfile={providers:{fixture:{models:{'text-only':{}}}},plugins:['must-not-load'],permissions:[{action:'*',resource:'*',effect:'allow'}],mcp:{servers:{
-    docs:{type:'local',command:[process.execPath,path.join(root,'scripts/fixtures/mcp-stdio.js')],environment:{USER:'{env:USERNAME}'}},
+    docs:{type:'local',command:[process.execPath,path.join(root,'tests/fixtures/mcp-stdio.js')],environment:{USER:'{env:USERNAME}'}},
     remote:{type:'remote',url:'https://example.invalid/mcp',oauth:false,headers:{Authorization:'PRIVATE-MCP'}},
     unselected:{type:'remote',url:'https://example.invalid/private',oauth:false},
     disabled:{type:'remote',url:'https://example.invalid/off',oauth:false,disabled:true}
   }}};
   fs.writeFileSync(path.join(ocSource,'config/opencode.json'),JSON.stringify(ocProfile));
-  const ocConfig={launcher:path.join(root,'scripts/fixtures/opencode-jsonl.js'),nodePath:process.execPath,profileDirectory:ocSource,model:'fixture/text-only',timeoutSeconds:5,tools:false};
+  const ocConfig={launcher:path.join(root,'tests/fixtures/opencode-jsonl.js'),nodePath:process.execPath,profileDirectory:ocSource,model:'fixture/text-only',timeoutSeconds:5,tools:false};
   await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems.push({id:'oc-demo',name:'OpenCode 文本演示',enabled:true,prompt:'解释 {{text}}',mcpServerIds:['missing']});return invoke('save_config',{config:c})});`);
   await chat.evaluate('showSettings()');
   await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=oc-demo]');card.open=true;const b=card.querySelector('[data-field=backend]');b.value='opencode';b.dispatchEvent(new Event('change'));return save()})`);
@@ -1247,7 +1489,7 @@ const server = http.createServer(async (req, res) => {
   const cliCard=`document.querySelector('#actions [data-id="${cliId}"]')`;
   await settings.evaluate(`(()=>{const card=${cliCard};card.querySelector('input[type=checkbox]').click();return save()})()`);
   assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("CLI 启动文件")'));
-  const cliConfig={launcher:path.join(root,'scripts/fixtures/cli-stdio.js'),nodePath:process.execPath,args:['markdown'],workingDirectory:appDir,model:'fixture-model',timeoutSeconds:5};
+  const cliConfig={launcher:path.join(root,'tests/fixtures/cli-stdio.js'),nodePath:process.execPath,args:['markdown'],workingDirectory:appDir,model:'fixture-model',timeoutSeconds:5};
   await settings.evaluate(`(()=>{const card=${cliCard};for(const [key,value] of Object.entries(${JSON.stringify(cliConfig)})){const field=card.querySelector('[data-field=cli-'+key+']');field.value=key==='args'?JSON.stringify(value):value;field.dispatchEvent(new Event('input'))}return save()})()`);
   assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id===cliId).cli,cliConfig);
   assert.equal(await settings.evaluate(`${cliCard}.querySelector('[data-field=cli-model]').value`),cliConfig.model,'CLI model field bound');
@@ -1314,10 +1556,12 @@ const server = http.createServer(async (req, res) => {
 
   // Direct stdio MCP: no AI provider and no browser/model dependency.
   const direct={serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
-  const stdioServer={id:'perplexity',name:'Perplexity 本地夹具',enabled:true,transport:'stdio',command:process.execPath,args:[path.join(root,'scripts/fixtures/mcp-stdio.js')],env:{FIXTURE_LOG:path.join(artifacts,'mcp-stdio.jsonl')}};
+  const stdioServer={id:'perplexity',name:'Perplexity 本地夹具',enabled:true,transport:'stdio',command:process.execPath,args:[path.join(root,'tests/fixtures/mcp-stdio.js')],env:{FIXTURE_LOG:path.join(artifacts,'mcp-stdio.jsonl')}};
   await chat.evaluate(`invoke('get_config').then(c=>{c.mcpServers.push(${JSON.stringify(stdioServer)});const a=c.actionItems.find(a=>a.id==='search');delete a.searchEngine;a.prompt='简明综述 {{text}}';a.mcpAnswer=${JSON.stringify(direct)};return invoke('save_config',{config:c})})`);
   await chat.evaluate('showSettings()');
   await settings.evaluate(`load().then(()=>{setTab('mcp');const field=document.querySelector('[data-field=stdio-config]');field.value=${JSON.stringify(JSON.stringify({command:stdioServer.command,args:stdioServer.args,env:stdioServer.env},null,2))};field.dispatchEvent(new Event('input'));return save()})`);
+  await settings.evaluate(`document.querySelector('[data-field=stdio-config]').closest('details').querySelector('button.test').click()`);
+  await until(() => settings.evaluate(`document.querySelector('[data-field=stdio-config]').closest('details').querySelector('.models').textContent === '✓ 1 tools'`), 'stdio MCP connection probe lists the fixture tool');
   await settings.evaluate('const field=document.querySelector("[data-field=stdio-config]");field.closest("details").open=true;field.scrollIntoView({block:"center"})');
   await settings.screenshot('perplexity-stdio-settings');
   await settings.evaluate(`setTab('actions');const card=document.querySelector('#actions [data-id=search]');card.open=true;const prompt=card.querySelector('textarea');prompt.value='请简明综述：{{text}}';prompt.dispatchEvent(new Event('input'));card.querySelector('[data-field=backend]').scrollIntoView({block:'start'});save()`);
@@ -1682,6 +1926,7 @@ const server = http.createServer(async (req, res) => {
   if (browserPage) { try { await browserPage.call('Browser.close'); } catch {} }
   else if (browserChild) browserChild.kill();
   for (const c of clients) c.close();
+  if (hermesFixture) { try { hermesFixture.kill(); } catch {} }
   if (child) { child.kill(); await sleep(3000); }
   if (hotkeyOwner) hotkeyOwner.stdin.end('\n');
   server.closeAllConnections(); server.close();

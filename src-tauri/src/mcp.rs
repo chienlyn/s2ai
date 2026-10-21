@@ -315,7 +315,7 @@ mod tests {
         let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let log=root.join(".amp/in").join(format!("mcp-stdio-{}.jsonl",std::process::id()));
         std::fs::create_dir_all(log.parent().unwrap()).unwrap();
-        let cfg:McpServerConfig=serde_json::from_value(json!({"id":"perplexity","name":"fixture","transport":"stdio","command":"node.exe","args":[root.join("scripts/fixtures/mcp-stdio.js")],"env":{"FIXTURE_LOG":log}})).unwrap();
+        let cfg:McpServerConfig=serde_json::from_value(json!({"id":"perplexity","name":"fixture","transport":"stdio","command":"node.exe","args":[root.join("tests/fixtures/mcp-stdio.js")],"env":{"FIXTURE_LOG":log}})).unwrap();
         let target:crate::ai::Retrieval=serde_json::from_value(json!({"serverId":"perplexity","toolName":"search","arguments":{"query":"{{prompt}}"}})).unwrap();
         for message in ["中文 \"quoted\"\n{{prompt}} & | $", "stdio-auth-error","stdio-malformed","stdio-exit","stdio-rpc-error","stdio-hang"] {
             let manager=McpManager::new(vec![cfg.clone()]);

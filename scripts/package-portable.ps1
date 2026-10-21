@@ -18,8 +18,10 @@ if ((Test-Path $folder) -or (Test-Path $zip) -or (Test-Path $checksums)) {
 }
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
 Copy-Item $exe (Join-Path $folder 'Select2AI.exe')
-Copy-Item (Join-Path $root 'scripts\Start-Select2AI.cmd') $folder
+'[portable]' | Set-Content (Join-Path $folder 'portable.ini') -Encoding ASCII
 Copy-Item (Join-Path $root 'docs\portable.md') (Join-Path $folder 'README.md')
+# Keep relative usage-guide links usable in the extracted portable package.
+Copy-Item (Join-Path $root 'docs\*') $folder -Recurse
 Copy-Item (Join-Path $root 'extension') $folder -Recurse
 $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
 @("Version: $version", "Source revision: $revision", "Executable SHA256: $exeHash") |

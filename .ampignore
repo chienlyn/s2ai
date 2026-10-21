@@ -1,0 +1,5 @@
+.amp/
+node_modules/
+target/
+dist/
+*.log

@@ -344,7 +344,7 @@ mod tests {
             }},
             "permissions":[{"action":"*","resource":"*","effect":"allow"}]});
         std::fs::write(temp.join("source/config/opencode.json"),source.to_string()).unwrap();
-        let config=OpenCodeConfig{launcher:repo.join("scripts/fixtures/opencode-jsonl.js").to_string_lossy().into(),
+        let config=OpenCodeConfig{launcher:repo.join("tests/fixtures/opencode-jsonl.js").to_string_lossy().into(),
             node_path:String::new(),profile_directory:temp.join("source").to_string_lossy().into(),
             model:"fixture/text-only".into(),tools:false,mcp_servers:vec![],websearch:true,timeout_seconds:5};
         let mut legacy=serde_json::to_value(&config).unwrap();

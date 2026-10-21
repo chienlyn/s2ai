@@ -1,5 +1,6 @@
 target/
 node_modules/
+.amp/
 *.db*
 *.log
-dist/markdown.js
+/dist/

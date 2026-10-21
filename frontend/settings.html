@@ -43,6 +43,7 @@
     <button id="tab-actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
     <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
     <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
+    <button id="tab-bots" role="tab" aria-controls="panel-bots" aria-selected="false" tabindex="-1" onclick="setTab('bots')">Bots</button>
     <button id="tab-general" role="tab" aria-controls="panel-general" aria-selected="false" tabindex="-1" onclick="setTab('general')">通用</button>
   </nav>
   <main id="content">
@@ -68,7 +69,33 @@
     <div id="profiles"></div>
     <button class="ghost" onclick="addProfile()">+ 添加 Profile</button>
   </section>
+  <section id="panel-bots" role="tabpanel" aria-labelledby="tab-bots" hidden>
+    <h3>Hermes Bots</h3>
+    <div class="prov" id="hermes-conn">
+      <summary>Hermes 连接</summary>
+      <p>连接 Hermes dashboard/desktop 服务（/api/ws）。优先读取指定环境变量；本机/SSH 隧道使用 SELECT2AI_HERMES_TOKEN 时，也支持已有的 Windows 加密凭据，直接启动 EXE 即可。Token 不会显示或明文保存；远程连接须使用 wss://。</p>
+      <label>服务端点<input id="hermes-endpoint" placeholder="ws://127.0.0.1:8642/api/ws 或 wss://…"/></label>
+      <label>Token 环境变量名<input id="hermes-envvar" placeholder="_SESSION_TOKEN"/></label>
+      <div class="row">
+        <button class="test" id="hermes-save" onclick="saveHermesConfig()">保存并连接</button>
+        <button class="test" id="hermes-reconnect" onclick="reconnectHermes()">重新连接</button>
+      </div>
+      <p id="hermes-state" role="status">状态：未加载</p>
+      <p id="hermes-error" class="msg err" role="alert" hidden></p>
+    </div>
+    <div id="model-guard"></div>
+    <div id="bots"></div>
+    <button class="ghost" onclick="addBot()">+ 新建 Bot</button>
+  </section>
   <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
+    <h3>启动与数据</h3>
+    <div class="prov">
+      <p id="storage-mode" role="status">正在读取存储位置…</p>
+      <label>配置与历史目录<p id="storage-data"></p></label>
+      <label>WebView2 目录<p id="storage-webview"></p></label>
+      <button class="test" id="open-data" onclick="openDataDirectory()" disabled>打开数据目录</button>
+      <p>统一双击 Select2AI.exe 启动。有 portable.ini 时使用 EXE 旁的 data；否则使用 Windows 用户目录。不会自动搬移或合并数据。更改标记须先完全退出程序；请先备份所需数据。Hermes 加密凭据仍绑定本机 Windows 用户。</p>
+    </div>
     <h3>文字选择</h3>
     <div class="prov">
       <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 在聊天窗口选中消息正文后自动复制</label>
@@ -86,11 +113,11 @@
     const { invoke } = window.parent.__TAURI__.core;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
     let tab = 'ai';
-    const positions = {ai:0, actions:0, mcp:0, profiles:0, general:0};
+    const positions = {ai:0, actions:0, mcp:0, profiles:0, bots:0, general:0};
     function setTab(next) {
       positions[tab] = document.getElementById('content').scrollTop;
       tab = next;
-      for (const id of ['ai', 'actions', 'mcp', 'profiles', 'general']) {
+      for (const id of ['ai', 'actions', 'mcp', 'profiles', 'bots', 'general']) {
         document.getElementById('panel-'+id).hidden = id !== next;
         const button = document.getElementById('tab-'+id);
         button.setAttribute('aria-selected', String(id === next));
@@ -99,7 +126,7 @@
       document.getElementById('content').scrollTop = positions[next];
     }
     document.querySelector('.nav').addEventListener('keydown', event => {
-      const ids = ['ai', 'actions', 'mcp', 'profiles', 'general'];
+      const ids = ['ai', 'actions', 'mcp', 'profiles', 'bots', 'general'];
       const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
       if (!step) return;
       event.preventDefault(); setTab(ids[(ids.indexOf(tab)+step+ids.length)%ids.length]); document.getElementById('tab-'+tab).focus();
@@ -113,6 +140,27 @@
       renderMcp();
       renderActions();
       renderProfiles();
+    }
+
+    async function loadStorage() {
+      try {
+        const storage = await invoke('get_storage_info');
+        document.getElementById('storage-mode').textContent = '当前模式：' + (storage.portable ? '便携模式' : '普通模式');
+        document.getElementById('storage-data').textContent = storage.dataDirectory;
+        document.getElementById('storage-webview').textContent = storage.webviewDirectory;
+        document.getElementById('open-data').disabled = false;
+      } catch (error) {
+        document.getElementById('storage-mode').textContent = '无法读取存储位置：' + error;
+      }
+    }
+
+    async function openDataDirectory() {
+      try { await invoke('open_data_directory'); }
+      catch (error) {
+        const message = document.getElementById('msg');
+        message.textContent = '打开目录失败：' + error;
+        message.className = 'msg err';
+      }
     }
     function renderProfiles() {
       const list = document.getElementById('profiles'); list.replaceChildren();
@@ -501,6 +549,201 @@
         el.textContent = `✓ ${n} tools`;
       } catch(e) { el.textContent = '✗ ' + e; }
     }
+    // ---------- Hermes Bots ----------
+    // Bot IPC is registered by the T3 integration step; all calls fail-soft
+    // until then ("not registered" shows as a visible error, never a crash).
+    let bots = [];
+    let botDrafts = new Map();   // bot id (or 'new') -> transient form draft incl. unsent provider key
+    let connStatus = null;
+    const botStateText = { 'setup-required':'需要配置服务', 'connecting':'连接中…', 'ready':'已连接', 'reconnecting':'重连中…', 'failed':'连接失败' };
+    const provisionText = { draft:'草稿', creating:'创建中…', marking_owner:'校验所有权…', configuring:'配置中…', ready:'就绪', failed:'配置失败', ambiguous:'需人工确认' };
+    function botErrorText(error) {
+      if (!error) return '';
+      if (typeof error === 'string') return error;
+      const map = { unavailable:'Hermes 服务未配置或不可达', authFailed:'凭据被拒绝（token 可能已过期，请重新获取）', endpointInvalid:'端点校验失败：带凭据连接仅允许本机/SSH 隧道或 wss://', profileConflict:'远端名称冲突', ambiguousOwnership:'所有权标记缺失或不匹配，需人工确认', confirmRequired:'需要确认贵价模型', unsupported:'远端不支持该能力', unknownSendResult:'发送结果未知', sendBusy:'该会话已有未完结发送', internal:'内部错误' };
+      return map[error.type] || (error.code ? error.type + ' ' + error.code : error.type) || String(error);
+    }
+    function renderConnStatus() {
+      const el = document.getElementById('hermes-state'), err = document.getElementById('hermes-error');
+      if (!connStatus) { el.textContent = '状态：未加载'; return; }
+      el.textContent = '状态：' + (botStateText[connStatus.state] || connStatus.state) + (connStatus.installId ? ' · installId ' + connStatus.installId : '');
+      err.textContent = connStatus.error || ''; err.hidden = !connStatus.error;
+      if (connStatus.config) {
+        document.getElementById('hermes-endpoint').value = connStatus.config.endpointUrl || '';
+        document.getElementById('hermes-envvar').value = connStatus.config.envVarName || '';
+      }
+    }
+    async function refreshConnStatus() {
+      try { connStatus = await invoke('hermes_connection_status'); }
+      catch (e) { connStatus = { state:'setup-required', installId:null, config:null, error:botErrorText(e) }; }
+      renderConnStatus();
+    }
+    async function saveHermesConfig() {
+      const err = document.getElementById('hermes-error');
+      let failure;
+      try {
+        await invoke('hermes_configure', { config: { endpointUrl: document.getElementById('hermes-endpoint').value.trim(), authMode: 'token_env', envVarName: document.getElementById('hermes-envvar').value.trim() } });
+      } catch (e) { failure = e; }
+      await refreshConnStatus();
+      if (failure && !connStatus.error) { err.textContent = botErrorText(failure); err.hidden = false; }
+      refreshBots();
+    }
+    async function reconnectHermes() {
+      let failure;
+      try { await invoke('hermes_reconnect'); }
+      catch (e) { failure = e; }
+      await refreshConnStatus();
+      if (failure && !connStatus.error) { const err = document.getElementById('hermes-error'); err.textContent = botErrorText(failure); err.hidden = false; }
+      refreshBots();
+    }
+    function toolPolicyText(policy) {
+      const parts = [];
+      if (policy?.disabledSkills?.length) parts.push('禁用技能 ' + policy.disabledSkills.length);
+      if (policy?.enabledToolsets?.length) parts.push('工具集 ' + policy.enabledToolsets.length);
+      if (policy?.enabledMcpServers?.length) parts.push('MCP ' + policy.enabledMcpServers.length);
+      return parts.join(' · ') || '默认';
+    }
+    function listField(labelText, values) {
+      const label = document.createElement('label'); label.textContent = labelText;
+      const field = document.createElement('input'); field.placeholder = '逗号分隔'; field.value = (values || []).join(', ');
+      label.append(field); return { label, read: () => field.value.split(',').map(s => s.trim()).filter(Boolean) };
+    }
+    function renderBots() {
+      const list = document.getElementById('bots'); list.replaceChildren();
+      const offline = connStatus && connStatus.state !== 'ready';
+      for (const bot of bots) {
+        const card = document.createElement('details'); card.className = 'prov'; card.dataset.botId = bot.id;
+        const summary = document.createElement('summary');
+        summary.textContent = bot.name + (bot.archived ? '（已归档）' : bot.provisionState !== 'ready' ? '（' + (provisionText[bot.provisionState] || bot.provisionState) + '）' : '');
+        card.append(summary);
+        if (bot.provisionState === 'ambiguous') {
+          const badge = document.createElement('p'); badge.className = 'msg err'; badge.textContent = '⚠ 需人工确认：远端所有权标记缺失或不匹配，不会自动接管。请检查远端 profile “' + bot.remoteProfile + '” 后重试。'; card.append(badge);
+        }
+        if (bot.lastError) { const p = document.createElement('p'); p.className = 'msg err'; p.textContent = bot.lastError; card.append(p); }
+        const draft = botDrafts.get(bot.id) || { name: bot.name, soul: '', soulLoaded: false, provider: bot.provider || '', model: bot.model || '', disabledSkills: bot.toolPolicy?.disabledSkills || [], enabledToolsets: bot.toolPolicy?.enabledToolsets || [], enabledMcpServers: bot.toolPolicy?.enabledMcpServers || [], reuseLaunchCredentials: bot.reuseLaunchCredentials, botMode: bot.botModeEnabled, providerKey: '', providerSlug: '' };
+        botDrafts.set(bot.id, draft);
+        const meta = document.createElement('p');
+        meta.textContent = (bot.provider || '默认 provider') + ' / ' + (bot.model || '默认 model') + ' · 工具：' + toolPolicyText(bot.toolPolicy) + ' · botMode ' + (bot.botModeEnabled ? '开' : '关') + (bot.reuseLaunchCredentials ? ' · 复用启动凭据' : '');
+        card.append(meta);
+        const row = document.createElement('div'); row.className = 'row';
+        const edit = document.createElement('button'); edit.className = 'test'; edit.textContent = '编辑';
+        edit.onclick = () => toggleBotEdit(card, bot, draft);
+        const retry = document.createElement('button'); retry.className = 'test'; retry.textContent = '重试配置'; retry.hidden = !['failed','ambiguous'].includes(bot.provisionState); retry.disabled = offline;
+        retry.onclick = async () => { retry.disabled = true; try { await invoke('bot_provision_retry', { botId: bot.id }); } catch (e) { bot.lastError = botErrorText(e); } await refreshBots(); };
+        const archive = document.createElement('button'); archive.className = 'test'; archive.textContent = bot.archived ? '恢复' : '归档';
+        archive.onclick = async () => { try { await invoke('archive_bot', { id: bot.id, archived: !bot.archived }); } catch (e) { alert(botErrorText(e)); } await refreshBots(); };
+        row.append(edit, retry, archive); card.append(row);
+        list.append(card);
+      }
+      const create = botDrafts.get('new');
+      if (create) {
+        const card = document.createElement('details'); card.className = 'prov'; card.open = true;
+        const summary = document.createElement('summary'); summary.textContent = create.name || '新 Bot'; card.append(summary);
+        fillBotForm(card, create, null); list.append(card);
+      }
+    }
+    function fillBotForm(card, draft, bot) {
+      const form = document.createElement('div'); form.dataset.botForm = bot ? bot.id : 'new';
+      const mk = (title, field) => { const label = document.createElement('label'); label.textContent = title; label.append(field); form.append(label); return field; };
+      const name = mk('名称', document.createElement('input')); name.value = draft.name; name.oninput = () => draft.name = name.value;
+      const soul = mk('SOUL（角色设定正文）', document.createElement('textarea')); soul.rows = 5; soul.value = draft.soul; soul.oninput = () => draft.soul = soul.value;
+      const provider = mk('Provider（可选）', document.createElement('input')); provider.value = draft.provider; provider.oninput = () => draft.provider = provider.value;
+      const model = mk('Model（可选）', document.createElement('input')); model.value = draft.model; model.oninput = () => draft.model = model.value;
+      const skills = listField('禁用技能', draft.disabledSkills); form.append(skills.label);
+      const toolsets = listField('启用工具集（留空不动远端 pin）', draft.enabledToolsets); form.append(toolsets.label);
+      const mcps = listField('启用 MCP 服务器（替换语义；留空不动远端 pin）', draft.enabledMcpServers); form.append(mcps.label);
+      const botModeLabel = document.createElement('label');
+      const botMode = document.createElement('input'); botMode.type = 'checkbox'; botMode.checked = draft.botMode !== false;
+      botMode.onchange = () => draft.botMode = botMode.checked;
+      botModeLabel.append(botMode, ' Bot 模式（写入远端 hermes-bots 标记）'); form.append(botModeLabel);
+      const reuseLabel = document.createElement('label');
+      const reuse = document.createElement('input'); reuse.type = 'checkbox'; reuse.checked = !!draft.reuseLaunchCredentials;
+      reuse.onchange = () => draft.reuseLaunchCredentials = reuse.checked;
+      reuseLabel.append(reuse, ' 复用启动凭据'); form.append(reuseLabel);
+      const consent = document.createElement('p');
+      consent.textContent = '知情同意：勾选后 Hermes 将把启动 profile 的 .env 与 auth.json 整体复制给该 bot——这是宽面凭据拷贝，不是选择性共享。仅在明确需要时启用。';
+      form.append(consent);
+      const slug = mk('Provider key slug（如 openai；仅提交时瞬时传输，不保存）', document.createElement('input'));
+      slug.value = draft.providerSlug; slug.oninput = () => draft.providerSlug = slug.value;
+      const key = mk('Provider API key（不显示、不保存、不返回）', document.createElement('input'));
+      key.type = 'password'; key.value = draft.providerKey; key.autocomplete = 'off'; key.oninput = () => draft.providerKey = key.value;
+      const row = document.createElement('div'); row.className = 'row';
+      const submit = document.createElement('button'); submit.className = 'test'; submit.textContent = bot ? '保存修改' : '创建 Bot';
+      const cancel = document.createElement('button'); cancel.className = 'test ghost'; cancel.textContent = '取消';
+      const feedback = document.createElement('p'); feedback.className = 'msg'; feedback.setAttribute('role', 'status');
+      submit.onclick = async () => {
+        submit.disabled = true; feedback.className = 'msg';
+        try {
+          const toolPolicy = { disabledSkills: skills.read(), enabledToolsets: toolsets.read(), enabledMcpServers: mcps.read() };
+          let created = null;
+          if (bot) {
+            await invoke('update_bot', { id: bot.id, patch: { name: draft.name, soul: draft.soul || null, provider: draft.provider || null, model: draft.model || null, toolPolicy, botMode: draft.botMode !== false, reuseLaunchCredentials: !!draft.reuseLaunchCredentials } });
+          } else {
+            if (!draft.name.trim()) throw Error('请填写名称');
+            if (!draft.soul.trim()) throw Error('请填写 SOUL');
+            if (draft.reuseLaunchCredentials && !confirm('确认将启动 profile 的 .env/auth.json 整体复制给该 bot？')) { submit.disabled = false; return; }
+            created = await invoke('create_bot', { input: { name: draft.name, soul: draft.soul, provider: draft.provider || null, model: draft.model || null, toolPolicy, reuseLaunchCredentials: !!draft.reuseLaunchCredentials, botMode: draft.botMode !== false } });
+          }
+          const apiKey = draft.providerKey, apiSlug = draft.providerSlug;
+          draft.providerKey = ''; draft.providerSlug = ''; key.value = ''; slug.value = '';
+          if (apiKey) {
+            const targetId = bot ? bot.id : created?.id;
+            if (targetId && apiSlug.trim()) await invoke('bot_set_provider_key', { botId: targetId, slug: apiSlug.trim(), apiKey });
+            else { feedback.textContent = 'Bot 已创建但 key 未提交：' + (targetId ? '缺少 provider slug' : '无法定位 bot ID'); feedback.className = 'msg err'; }
+          }
+          if (!bot) botDrafts.delete('new'); else botDrafts.delete(bot.id);
+          if (feedback.className !== 'msg err') { feedback.textContent = bot ? '已保存' : '已创建（provision 进行中）'; feedback.className = 'msg ok'; }
+          await refreshBots();
+        } catch (e) { feedback.textContent = botErrorText(e); feedback.className = 'msg err'; submit.disabled = false; }
+      };
+      cancel.onclick = () => { if (bot) { botDrafts.delete(bot.id); } else botDrafts.delete('new'); renderBots(); };
+      row.append(submit, cancel); form.append(row, feedback); card.append(form);
+    }
+    async function toggleBotEdit(card, bot, draft) {
+      const existing = card.querySelector('[data-bot-form]');
+      if (existing) { existing.remove(); return; }
+      if (!draft.soulLoaded && connStatus?.state === 'ready') {
+        try { const d = await invoke('describe_bot', { id: bot.id }); draft.soul = d.remoteSoul || ''; draft.soulLoaded = true;
+          if (d.remoteProvider) draft.provider = d.remoteProvider; if (d.remoteModel) draft.model = d.remoteModel; }
+        catch (e) { draft.soulLoaded = true; }
+      }
+      fillBotForm(card, draft, bot);
+    }
+    function addBot() {
+      if (botDrafts.has('new')) return;
+      botDrafts.set('new', { name: '', soul: '', provider: '', model: '', disabledSkills: [], enabledToolsets: [], enabledMcpServers: [], reuseLaunchCredentials: false, botMode: true, providerKey: '', providerSlug: '' });
+      renderBots();
+    }
+    async function refreshBots() {
+      try { bots = await invoke('list_bots'); }
+      catch (e) { bots = []; document.getElementById('hermes-error').textContent = botErrorText(e); document.getElementById('hermes-error').hidden = false; }
+      renderBots();
+    }
+    const modelGuardsSeen = new Set();
+    function showModelGuard(p) {
+      if (!p?.confirmId || modelGuardsSeen.has(p.confirmId)) return;
+      const host = document.getElementById('model-guard');
+      const d = document.createElement('div'); d.className = 'prov'; d.dataset.confirmId = p.confirmId;
+      const q = document.createElement('p'); q.className = 'msg';
+      q.textContent = '模型确认：模型 ' + (p.model || '') + '：' + (p.confirmMessage || '远端要求确认');
+      const row = document.createElement('div'); row.className = 'row';
+      const allow = document.createElement('button'); allow.className = 'test'; allow.textContent = '确认使用该模型';
+      const deny = document.createElement('button'); deny.className = 'test ghost'; deny.textContent = '取消';
+      const settle = (text) => { modelGuardsSeen.add(p.confirmId); row.remove(); q.textContent = text; q.className = 'msg ok'; };
+      allow.onclick = async () => { allow.disabled = true; deny.disabled = true; try { await invoke('bot_confirm_model', {confirmId: p.confirmId, allow: true}); settle('已确认模型 ' + (p.model || '')); } catch (e) { q.textContent = botErrorText(e); q.className = 'msg err'; allow.disabled = false; deny.disabled = false; } };
+      deny.onclick = async () => { allow.disabled = true; deny.disabled = true; try { await invoke('bot_confirm_model', {confirmId: p.confirmId, allow: false}); settle('已取消模型确认'); } catch (e) { q.textContent = botErrorText(e); q.className = 'msg err'; allow.disabled = false; deny.disabled = false; } };
+      row.append(allow, deny); d.append(q, row); host.append(d); d.scrollIntoView({block: 'center'});
+    }
+    try {
+      const { listen } = window.parent.__TAURI__.event;
+      listen('bot-event', e => {
+        const p = e.payload || {};
+        if (p.type === 'connectionState') { connStatus = { state: p.state, installId: p.installId, config: connStatus?.config, error: p.error }; renderConnStatus(); }
+        if (p.type === 'botsChanged' || p.type === 'connectionState') refreshBots();
+        if (p.type === 'modelGuardRequest') showModelGuard(p);
+      });
+    } catch (e) { /* non-Tauri preview: no event bus */ }
+    refreshConnStatus(); refreshBots(); loadStorage();
     load().catch(error => {
       const message = document.getElementById('msg');
       message.textContent = '加载失败: ' + error;

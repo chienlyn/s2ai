@@ -1,11 +1,11 @@
 {
   "package": {
     "productName": "Select2AI",
-    "version": "0.3.0-alpha.23"
+    "version": "0.3.0-alpha.26"
   },
   "private": true,
   "scripts": {
-    "build": "esbuild frontend/markdown.js --bundle --format=iife --global-name=MarkdownView --outfile=dist/markdown.js"
+    "build": "node scripts/build.cjs"
   },
   "tauri": {},
   "dependencies": {

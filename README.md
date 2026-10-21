@@ -1,30 +1,120 @@
-# Select2AI — Tauri Electron-parity preview
+# Select2AI — native Windows AI desktop assistant
 
 Windows x64 desktop assistant built with Rust, Tauri v2 and system WebView2.
-This preview brings the Praxis Electron reading view, chat/action conversations
-and source context into the lightweight Tauri runtime.
+Select text for contextual AI actions, chat through API/Pi/OpenCode/custom CLI
+Profiles, preview session artifacts, and connect persistent Hermes role Bots.
+This unsigned alpha retains the Praxis reading view and local conversation history.
+
+## Project structure
+
+```text
+select2ai-tauri-next/
+├── frontend/              # Frontend sources: pages and shared JS/CSS, kept flat
+├── src-tauri/             # Rust backend and Tauri configuration
+│   ├── src/               # Rust modules and embedded context.ps1 helper
+│   ├── capabilities/      # Tauri permission declarations
+│   ├── icons/             # Application icons
+│   └── gen/               # Tauri-generated schemas; do not edit manually
+├── extension/             # Browser companion extension
+├── scripts/               # Build, packaging, launcher and manual spike tools
+├── tests/                 # Desktop integration tests and native test helpers
+│   └── fixtures/          # Model-free backend and protocol fixtures
+├── docs/                  # Usage guides and technical reference
+│   ├── plans/             # Design proposals and their validation notes
+│   ├── implementation/    # Implemented behavior and verification records
+│   └── releases/          # Version-by-version release notes
+├── dist/                  # Generated frontend output; ignored by Git
+└── .github/               # CI workflows
+```
+
+Edit frontend files in `frontend/`, never in `dist/`. `npm run build` recreates
+`dist/` from those sources and bundles Markdown/Mermaid; Tauri embeds that output.
+The generated `dist/`, `node_modules/` and `src-tauri/target/` directories are
+disposable. Test captures and scratch data belong under `.amp/in/` (locally
+excluded from Git), not in the source folders. User settings, credentials and
+conversation history stay outside the repository.
+
+Keep new files in the directory that owns their responsibility; avoid extra
+nesting unless a distinct subsystem needs it. Rust unit tests remain alongside
+their modules. `scripts/manual-opencode-spike.ps1` is human-only acceptance
+tooling, not an automated test. Historical records retain commands and source
+paths used at the time; use the build/test commands below for the current layout.
 
 ## Download and run without installation
 
-**[v0.3.0-alpha.12 release and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.12)**
+**[v0.3.0-alpha.26 prerelease and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)**
 
-1. Download `Select2AI-0.3.0-alpha.12-windows-x64-portable.zip` and extract it fully
+This repository is private; GitHub access is required to download its releases.
+
+1. For normal use, download the standalone `Select2AI.exe`. For isolated data,
+   download `Select2AI-0.3.0-alpha.26-windows-x64-portable.zip` and extract it fully
    to a writable folder.
-2. Close other Praxis / Select2AI instances, then run **Start-Select2AI.cmd**.
+2. Exit the previous version from its tray, then double-click **Select2AI.exe**.
+   No CMD launcher is needed.
 3. Configure your AI provider in Settings. Select text and hold Ctrl for at least
    350 ms to open the action toolbar.
 
-The launcher keeps settings, history and WebView2 data in a local `data` folder;
-the download contains no credentials or user history. **Direct EXE launch instead
-uses the normal APPDATA location shared with Electron.** Windows x64 and WebView2
-Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
-not a production installer. SHA256 checksums accompany the ZIP.
-See [portable testing instructions](docs/portable.md) for browser context setup.
+The portable ZIP includes `portable.ini`, selecting EXE-adjacent `data` folders.
+Without that marker, the same EXE uses normal Windows user storage. Neither package
+contains credentials or user history. Windows x64 and WebView2 Runtime are required;
+Rust and Node.js are not required for the base app (optional backends have their own
+prerequisites). This is an unsigned prerelease, not a beta or production installer.
+SHA256 checksums accompany the downloads. The full Windows UI suite is not green;
+see the release notes for the storage-test timeout and remaining acceptance gaps.
+See [portable testing instructions](docs/portable.md) for browser context setup and the
+[Hermes Bots guide](docs/bots.md) for dashboard `/api/ws` role bots (alpha.24).
+
+### 0.3.0-alpha.26 — one EXE launch entry point
+
+Current version: **0.3.0-alpha.26**, an unsigned GitHub prerelease.
+See [iteration notes](docs/releases/v0.3.0-alpha.26.md) and
+[portable instructions](docs/portable.md).
+
+- Double-click **Select2AI.exe** in either package. A bundled `portable.ini`
+  selects the EXE-adjacent `data` directories; without it, normal Windows user
+  storage is preserved. No CMD launcher or startup choice is required.
+- Settings → General shows mode, exact storage directories and Open data
+  directory. No automatic move/merge, no silent fallback to another data root.
+- Normal use is recommended for daily work; portable is for separate test/data
+  environments. Features are identical. Hermes DPAPI remains user/machine-bound.
+- No cron controls are added; alpha.25 Bot stability fixes are retained.
+
+### 0.3.0-alpha.25 — Bot connection and send stability
+
+This earlier local iteration is retained in alpha.26. See its
+[verification and limitations](docs/releases/v0.3.0-alpha.25.md).
+
+- Unknown Bot sends remain blocked across reconnect and history reopen; no
+  automatic resend is attempted. Restart retains bot navigation metadata, not
+  in-memory unfinished sends.
+- Authentication rejection stops automatic retry; reconnect is an explicit
+  recovery action. Bot archive remains local and does not pause remote cron.
+- Packaging and verification status are recorded in the iteration notes;
+  neither live-service acceptance nor beta readiness is implied.
+
+### 0.3.0-alpha.24 — persistent Hermes role Bots
+
+Alpha.24 was a local, unpublished iteration; its changes remain in alpha.25.
+See [iteration notes](docs/releases/v0.3.0-alpha.24.md)
+and the [Hermes Bots guide](docs/bots.md).
+
+- **Settings → Bots** connects to a Hermes **dashboard/desktop** service at
+  `/api/ws` (not Telegram or Magpie). Config stores endpoint URL and a **token
+  environment variable name** only; the token must be set in the process
+  environment before launch (`token_env`).
+- Credential-bearing dials require **loopback** `ws://` or **`wss://`**; remote
+  plaintext WebSocket is rejected.
+- Create persistent role bots, optional provider keys (transit-only), local
+  **archive/restore**, canonical **长聊** plus ordinary bot chats, in-chat
+  tool approval and clarify prompts, and fail-closed handling for unsupported
+  server requests.
+- **Unknown** send results refresh remote history and are never auto-resubmitted.
+  Real Hermes write acceptance and production TLS end-to-end remain manual checks.
 
 ### 0.3.0-alpha.23 — Profile selection in settings
 
-Current local development version: **0.3.0-alpha.23** (not published to GitHub).
-The public download above remains alpha.12. See [iteration notes](docs/releases/v0.3.0-alpha.23.md).
+Alpha.23 was the previous GitHub prerelease; its changes remain in alpha.26.
+See [iteration notes](docs/releases/v0.3.0-alpha.23.md).
 
 - Removed the dedicated chat Profile icon. Settings now shows saved Profile
   choices immediately at the top: Settings → choose starts a fresh conversation
@@ -35,7 +125,7 @@ The public download above remains alpha.12. See [iteration notes](docs/releases/
 
 ### 0.3.0-alpha.22 — session artifacts
 
-Alpha.22 was a local, unpublished iteration; its changes remain in alpha.23.
+Alpha.22 was a local, unpublished iteration; its changes remain in alpha.24.
 See [iteration notes](docs/releases/v0.3.0-alpha.22.md).
 
 - A conditional artifact panel displays actual new/changed files produced in
@@ -79,7 +169,7 @@ and [design/verification record](docs/plans/2026-10-20-chat-status-native-mcp-de
 
 Alpha.19 was a local, unpublished iteration; its changes remain in alpha.20.
 See [iteration notes](docs/releases/v0.3.0-alpha.19.md)
-and [implementation/verification record](docs/alpha19-implementation.md).
+and [implementation/verification record](docs/implementation/alpha19-implementation.md).
 
 - Pi no longer cold-starts a subprocess per request. Each Select2AI session
   keeps one restricted RPC process: the first turn replays the saved transcript,
@@ -98,7 +188,7 @@ and [implementation/verification record](docs/alpha19-implementation.md).
 
 Alpha.18 was a local, unpublished iteration; its changes remain in alpha.19.
 The public download above remains alpha.12. See [iteration notes](docs/releases/v0.3.0-alpha.18.md)
-and [implementation/verification record](docs/alpha18-implementation.md).
+and [implementation/verification record](docs/implementation/alpha18-implementation.md).
 
 - Right-click message actions now open the action window instead of rendering an
   inline card inside the chat. The task runs there with its own Stop, live stage,
@@ -116,7 +206,7 @@ and [implementation/verification record](docs/alpha18-implementation.md).
 
 Alpha.17 was a local, unpublished iteration; its changes remain in alpha.18.
 See [iteration notes](docs/releases/v0.3.0-alpha.17.md)
-and [implementation/verification record](docs/alpha17-implementation.md).
+and [implementation/verification record](docs/implementation/alpha17-implementation.md).
 
 - Settings → Profiles configures API, Pi, OpenCode or custom CLI, resources and
   ordered message actions. Existing native configurations remain available; no
@@ -406,7 +496,7 @@ in an isolated PowerShell process with a five-second timeout.
 ## Build on tc
 
 ```powershell
-cd C:\Users\chienlyn\dev\select2ai-tauri
+cd C:\Users\chienlyn\dev\select2ai-tauri-next
 npm ci                          # local Markdown/Mermaid build dependencies
 cargo tauri dev                  # or: cargo tauri build --no-bundle
 ```
@@ -418,8 +508,14 @@ build automatically. For direct Cargo builds, run `npm run build` first.
 npm run build
 cargo test --manifest-path src-tauri\Cargo.toml
 cargo build --release --manifest-path src-tauri\Cargo.toml
-node scripts\test-ui.cjs
+node tests\test-storage.cjs       # Windows storage/launch acceptance; Node 24
+node tests\test-ui.cjs
 ```
+
+The storage acceptance starts the same EXE with and without a portable marker,
+uses only disposable seeded data, verifies directory isolation and the real
+folder-open action, and captures Settings at wide/narrow widths. It never
+calls a model or reads the user's real configuration.
 
 The Windows UI regression runs a separate Tauri/WebView2 instance with disposable
 app data and a local SSE provider. It covers rendering, action CRUD/hot reload,
@@ -436,7 +532,7 @@ For desktop context verification (close other test runs first):
 ```powershell
 cargo test --manifest-path src-tauri\Cargo.toml -- --include-ignored --test-threads=1
 $env:TAURI_CONTEXT_APPS='1'
-node scripts\test-ui.cjs
+node tests\test-ui.cjs
 Remove-Item Env:TAURI_CONTEXT_APPS
 ```
 
@@ -462,11 +558,13 @@ After building the release executable from the desired committed revision:
 ```
 
 Use a fresh output directory if that version already exists. The script checks
-the executable's product version and packages only the EXE, launcher, companion
+the executable's product version and packages only the EXE, portable marker, companion
 extension, instructions and build provenance, then generates a ZIP checksum.
 It never copies your app-data directory.
 
-`.github/workflows/build.yml` runs on pushes to `main` and manual dispatch. It
+`.github/workflows/build.yml` currently runs on pushes to the legacy `main` branch
+and manual dispatch, not on the default `master` branch. This release uses the
+local Windows build; no CI run is implied by a `master` push or version tag. CI
 builds the frontend, runs noninteractive Rust tests, builds the release executable
 and uploads the portable ZIP plus checksum as `Select2AI-windows-x64-portable`.
 Interactive Word/UIA and Chrome/WebView2 verification must run on a Windows

@@ -10,7 +10,7 @@
 // every click, which is expected at this stage.
 
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{mpsc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -54,6 +54,8 @@ mod pi;
 mod opencode;
 mod cli;
 mod artifact;
+mod hermes;
+mod storage;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
@@ -68,18 +70,14 @@ struct AppState {
     shortcut_error: Mutex<Option<String>>,
     action_ready: AtomicBool,
     last_selection: Mutex<Option<LastSelection>>,
-    sessions: Mutex<Option<session::SessionStore>>,
+    sessions: hermes::SharedSessions,
     mcp: mcp::McpManager,
     pi: pi::PiManager,
     context: context::ContextBridge,
 }
 
 fn config_path() -> std::path::PathBuf {
-    // %APPDATA%\Select2AI\config.json — mirrors the Electron build's location
-    let base = std::env::var("APPDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("Select2AI").join("config.json")
+    storage::current().data_directory.join("config.json")
 }
 
 fn load_config() -> ai::AppConfig {
@@ -393,6 +391,20 @@ fn get_config(state: State<AppState>) -> ai::AppConfig {
 }
 
 #[tauri::command]
+fn get_storage_info() -> &'static storage::Storage {
+    storage::current()
+}
+
+#[tauri::command]
+fn open_data_directory() -> Result<(), String> {
+    let wide: Vec<u16> = storage::current().data_directory.as_os_str().to_string_lossy()
+        .encode_utf16().chain(Some(0)).collect();
+    let result = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("open"), windows::core::PCWSTR(wide.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
+    if result.0 as isize <= 32 { return Err("无法打开数据目录".into()); }
+    Ok(())
+}
+
+#[tauri::command]
 fn list_opencode_mcp(profile_directory: String) -> Result<Vec<serde_json::Value>, String> {
     opencode::mcp_names(&profile_directory)
 }
@@ -401,7 +413,7 @@ fn list_opencode_mcp(profile_directory: String) -> Result<Vec<serde_json::Value>
 fn get_backend_defaults(state: State<AppState>) -> serde_json::Value {
     let app = config_path().parent().unwrap().to_path_buf();
     let home = std::path::PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
-    let npm = app.parent().unwrap().join("npm/node_modules");
+    let npm = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("npm/node_modules");
     let node = std::env::var_os("PATH").and_then(|paths|std::env::split_paths(&paths)
         .map(|p|p.join("node.exe")).find(|p|p.is_absolute() && p.is_file())).unwrap_or_default();
     config::backend_defaults(&state.config.lock().unwrap(), &app, &home, &npm, &node)
@@ -948,12 +960,198 @@ async fn call_mcp_tool(
     state.mcp.call_tool(&server_id, &name, args).await
 }
 
+// ---------- Bots (Hermes persistent-role module — thin commands over HermesManager) ----------
+//
+// Command names and camelCase arg keys match frontend/settings.html + chat.html
+// invokes exactly. HermesManager is managed as its own Tauri state; it shares
+// AppState.sessions (the same Arc<Mutex<Option<SessionStore>>>) — no second DB
+// handle. `mgr.clone()` happens before every `.await` so the State borrow never
+// crosses an await point; no MutexGuard is held across `.await` anywhere here.
+
+#[tauri::command]
+async fn hermes_configure(
+    mgr: State<'_, hermes::HermesManager>,
+    config: hermes::HermesConnectionConfig,
+) -> Result<hermes::ConnectionStatus, hermes::BotError> {
+    mgr.clone().configure(config).await
+}
+
+#[tauri::command]
+fn hermes_connection_status(mgr: State<'_, hermes::HermesManager>) -> hermes::ConnectionStatus {
+    mgr.status()
+}
+
+#[tauri::command]
+async fn hermes_reconnect(
+    mgr: State<'_, hermes::HermesManager>,
+) -> Result<hermes::ConnectionStatus, hermes::BotError> {
+    mgr.clone().reconnect().await
+}
+
+#[tauri::command]
+async fn list_bots(mgr: State<'_, hermes::HermesManager>) -> Result<Vec<hermes::BotRow>, hermes::BotError> {
+    mgr.clone().list_bots().await
+}
+
+#[tauri::command]
+async fn describe_bot(
+    mgr: State<'_, hermes::HermesManager>,
+    id: String,
+) -> Result<hermes::BotDescribe, hermes::BotError> {
+    mgr.clone().describe(&id).await
+}
+
+#[tauri::command]
+async fn create_bot(
+    mgr: State<'_, hermes::HermesManager>,
+    input: hermes::BotCreate,
+) -> Result<hermes::BotRow, hermes::BotError> {
+    // provision() owns the local `bots` row insert itself (create_bot store
+    // call inside run_provision); the first arg is a reserved seam — the row
+    // id is minted inside the manager, never here.
+    mgr.clone().provision("", input).await
+}
+
+#[tauri::command]
+async fn update_bot(
+    mgr: State<'_, hermes::HermesManager>,
+    id: String,
+    patch: hermes::BotPatch,
+) -> Result<hermes::BotRow, hermes::BotError> {
+    mgr.clone().update(&id, patch).await
+}
+
+#[tauri::command]
+fn archive_bot(
+    mgr: State<'_, hermes::HermesManager>,
+    id: String,
+    archived: bool,
+) -> Result<hermes::BotRow, hermes::BotError> {
+    mgr.archive(&id, archived)
+}
+
+#[tauri::command]
+async fn bot_provision_retry(
+    mgr: State<'_, hermes::HermesManager>,
+    bot_id: String,
+) -> Result<hermes::BotRow, hermes::BotError> {
+    mgr.clone().provision_retry(&bot_id).await
+}
+
+#[tauri::command]
+fn bot_confirm_model(
+    mgr: State<'_, hermes::HermesManager>,
+    confirm_id: String,
+    allow: bool,
+) -> Result<(), hermes::BotError> {
+    mgr.confirm_model(&confirm_id, allow)
+}
+
+#[tauri::command]
+async fn bot_set_provider_key(
+    mgr: State<'_, hermes::HermesManager>,
+    bot_id: String,
+    slug: String,
+    api_key: String,
+) -> Result<(), hermes::BotError> {
+    // api_key exists only as this in-flight argument — never logged, stored,
+    // or returned (design §5).
+    mgr.clone().set_provider_key(&bot_id, &slug, &api_key).await
+}
+
+#[tauri::command]
+async fn list_bot_conversations(
+    mgr: State<'_, hermes::HermesManager>,
+    bot_id: String,
+) -> Result<Vec<hermes::BotConversation>, hermes::BotError> {
+    mgr.clone().list_conversations(&bot_id).await
+}
+
+#[tauri::command]
+async fn create_bot_conversation(
+    mgr: State<'_, hermes::HermesManager>,
+    bot_id: String,
+    title: Option<String>,
+) -> Result<hermes::BotConversation, hermes::BotError> {
+    mgr.clone().create_conversation(&bot_id, title).await
+}
+
+#[tauri::command]
+async fn open_bot_conversation(
+    mgr: State<'_, hermes::HermesManager>,
+    bot_id: String,
+    conv_id: Option<String>,
+) -> Result<hermes::BotConversationOpen, hermes::BotError> {
+    mgr.clone().open_conversation(&bot_id, conv_id.as_deref()).await
+}
+
+#[tauri::command]
+async fn get_bot_history(
+    mgr: State<'_, hermes::HermesManager>,
+    conv_id: String,
+    limit: Option<u32>,
+    before_row_id: Option<u64>,
+) -> Result<hermes::BotHistory, hermes::BotError> {
+    mgr.clone().history(&conv_id, limit, before_row_id).await
+}
+
+#[tauri::command]
+async fn bot_send(
+    mgr: State<'_, hermes::HermesManager>,
+    conv_id: String,
+    request_id: String,
+    text: String,
+) -> Result<hermes::SendAck, hermes::BotError> {
+    mgr.clone().send(&conv_id, &request_id, &text).await
+}
+
+#[tauri::command]
+async fn bot_stop(
+    mgr: State<'_, hermes::HermesManager>,
+    request_id: String,
+) -> Result<(), hermes::BotError> {
+    mgr.clone().stop(&request_id).await
+}
+
+#[tauri::command]
+async fn bot_close_conversation(
+    mgr: State<'_, hermes::HermesManager>,
+    conv_id: String,
+) -> Result<(), hermes::BotError> {
+    mgr.clone().close_conversation(&conv_id).await
+}
+
+#[tauri::command]
+async fn bot_delete_conversation(
+    mgr: State<'_, hermes::HermesManager>,
+    conv_id: String,
+) -> Result<(), hermes::BotError> {
+    mgr.clone().delete_conversation(&conv_id).await
+}
+
+#[tauri::command]
+async fn bot_approval_respond(
+    mgr: State<'_, hermes::HermesManager>,
+    hermes_request_id: String,
+    conv_id: String,
+    choice: String,
+) -> Result<(), hermes::BotError> {
+    mgr.clone().answer_approval(&hermes_request_id, &conv_id, &choice).await
+}
+
+#[tauri::command]
+async fn bot_clarify_respond(
+    mgr: State<'_, hermes::HermesManager>,
+    hermes_request_id: String,
+    conv_id: String,
+    answers: std::collections::HashMap<String, Option<String>>,
+) -> Result<(), hermes::BotError> {
+    mgr.clone().answer_clarify(&hermes_request_id, &conv_id, answers).await
+}
+
 /// Probe an MCP server (connect + listTools, not pooled) — mirrors McpManager.testServer.
 #[tauri::command]
 async fn test_mcp_server(cfg: mcp::McpServerConfig) -> Result<usize, String> {
-    if cfg.transport == "stdio" {
-        return Err("stdio transport not yet implemented in Tauri build".into());
-    }
     let client = mcp::McpClient::new(cfg)?;
     client.initialize().await?;
     client.list_tools().await.map(|t| t.len())
@@ -973,10 +1171,7 @@ fn save_to_obsidian(state: State<AppState>, payload: obsidian::SavePayload) -> R
 }
 
 fn log_path() -> std::path::PathBuf {
-    let base = std::env::var("APPDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("Select2AI").join("debug.log")
+    storage::current().data_directory.join("debug.log")
 }
 
 fn dbg_log(msg: &str) {
@@ -997,6 +1192,19 @@ fn dbg_log(msg: &str) {
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    if let Err(error) = storage::initialize(&context.config().identifier) {
+        let wide: Vec<u16> = error.encode_utf16().chain(Some(0)).collect();
+        unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None,
+            windows::core::PCWSTR(wide.as_ptr()), windows::core::w!("Select2AI 启动失败"),
+            windows::Win32::UI::WindowsAndMessaging::MB_OK | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR); }
+        return;
+    }
+    // Create the configured diagnostics window ourselves so it cannot open a
+    // default WebView profile before portable storage has been applied.
+    let main_window = context.config_mut().app.windows.iter_mut().find(|window| window.label == "main").unwrap();
+    main_window.create = false;
+    let main_window = main_window.clone();
     let sessions = session::SessionStore::open().ok();
     let config = load_config();
     let mcp = mcp::McpManager::new(config.mcp_servers.clone());
@@ -1005,7 +1213,7 @@ fn main() {
         shortcut_error: Mutex::new(None),
         action_ready: AtomicBool::new(false),
         last_selection: Mutex::new(None),
-        sessions: Mutex::new(sessions),
+        sessions: Arc::new(Mutex::new(sessions)),
         mcp,
         pi: pi::PiManager::default(),
         context: context::ContextBridge::start(std::env::var("SELECT2AI_CONTEXT_PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(9527)),
@@ -1024,6 +1232,8 @@ fn main() {
             get_selection,
             get_context_status,
             get_config,
+            get_storage_info,
+            open_data_directory,
             get_backend_defaults,
             list_opencode_mcp,
             get_shortcut_error,
@@ -1050,9 +1260,33 @@ fn main() {
             list_mcp_tools,
             call_mcp_tool,
             test_mcp_server,
-            save_to_obsidian
+            save_to_obsidian,
+            hermes_configure,
+            hermes_connection_status,
+            hermes_reconnect,
+            list_bots,
+            describe_bot,
+            create_bot,
+            update_bot,
+            archive_bot,
+            bot_provision_retry,
+            bot_confirm_model,
+            bot_set_provider_key,
+            list_bot_conversations,
+            create_bot_conversation,
+            open_bot_conversation,
+            get_bot_history,
+            bot_send,
+            bot_stop,
+            bot_close_conversation,
+            bot_delete_conversation,
+            bot_approval_respond,
+            bot_clarify_respond
         ])
-        .setup(|app| {
+        .setup(move |app| {
+            tauri::WebviewWindowBuilder::from_config(app, &main_window)?
+                .data_directory(storage::current().webview_directory.clone())
+                .build()?;
             let config = app.state::<AppState>().config.lock().unwrap().clone();
             let mut errors = Vec::new();
             for (label, name, hotkey) in [("chat", "主窗口", config.chat_hotkey), ("action", "Action 窗口", config.action_hotkey)] {
@@ -1069,12 +1303,27 @@ fn main() {
             if !errors.is_empty() {
                 *app.state::<AppState>().shortcut_error.lock().unwrap() = Some(errors.join("\n"));
             }
+
+            // Bots module: HermesManager shares the AppState session-store Arc —
+            // a second DB handle is never opened (design §3 / T1 report).
+            let sessions = app.state::<AppState>().sessions.clone();
+            match hermes::HermesManager::<tauri::Wry>::new(app.handle().clone(), sessions) {
+                Ok(manager) => { app.manage(manager); }
+                Err(error) => {
+                    let message = format!("Hermes bot 模块初始化失败：{error}");
+                    dbg_log(&message);
+                    errors.push(message.clone());
+                    *app.state::<AppState>().shortcut_error.lock().unwrap() = Some(
+                        errors.join("\n"));
+                }
+            }
             tauri::WebviewWindowBuilder::new(
                 app,
                 "toolbar",
                 tauri::WebviewUrl::App("toolbar.html".into()),
             )
             .title("Select2AI Toolbar")
+            .data_directory(storage::current().webview_directory.clone())
             .inner_size(280.0, 44.0)
             .decorations(false)
             .always_on_top(true)
@@ -1087,6 +1336,7 @@ fn main() {
                 tauri::WebviewUrl::App("action.html".into()),
             )
             .title("Select2AI")
+            .data_directory(storage::current().webview_directory.clone())
             .inner_size(500.0, 400.0)
             .decorations(false)
             .skip_taskbar(true)
@@ -1098,6 +1348,7 @@ fn main() {
                 tauri::WebviewUrl::App("chat.html".into()),
             )
             .title("Select2AI Chat")
+            .data_directory(storage::current().webview_directory.clone())
             .inner_size(700.0, 540.0)
             .visible(true)
             .build()?;
@@ -1147,7 +1398,7 @@ fn main() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 

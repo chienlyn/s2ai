@@ -13,6 +13,63 @@ const ARTIFACT_SCHEMA: &str = "CREATE TABLE IF NOT EXISTS session_artifacts (
     UNIQUE(session_id, root, path)
 );";
 
+// ---- Hermes Bots module (design: docs/plans/2026-10-21-hermes-bots-design.md §2) ----
+// All bot DTOs/entities are defined once in crate::hermes; session.rs owns the
+// three tables below plus the SessionStore CRUD that maps them. The `sessions`
+// table stays byte-identical (no bot columns): remote Hermes is the transcript
+// authority, bot_conversations rows are local navigation entries only.
+
+pub(crate) const BOTS_SCHEMA: &str = "CREATE TABLE IF NOT EXISTS bots (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    remote_profile TEXT NOT NULL UNIQUE,
+    persona_summary TEXT NOT NULL DEFAULT '',
+    provider TEXT,
+    model TEXT,
+    tool_policy TEXT NOT NULL DEFAULT '{}',
+    archived INTEGER NOT NULL DEFAULT 0,
+    reuse_launch_credentials INTEGER NOT NULL DEFAULT 0,
+    bot_mode_enabled INTEGER NOT NULL DEFAULT 1,
+    provision_state TEXT NOT NULL DEFAULT 'draft',
+    provision_spec TEXT NOT NULL DEFAULT '{}',
+    owner_nonce TEXT,
+    install_id_at_create TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    last_error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_bots_archived ON bots(archived, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS bot_conversations (
+    id TEXT PRIMARY KEY,
+    bot_id TEXT NOT NULL REFERENCES bots(id),
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    remote_stored_key TEXT,
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS hermes_connection (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    endpoint_url TEXT NOT NULL DEFAULT '',
+    auth_mode TEXT NOT NULL DEFAULT 'token_env',
+    env_var_name TEXT NOT NULL DEFAULT '',
+    install_id TEXT,
+    updated_at INTEGER NOT NULL
+);";
+
+// Re-export: the struct definitions have exactly one owner (hermes.rs); IPC and
+// tests may name them via session:: without importing hermes internals.
+pub use crate::hermes::{BotConversation, BotCreate, BotStoredRow, HermesConnectionConfig};
+
+fn table_columns(conn: &Connection, table: &str) -> Result<Vec<String>, String> {
+    conn.prepare(&format!("PRAGMA table_info({table})")).map_err(|e| e.to_string())?
+        .query_map([], |r| r.get::<_, String>(1)).map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArtifactRow {
@@ -54,10 +111,7 @@ pub struct SessionWithMessages {
 }
 
 fn db_path() -> std::path::PathBuf {
-    let base = std::env::var("APPDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("Select2AI").join("sessions.db")
+    crate::storage::current().data_directory.join("sessions.db")
 }
 
 fn now_ms() -> i64 {
@@ -78,12 +132,25 @@ pub struct SessionStore {
 
 impl SessionStore {
     pub fn open() -> Result<Self, String> {
-        let path = db_path();
+        Self::open_at(&db_path())
+    }
+
+    /// Constructor seam for per-instance tests (T1 review): open the store at
+    /// an explicit path instead of the process-global APPDATA-derived one.
+    /// Same migration + WAL setup as `open()`.
+    pub(crate) fn open_at(path: &std::path::Path) -> Result<Self, String> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        let conn = Connection::open(&path).map_err(|e| format!("open {}: {}", path.display(), e))?;
+        let conn = Connection::open(path).map_err(|e| format!("open {}: {}", path.display(), e))?;
         conn.pragma_update(None, "journal_mode", "WAL").map_err(|e| e.to_string())?;
+        Self::migrate(&conn)?;
+        Ok(Self { conn })
+    }
+
+    /// Idempotent schema migration; upgrades any pre-bots sessions.db in place.
+    /// `sessions`/`session_artifacts` semantics unchanged; bots tables additive only.
+    fn migrate(conn: &Connection) -> Result<(), String> {
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS sessions (
                 id TEXT PRIMARY KEY,
@@ -100,26 +167,19 @@ impl SessionStore {
         .map_err(|e| e.to_string())?;
         // Migration: older db may lack `source`
         let _ = conn.execute_batch("ALTER TABLE sessions ADD COLUMN source TEXT NOT NULL DEFAULT 'chat'");
-        let has_context = conn.prepare("PRAGMA table_info(sessions)").map_err(|e| e.to_string())?
-            .query_map([], |r| r.get::<_, String>(1)).map_err(|e| e.to_string())?
-            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?.iter().any(|c| c == "action_context");
-        if !has_context {
-            conn.execute_batch("ALTER TABLE sessions ADD COLUMN action_context TEXT").map_err(|e| e.to_string())?;
-        }
-        let has_native = conn.prepare("PRAGMA table_info(sessions)").map_err(|e| e.to_string())?
-            .query_map([], |r| r.get::<_, String>(1)).map_err(|e| e.to_string())?
-            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?.iter().any(|c| c == "opencode_session");
-        if !has_native {
-            conn.execute_batch("ALTER TABLE sessions ADD COLUMN opencode_session TEXT").map_err(|e| e.to_string())?;
-        }
-        let columns = conn.prepare("PRAGMA table_info(sessions)").map_err(|e|e.to_string())?
-            .query_map([], |r|r.get::<_,String>(1)).map_err(|e|e.to_string())?
-            .collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
-        if !columns.iter().any(|c|c == "profile_snapshot") {
-            conn.execute_batch("ALTER TABLE sessions ADD COLUMN profile_snapshot TEXT").map_err(|e|e.to_string())?;
+        for (column, ddl) in [
+            ("action_context", "ALTER TABLE sessions ADD COLUMN action_context TEXT"),
+            ("opencode_session", "ALTER TABLE sessions ADD COLUMN opencode_session TEXT"),
+            ("profile_snapshot", "ALTER TABLE sessions ADD COLUMN profile_snapshot TEXT"),
+        ] {
+            if !table_columns(conn, "sessions")?.iter().any(|c| c == column) {
+                conn.execute_batch(ddl).map_err(|e| e.to_string())?;
+            }
         }
         conn.execute_batch(ARTIFACT_SCHEMA).map_err(|e|e.to_string())?;
-        Ok(Self { conn })
+        // Hermes Bots module tables (design §2.1-2.2); additive only.
+        conn.execute_batch(BOTS_SCHEMA).map_err(|e| e.to_string())?;
+        Ok(())
     }
 
     pub fn new_id(&self) -> String {
@@ -301,6 +361,290 @@ impl SessionStore {
         self.conn.execute("DELETE FROM sessions WHERE id=?", params![id]).map_err(|e| e.to_string())?;
         transaction.commit().map_err(|e|e.to_string())
     }
+
+    // ---------- Hermes Bots storage (design §2; DTOs owned by crate::hermes) ----------
+
+    /// Deterministic remote profile name derived from the local bot id:
+    /// `s2ai-bot-<bot_id>` (design §2.3). Same bot_id always yields the same
+    /// remote_profile; a 4062 name conflict alone is never ownership proof.
+    pub fn remote_profile_name(bot_id: &str) -> String {
+        format!("s2ai-bot-{bot_id}")
+    }
+
+    /// Fresh local bot id ('bot-' prefixed). The id is generated before any
+    /// remote call so a lost `profiles.create` response still leaves a durable
+    /// local row to retry against.
+    pub fn new_bot_id(&self) -> String {
+        format!("bot-{}", new_id())
+    }
+
+    /// Unique-per-call ownership nonce written into the remote `ui_meta.s2ai`
+    /// marker and kept in `bots.owner_nonce`. Correlation check only — a
+    /// uniqueness token (time+pid+counter), NOT random, NOT a security
+    /// boundary (design §2.3 — ui_meta is mutable per-key CAS metadata).
+    pub fn new_owner_nonce() -> String {
+        format!("nonce-{}", new_id())
+    }
+
+    /// Insert a fresh `draft` bot row from the create input plus the desired
+    /// provision spec. `input` is cloned into the spec alongside
+    /// `owner_nonce`; the spec JSON never carries secrets (provider keys only
+    /// transit `model.save_key`, never this table).
+    pub fn create_bot(&self, input: &BotCreate, owner_nonce: &str) -> Result<BotStoredRow, String> {
+        let id = self.new_bot_id();
+        let remote_profile = Self::remote_profile_name(&id);
+        let now = now_ms();
+        let spec = serde_json::json!({
+            "name": input.name,
+            "soul": input.soul,
+            "provider": input.provider,
+            "model": input.model,
+            "toolPolicy": input.tool_policy,
+            "botMode": input.bot_mode,
+            "reuseLaunchCredentials": input.reuse_launch_credentials,
+            "ownerNonce": owner_nonce,
+        });
+        self.conn.execute(
+            "INSERT INTO bots (id, name, remote_profile, persona_summary, provider, model,
+                tool_policy, archived, reuse_launch_credentials, bot_mode_enabled,
+                provision_state, provision_spec, owner_nonce, install_id_at_create,
+                created_at, updated_at, last_error)
+             VALUES (?,?,?,?,?,?,?,0,?,?,'draft',?,?,NULL,?,?,'')",
+            params![
+                id, input.name, remote_profile,
+                input.soul.chars().take(120).collect::<String>(),
+                input.provider, input.model,
+                serde_json::to_string(&input.tool_policy).map_err(|e| e.to_string())?,
+                input.reuse_launch_credentials as i64,
+                input.bot_mode as i64,
+                spec.to_string(), owner_nonce, now, now,
+            ],
+        ).map_err(|e| e.to_string())?;
+        self.get_bot(&id)?.ok_or_else(|| "bot insert did not persist".into())
+    }
+
+    fn bot_from_row(r: &rusqlite::Row) -> rusqlite::Result<BotStoredRow> {
+        Ok(BotStoredRow {
+            id: r.get(0)?, name: r.get(1)?, remote_profile: r.get(2)?,
+            persona_summary: r.get(3)?, provider: r.get(4)?, model: r.get(5)?,
+            tool_policy_json: r.get(6)?,
+            archived: r.get::<_, i64>(7)? != 0,
+            reuse_launch_credentials: r.get::<_, i64>(8)? != 0,
+            bot_mode_enabled: r.get::<_, i64>(9)? != 0,
+            provision_state: r.get(10)?, provision_spec_json: r.get(11)?,
+            owner_nonce: r.get(12)?, install_id_at_create: r.get(13)?,
+            created_at: r.get(14)?, updated_at: r.get(15)?, last_error: r.get(16)?,
+        })
+    }
+
+    const BOT_COLS: &'static str = "id, name, remote_profile, persona_summary, provider, model,
+        tool_policy, archived, reuse_launch_credentials, bot_mode_enabled,
+        provision_state, provision_spec, owner_nonce, install_id_at_create,
+        created_at, updated_at, last_error";
+
+    pub fn get_bot(&self, id: &str) -> Result<Option<BotStoredRow>, String> {
+        self.conn.query_row(
+            &format!("SELECT {} FROM bots WHERE id=?", Self::BOT_COLS),
+            params![id], Self::bot_from_row,
+        ).optional().map_err(|e| e.to_string())
+    }
+
+    /// All bots newest-first; pass `include_archived=false` for the active list.
+    pub fn list_bots(&self, include_archived: bool) -> Result<Vec<BotStoredRow>, String> {
+        let sql = if include_archived {
+            format!("SELECT {} FROM bots ORDER BY updated_at DESC", Self::BOT_COLS)
+        } else {
+            format!("SELECT {} FROM bots WHERE archived=0 ORDER BY updated_at DESC", Self::BOT_COLS)
+        };
+        let mut stmt = self.conn.prepare(&sql).map_err(|e| e.to_string())?;
+        let rows = stmt.query_map([], Self::bot_from_row).map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        Ok(rows)
+    }
+
+    /// Local display-name patch; also refreshes `persona_summary` when given.
+    /// Remote-facing fields (provider/model/tool_policy/provision_*) are updated
+    /// only via `update_bot_provision`/`update_bot_remote_cache` from manager
+    /// write-backs — this method never touches them.
+    pub fn update_bot_name(&self, id: &str, name: &str, persona_summary: Option<&str>) -> Result<BotStoredRow, String> {
+        match persona_summary {
+            Some(summary) => self.conn.execute(
+                "UPDATE bots SET name=?, persona_summary=?, updated_at=? WHERE id=?",
+                params![name, summary, now_ms(), id],
+            ),
+            None => self.conn.execute(
+                "UPDATE bots SET name=?, updated_at=? WHERE id=?",
+                params![name, now_ms(), id],
+            ),
+        }.map_err(|e| e.to_string())?;
+        self.get_bot(id)?.ok_or_else(|| format!("unknown bot {id}"))
+    }
+
+    /// Pure-local reversible archive. The manager must never emit a remote
+    /// `session.archive`/profile DELETE for this (design §1 archiving row).
+    pub fn set_bot_archived(&self, id: &str, archived: bool) -> Result<BotStoredRow, String> {
+        self.conn.execute(
+            "UPDATE bots SET archived=?, updated_at=? WHERE id=?",
+            params![archived as i64, now_ms(), id],
+        ).map_err(|e| e.to_string())?;
+        self.get_bot(id)?.ok_or_else(|| format!("unknown bot {id}"))
+    }
+
+    /// Persist provisioning progress so `bot_provision_retry` can resume after
+    /// restart. `provision_state` values: draft|creating|marking_owner|
+    /// configuring|ready|failed|ambiguous (design §4.2). The desired spec JSON
+    /// is rewritten wholesale — it is the durable contract of what remains
+    /// unapplied; partial results already applied remotely stay applied
+    /// (profiles.configure is per-section nontransactional, P0.3).
+    pub fn update_bot_provision(
+        &self, id: &str, provision_state: &str,
+        provision_spec_json: Option<&str>, last_error: Option<&str>,
+        install_id_at_create: Option<&str>,
+    ) -> Result<BotStoredRow, String> {
+        self.conn.execute(
+            "UPDATE bots SET provision_state=?, provision_spec=COALESCE(?, provision_spec),
+                last_error=?, install_id_at_create=COALESCE(?, install_id_at_create),
+                updated_at=? WHERE id=?",
+            params![provision_state, provision_spec_json, last_error, install_id_at_create, now_ms(), id],
+        ).map_err(|e| e.to_string())?;
+        self.get_bot(id)?.ok_or_else(|| format!("unknown bot {id}"))
+    }
+
+    /// Cache remote-observed pin/soul summary after profiles.describe/configure;
+    /// the remote profile remains authoritative — these columns are display
+    /// caches only.
+    pub fn update_bot_remote_cache(
+        &self, id: &str, provider: Option<&str>, model: Option<&str>,
+        tool_policy_json: Option<&str>, persona_summary: Option<&str>,
+    ) -> Result<BotStoredRow, String> {
+        self.conn.execute(
+            "UPDATE bots SET provider=COALESCE(?, provider), model=COALESCE(?, model),
+                tool_policy=COALESCE(?, tool_policy),
+                persona_summary=COALESCE(?, persona_summary), updated_at=? WHERE id=?",
+            params![provider, model, tool_policy_json, persona_summary, now_ms(), id],
+        ).map_err(|e| e.to_string())?;
+        self.get_bot(id)?.ok_or_else(|| format!("unknown bot {id}"))
+    }
+
+    // ---------- bot_conversations (local navigation rows only) ----------
+
+    /// Insert a navigation row. `kind` is 'canonical'|'chat';
+    /// `remote_stored_key` caches the Hermes stored_session_id resolved on open
+    /// (a cache, not identity — canonical identity is the remote title "Bot Chat").
+    pub fn create_bot_conversation(&self, bot_id: &str, kind: &str, title: &str) -> Result<BotConversation, String> {
+        let id = new_id();
+        let now = now_ms();
+        self.conn.execute(
+            "INSERT INTO bot_conversations (id, bot_id, kind, title, remote_stored_key,
+                archived, created_at, updated_at) VALUES (?,?,?,?,NULL,0,?,?)",
+            params![id, bot_id, kind, title, now, now],
+        ).map_err(|e| e.to_string())?;
+        self.get_bot_conversation(&id)?.ok_or_else(|| "conversation insert did not persist".into())
+    }
+
+    pub fn upsert_bot_conversation(&self, conv: &BotConversation) -> Result<(), String> {
+        self.conn.execute(
+            "INSERT INTO bot_conversations (id, bot_id, kind, title, remote_stored_key,
+                archived, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)
+             ON CONFLICT(id) DO UPDATE SET title=excluded.title,
+                remote_stored_key=excluded.remote_stored_key,
+                archived=excluded.archived, updated_at=excluded.updated_at",
+            params![conv.id, conv.bot_id, conv.kind, conv.title, conv.remote_stored_key,
+                conv.archived as i64, conv.created_at, conv.updated_at],
+        ).map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    fn conv_from_row(r: &rusqlite::Row) -> rusqlite::Result<BotConversation> {
+        Ok(BotConversation {
+            id: r.get(0)?, bot_id: r.get(1)?, kind: r.get(2)?, title: r.get(3)?,
+            remote_stored_key: r.get(4)?, archived: r.get::<_, i64>(5)? != 0,
+            created_at: r.get(6)?, updated_at: r.get(7)?,
+        })
+    }
+
+    pub fn get_bot_conversation(&self, id: &str) -> Result<Option<BotConversation>, String> {
+        self.conn.query_row(
+            "SELECT id, bot_id, kind, title, remote_stored_key, archived, created_at, updated_at
+             FROM bot_conversations WHERE id=?",
+            params![id], Self::conv_from_row,
+        ).optional().map_err(|e| e.to_string())
+    }
+
+    /// Conversations of one bot newest-first; canonical rows included.
+    pub fn list_bot_conversations(&self, bot_id: &str, include_archived: bool) -> Result<Vec<BotConversation>, String> {
+        let sql = if include_archived {
+            "SELECT id, bot_id, kind, title, remote_stored_key, archived, created_at, updated_at
+             FROM bot_conversations WHERE bot_id=? ORDER BY updated_at DESC"
+        } else {
+            "SELECT id, bot_id, kind, title, remote_stored_key, archived, created_at, updated_at
+             FROM bot_conversations WHERE bot_id=? AND archived=0 ORDER BY updated_at DESC"
+        };
+        let mut stmt = self.conn.prepare(sql).map_err(|e| e.to_string())?;
+        let rows = stmt.query_map(params![bot_id], Self::conv_from_row).map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        Ok(rows)
+    }
+
+    /// Local archive flag on a navigation row; no remote call (design §1).
+    pub fn set_bot_conversation_archived(&self, id: &str, archived: bool) -> Result<BotConversation, String> {
+        self.conn.execute(
+            "UPDATE bot_conversations SET archived=?, updated_at=? WHERE id=?",
+            params![archived as i64, now_ms(), id],
+        ).map_err(|e| e.to_string())?;
+        self.get_bot_conversation(id)?.ok_or_else(|| format!("unknown conversation {id}"))
+    }
+
+    /// Cache the resolved remote stored_session_id after a successful open.
+    pub fn set_bot_conversation_remote_key(&self, id: &str, remote_stored_key: &str) -> Result<(), String> {
+        self.conn.execute(
+            "UPDATE bot_conversations SET remote_stored_key=?, updated_at=? WHERE id=?",
+            params![remote_stored_key, now_ms(), id],
+        ).map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    /// Remove a navigation row (only called for non-canonical convs after the
+    /// remote session.delete succeeded; canonical rows are never deleted —
+    /// design §3 bot_delete_conversation).
+    pub fn delete_bot_conversation(&self, id: &str) -> Result<(), String> {
+        self.conn.execute("DELETE FROM bot_conversations WHERE id=?", params![id])
+            .map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    // ---------- hermes_connection (single row, non-secret metadata only) ----------
+
+    /// The one persisted connection row; `install_id` is the value last read
+    /// back via profiles.list. Never stores the credential itself — only the
+    /// env var name that holds it (design §1.1).
+    pub fn get_connection(&self) -> Result<Option<(HermesConnectionConfig, Option<String>)>, String> {
+        self.conn.query_row(
+            "SELECT endpoint_url, auth_mode, env_var_name, install_id FROM hermes_connection WHERE id=1",
+            [], |r| Ok((HermesConnectionConfig {
+                endpoint_url: r.get(0)?, auth_mode: r.get(1)?, env_var_name: r.get(2)?,
+            }, r.get(3)?)),
+        ).optional().map_err(|e| e.to_string())
+    }
+
+    /// Upsert the single connection row. `install_id` is preserved unless
+    /// explicitly supplied.
+    pub fn set_connection(&self, config: &HermesConnectionConfig, install_id: Option<&str>) -> Result<(), String> {
+        self.conn.execute(
+            "INSERT INTO hermes_connection (id, endpoint_url, auth_mode, env_var_name, install_id, updated_at)
+             VALUES (1,?,?,?,?,?)
+             ON CONFLICT(id) DO UPDATE SET endpoint_url=excluded.endpoint_url,
+                auth_mode=excluded.auth_mode, env_var_name=excluded.env_var_name,
+                install_id=COALESCE(excluded.install_id, hermes_connection.install_id),
+                updated_at=excluded.updated_at",
+            params![config.endpoint_url, config.auth_mode, config.env_var_name, install_id, now_ms()],
+        ).map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    /// Update only the observed remote install_id (called after each ready+profiles.list).
+    pub fn set_connection_install_id(&self, install_id: &str) -> Result<(), String> {
+        self.conn.execute(
+            "UPDATE hermes_connection SET install_id=?, updated_at=? WHERE id=1",
+            params![install_id, now_ms()],
+        ).map(|_| ()).map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]
@@ -396,5 +740,113 @@ mod tests {
         }]).is_err());
         let preserved: String = store.conn.query_row("SELECT messages FROM sessions WHERE id='existing'", [], |r| r.get(0)).unwrap();
         assert_eq!(preserved, original);
+    }
+
+    /// Old-db reopen: a pre-bots sessions.db gains the three bot tables on
+    /// migrate, sessions/messages stay byte-identical, and the whole public
+    /// bots/connection API round-trips — including a pre-existing session that
+    /// survives CRUD/archive untouched.
+    #[test]
+    fn bots_migration_preserves_sessions_and_round_trips() {
+        let conn = Connection::open_in_memory().unwrap();
+        // A "pre-bots" database: sessions + artifacts only, minimal old columns.
+        conn.execute_batch("CREATE TABLE sessions (
+            id TEXT PRIMARY KEY, created_at INTEGER, updated_at INTEGER,
+            title TEXT, profile_id TEXT, model TEXT, source TEXT, messages TEXT
+        )").unwrap();
+        conn.execute("INSERT INTO sessions VALUES ('keep', 1, 2, 'old chat', NULL, NULL, 'chat', '[]')", []).unwrap();
+        let before: Vec<String> = table_columns(&conn, "sessions").unwrap();
+        SessionStore::migrate(&conn).unwrap();
+        // Three tables appear; sessions gains only the already-existing
+        // migration columns — no bot columns ever.
+        for table in ["bots", "bot_conversations", "hermes_connection"] {
+            assert!(!table_columns(&conn, table).unwrap().is_empty(), "{table} missing after migrate");
+        }
+        assert!(!table_columns(&conn, "sessions").unwrap().iter().any(|c| c.starts_with("bot")));
+        // Reopen is idempotent — a second migrate over the same db does not fail.
+        SessionStore::migrate(&conn).unwrap();
+        let store = SessionStore { conn };
+        // The pre-existing session row survives intact.
+        assert_eq!(store.conn.query_row("SELECT title FROM sessions WHERE id='keep'", [], |r| r.get::<_, String>(0)).unwrap(), "old chat");
+
+        // Deterministic remote naming: 'bot-<hex>' → 's2ai-bot-bot-<hex>' (design §2.3).
+        assert_eq!(SessionStore::remote_profile_name("bot-a1b2"), "s2ai-bot-bot-a1b2");
+        let create = crate::hermes::BotCreate {
+            name: "Librarian".into(), soul: "You keep the library.".into(),
+            provider: Some("openai".into()), model: Some("gpt-5".into()),
+            tool_policy: crate::hermes::BotToolPolicy {
+                disabled_skills: vec!["web".into()],
+                enabled_toolsets: None, enabled_mcp_servers: None,
+            },
+            reuse_launch_credentials: false, bot_mode: true,
+        };
+        let bot = store.create_bot(&create, &SessionStore::new_owner_nonce()).unwrap();
+        assert!(bot.id.starts_with("bot-"));
+        assert_eq!(bot.remote_profile, SessionStore::remote_profile_name(&bot.id));
+        assert_eq!(bot.provision_state, "draft");
+        assert!(!bot.archived && !bot.reuse_launch_credentials && bot.bot_mode_enabled);
+        // Provision spec persists the desired end-state, never a key.
+        let spec: serde_json::Value = serde_json::from_str(&bot.provision_spec_json).unwrap();
+        assert_eq!(spec["soul"], "You keep the library.");
+        assert!(!bot.provision_spec_json.contains("api_key"));
+
+        // Provision write-back → visible retry state.
+        let bot = store.update_bot_provision(&bot.id, "failed", None, Some("configure applied.*=false"), Some("inst-1")).unwrap();
+        assert_eq!(bot.provision_state, "failed");
+        assert_eq!(bot.last_error.as_deref(), Some("configure applied.*=false"));
+        assert_eq!(bot.install_id_at_create.as_deref(), Some("inst-1"));
+        let bot = store.update_bot_provision(&bot.id, "ready", None, None, None).unwrap();
+        assert_eq!(bot.provision_state, "ready");
+        assert_eq!(bot.install_id_at_create.as_deref(), Some("inst-1"), "install id is kept once observed");
+
+
+        // Display-name patch + remote-cache write-back (unset fields keep values).
+        let bot = store.update_bot_name(&bot.id, "Librarian II", Some("keeps shelves")).unwrap();
+        assert_eq!(bot.name, "Librarian II");
+        assert_eq!(bot.persona_summary, "keeps shelves");
+        let bot = store.update_bot_remote_cache(&bot.id, Some("anthropic"), None, None, None).unwrap();
+        assert_eq!(bot.provider.as_deref(), Some("anthropic"));
+        assert_eq!(bot.model.as_deref(), Some("gpt-5"), "unset fields keep prior values");
+        // Reversible local archive.
+        let bot = store.set_bot_archived(&bot.id, true).unwrap();
+        assert!(bot.archived);
+        assert!(store.list_bots(false).unwrap().is_empty());
+        assert_eq!(store.list_bots(true).unwrap().len(), 1);
+        let bot = store.set_bot_archived(&bot.id, false).unwrap();
+        assert!(!bot.archived);
+
+        // Navigation rows: canonical + one ordinary chat.
+        let canon = store.create_bot_conversation(&bot.id, "canonical", "Bot Chat").unwrap();
+        let chat = store.create_bot_conversation(&bot.id, "chat", "side question").unwrap();
+        assert_eq!(store.list_bot_conversations(&bot.id, false).unwrap().len(), 2);
+        store.set_bot_conversation_remote_key(&canon.id, "stored-7").unwrap();
+        assert_eq!(store.get_bot_conversation(&canon.id).unwrap().unwrap().remote_stored_key.as_deref(), Some("stored-7"));
+        store.set_bot_conversation_archived(&chat.id, true).unwrap();
+        let visible = store.list_bot_conversations(&bot.id, false).unwrap();
+        assert_eq!(visible.len(), 1);
+        assert_eq!(visible[0].kind, "canonical");
+        store.delete_bot_conversation(&chat.id).unwrap();
+        assert!(store.get_bot_conversation(&chat.id).unwrap().is_none());
+
+        // Connection row: non-secret round trip; env var name only, never a token.
+        assert!(store.get_connection().unwrap().is_none());
+        store.set_connection(&HermesConnectionConfig {
+            endpoint_url: "ws://127.0.0.1:8765/api/ws".into(),
+            auth_mode: "token_env".into(),
+            env_var_name: "HERMES_TOKEN".into(),
+        }, None).unwrap();
+        let (cfg, install) = store.get_connection().unwrap().unwrap();
+        assert_eq!(cfg.env_var_name, "HERMES_TOKEN");
+        assert!(install.is_none());
+        store.set_connection_install_id("inst-9").unwrap();
+        let (_, install) = store.get_connection().unwrap().unwrap();
+        assert_eq!(install.as_deref(), Some("inst-9"));
+
+        // The old session is still untouched after all bot traffic.
+        assert_eq!(store.conn.query_row("SELECT title FROM sessions WHERE id='keep'", [], |r| r.get::<_, String>(0)).unwrap(), "old chat");
+        let kept_cols: Vec<String> = store.conn.prepare("PRAGMA table_info(sessions)").unwrap()
+            .query_map([], |r| r.get::<_, String>(1)).unwrap()
+            .collect::<Result<Vec<_>, _>>().unwrap();
+        assert!(!kept_cols.iter().any(|c| c.starts_with("bot")), "sessions must never gain bot columns");
     }
 }

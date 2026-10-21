@@ -181,7 +181,7 @@ mod tests {
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
         std::fs::create_dir_all(&temp).unwrap();
         let mut config: CliConfig = serde_json::from_value(json!({
-            "launcher": root.join("scripts/fixtures/cli-stdio.js")
+            "launcher": root.join("tests/fixtures/cli-stdio.js")
         })).unwrap();
         assert_eq!(config.timeout_seconds, 120);
         assert!(config.args.is_empty() && config.node_path.is_empty() && config.working_directory.is_empty());
@@ -268,7 +268,7 @@ mod tests {
         for (mode, cancel) in [("hang", true), ("hang", false), ("parent-exit", false)] {
             let record = temp.join(format!("{mode}-{cancel}.json"));
             let config: CliConfig = serde_json::from_value(json!({
-                "launcher":root.join("scripts/fixtures/cli-stdio.js"),
+                "launcher":root.join("tests/fixtures/cli-stdio.js"),
                 "args":[mode,record], "timeoutSeconds":if cancel { 5 } else { 1 }
             })).unwrap();
             let request = manager.reserve("tree", "tree-request").unwrap();

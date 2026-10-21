@@ -338,7 +338,7 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let temp = root.join(".amp/in").join(format!("pi-rpc-test-{}", std::process::id()));
         let config: PiConfig = serde_json::from_value(json!({
-            "launcher":root.join("scripts/fixtures/pi-rpc.js"),
+            "launcher":root.join("tests/fixtures/pi-rpc.js"),
             "agentDirectory":temp.join("agent"), "timeoutSeconds":5
         })).unwrap();
         let manager = Arc::new(PiManager::default());

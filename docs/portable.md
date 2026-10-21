@@ -1,20 +1,86 @@
 # Select2AI portable preview — Windows x64
 
-Version **0.3.0-alpha.23** (unsigned local preview; not yet published to GitHub). Exit the previous version from its tray before
-starting this one. Keep existing configuration/history backed up; no data is
-bundled with the download.
+Version **0.3.0-alpha.26** (unsigned GitHub prerelease; repository access required).
+Exit the previous version from its tray before starting this one. Keep existing
+configuration/history backed up; no data is bundled with the download. See the
+[release notes](releases/v0.3.0-alpha.26.md) for known validation failures.
 
-This preview includes Profile backends (API, Pi, OpenCode and custom CLI),
-persistent per-session Pi processes, message right-click actions that open the
-action window, live task-stage indicators for slow backends, a
-hidden-by-default session history sidebar and action-window pin after local
-user acceptance. It is still an alpha, not a general stability guarantee.
+## One launch entry point (alpha.26)
+
+Extract the ZIP fully, then double-click **Select2AI.exe**. There is no CMD
+launcher. The portable package includes `portable.ini` beside the EXE; the
+application reads that marker before opening configuration, SQLite or WebView2.
+
+| Package | Data location | Intended use |
+|---|---|---|
+| Normal EXE / installer, without `portable.ini` | `%APPDATA%\Select2AI`; existing normal WebView2 location | Daily use; retain settings/history when replacing the EXE. |
+| Portable ZIP, with `portable.ini` | `data\Select2AI` and `data\webview` beside the EXE | Independent tests, folder-level backup and separate environments. |
+
+Both modes have the same features. **Settings → General → 启动与数据** shows
+the current mode, exact directories and an **打开数据目录** button. No choice is
+required at startup. The application does not rewrite APPDATA for child tools.
+
+Mode is fixed until full exit. Do not add/remove the marker while running.
+Changing the marker does not move or merge data; each mode opens its own data.
+An unwritable selected directory causes a startup error, never silent fallback.
+Portable mode also rejects a conflicting `WEBVIEW2_USER_DATA_FOLDER` override.
+
+For an earlier portable installation, back up the whole old folder first.
+Keep its `data` folder and place the new EXE plus `portable.ini` beside it; the
+directory layout is unchanged from the old CMD launcher. For a normal upgrade,
+use the standalone EXE without a marker to retain normal APPDATA. Never copy
+test configuration over daily-use configuration. Hermes DPAPI credentials stay
+in the current Windows user's LOCALAPPDATA and are not made cross-machine
+portable by copying this folder.
+
+This preview includes Hermes dashboard **Bots** (Settings → Bots, chat sidebar),
+Profile backends (API, Pi, OpenCode and custom CLI), persistent per-session Pi
+processes, message right-click actions that open the action window, live
+task-stage indicators for slow backends, a hidden-by-default session history
+sidebar and action-window pin after local user acceptance. It is still an alpha,
+not a general stability guarantee.
 Pinning toggles always-on-top, not movement locking; it survives
 hide/show, action changes and regeneration, and resets off on app restart.
 OpenCode is optional and requires its own trusted launcher/profile and credentials;
-see [OpenCode setup](https://github.com/chienlyn/select2ai-tauri/blob/main/docs/opencode-spike.md#tauri-integration).
+see [OpenCode setup](opencode-spike.md#tauri-integration).
 Pi, API and MCP actions remain available. Real provider authentication is a manual
 acceptance check, not established by the model-free automated tests.
+
+## Hermes Bots (alpha.24)
+
+Optional **Hermes dashboard/desktop** integration — WebSocket `/api/ws` on that
+service, not Telegram or Magpie. Full setup, security rules and chat behavior:
+[Hermes Bots guide](bots.md).
+
+Summary:
+
+1. Start Hermes and obtain a reusable session token.
+2. Set the token in an environment variable **before** launching Select2AI (for
+   example `_SESSION_TOKEN`). Settings stores only the variable name. On Windows,
+   a loopback endpoint using `SELECT2AI_HERMES_TOKEN` can instead use the existing
+   current-user DPAPI file at `%LOCALAPPDATA%\Select2AI\Hermes\token.dpapi`:
+   EXE launch then needs no token-injecting wrapper. Credentials are not
+   included in this package; see the guide for setup and data-location details.
+3. **设置 → Bots**: enter `ws://127.0.0.1:<port>/api/ws` or `wss://…/api/ws`,
+   the env var name, then **保存并连接**.
+4. **+ 新建 Bot**, then open **长聊** or **＋ 新会话** from the chat history sidebar.
+
+Plain `ws://` to non-loopback hosts is blocked; use SSH tunnel to localhost or
+`wss://`. Archive/restore is local-only; archived bots are read-only in chat.
+Approval cards offer **允许一次** / **拒绝** only. Lost or unprovable sends show
+**结果未知** and refresh history without resubmitting.
+
+### Bot send safety (alpha.25)
+
+An unknown unfinished send blocks another send on that conversation, including
+after reconnect or reopening it from history. Those actions inspect the remote
+transcript; they do not retry. Fully exiting and relaunching the app drops this
+in-memory pending state, but keeps local bot/conversation metadata. A send after
+restart is a new user send, not recovery of the old one.
+
+Archiving a bot only makes it read-only in Select2AI. It does **not** pause any
+existing Hermes cron jobs. This build adds no cron controls or local scheduler.
+See [alpha.25 notes](releases/v0.3.0-alpha.25.md) for validation and limitations.
 
 ## Profile quick choice in settings (alpha.23)
 
@@ -235,7 +301,7 @@ app data. Automated checks use model-free Node fixtures, not real AI services.
 
 1. Extract the **entire ZIP** to a writable folder, not the ZIP preview.
 2. Close other Praxis / Select2AI instances to avoid hotkey and port conflicts.
-3. Double-click **Start-Select2AI.cmd** to open chat directly; the prototype
+3. Double-click **Select2AI.exe** to open chat directly; the prototype
    diagnostic window stays hidden. No app installation or admin rights.
 4. Open Settings and configure your OpenAI-compatible base URL, model and API key.
 5. Select text in another app, hold Ctrl for at least 350 ms, and choose an action.
@@ -337,9 +403,9 @@ Actual Pi authentication/model calls have **not** been exercised by automation.
    script. An example npm location is
    `%APPDATA%\npm\node_modules\@earendil-works\pi-coding-agent\dist\bundle\cli.js`.
    Resolve `%APPDATA%` to a full path in the form; environment tokens are not expanded.
-2. Choose a **dedicated absolute Pi configuration directory**. With the portable
-   launcher, leaving it blank uses `data\Select2AI\pi-agent` beside the EXE.
-   Direct EXE launch defaults to `%APPDATA%\Select2AI\pi-agent`.
+2. Choose a **dedicated absolute Pi configuration directory**. In portable
+   mode, leaving it blank uses `data\Select2AI\pi-agent` beside the EXE.
+   Normal mode defaults to `%APPDATA%\Select2AI\pi-agent`.
 3. Authenticate manually using Pi's own interactive UI: in your terminal, set
    `PI_CODING_AGENT_DIR` to that same directory before launching Pi and logging in.
    Do not copy your usual Pi profile wholesale, or paste provider keys into action
@@ -432,11 +498,11 @@ still require manual acceptance; automated tests never query Perplexity.
 
 ## Data isolation
 
-Always use the launcher. It stores configuration/history in `data\Select2AI`
+The marker-equipped EXE stores configuration/history in `data\Select2AI`
 and the WebView2 profile in `data\webview` beside the executable. The archive
 contains no user configuration, credentials or history. The generated data
 directory can contain secrets and private conversations; do not redistribute it.
-Launching the EXE directly uses the normal Windows APPDATA shared with Electron.
+Without the marker, the EXE uses normal Windows APPDATA shared with Electron.
 Back up wanted data before deleting the extracted folder.
 
 ## Optional browser context

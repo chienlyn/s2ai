@@ -56,6 +56,15 @@
     button:disabled { opacity:.4; cursor:default; }
     .in .save-ob { background:#f0f0f4; color:#555; }
     button.icon { width:34px; height:34px; padding:0; flex:none; align-items:center; justify-content:center; }
+    .sitem .badge { flex:none; font-size:10px; color:#777; border:1px solid #ddd; border-radius:5px; padding:0 4px; }
+    .sitem .newconv { background:none; border:0; color:#5265ad; cursor:pointer; font-size:12px; }
+    .m.botreq .c { border:1px solid #e0d9b8; background:#fdf8e3; border-radius:10px; padding:9px 12px; font-size:12.5px; }
+    .m.botreq .c .btns { margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; }
+    .m.botreq .c .btns button { border:1px solid #ccc; background:#fff; color:#333; border-radius:6px; padding:4px 12px; cursor:pointer; }
+    .m.botreq .c input, .m.botreq .c select { width:100%; margin:3px 0; border:1px solid #ddd; border-radius:6px; padding:5px 8px; font:inherit; font-size:12.5px; }
+    .m.botreq .c .q { margin:6px 0; overflow-wrap:anywhere; }
+    .m.assistant.partial .c { opacity:.75; }
+    .m .partial-mark { font-size:10px; color:#999; }
     button.icon:not([hidden]) { display:inline-flex; }
     button:focus-visible { outline:2px solid #5265ad; outline-offset:3px; }
     @media (max-width:560px) { .side { width:140px; } .in { flex-wrap:wrap; } .in textarea { flex-basis:100%; } }
@@ -108,6 +117,234 @@
     let chatConfig = null;
     let profileSnapshot = null, taskBusy = false, profileSwitching = false;
     let actionSession = false, actionContext = null, piReady = false;
+    let bot = null;              // {botId, convId, kind, botArchived, epoch, pending:null|{id,queued,uncertain?}}
+    const botConvs = new Map();  // botId -> BotConversation[] (sidebar cache)
+    let loadListGen = 0;         // latest-wins guard for overlapping loadList()
+    const botPendingReqs = new Set(); // answered server-request keys (re-show suppression)
+    function inBot() { return bot !== null; }
+    function botConvIsCurrent(convId) { return !!bot && bot.convId === convId; }
+    function botPendingFromOpen(pendingSend) {
+      if (!pendingSend?.requestId) return null;
+      const status = pendingSend.status || '';
+      const uncertain = status === 'unknown' || status === 'submitting';
+      return { id: pendingSend.requestId, queued: null, uncertain };
+    }
+    function botMarkUncertainProgress(message) {
+      if (!bot?.pending) return;
+      bot.pending.uncertain = true;
+      curAssistant = null;
+      requestId = bot.pending.id;
+      progressEnd(message);
+      updateControls();
+    }
+    function botPendingBlocksSend() { return !!bot?.pending; }
+    function botPendingShowsStop() { return !!bot?.pending && !bot.pending.uncertain; }
+    function botErr(e) { return typeof e === 'string' ? e : (e?.type ? (e.code ? e.type + ' ' + e.code : e.type) : String(e)); }
+    function botTitle(conv) { return conv.title || (conv.kind === 'canonical' ? '长聊' : '(无标题)'); }
+    function botAddMsg(role, text, opts = {}) {
+      const d = addMsg(role, text, opts.complete ?? true);
+      if (opts.partial) { d.classList.add('partial'); const mark = document.createElement('span'); mark.className = 'partial-mark'; mark.textContent = 'partial'; d.querySelector('.role').append(' · ', mark); }
+      return d;
+    }
+    function botReqCard(kind) {
+      const d = document.createElement('div'); d.className = 'm botreq';
+      d.innerHTML = '<div class="role"></div><div class="c"></div>';
+      d.querySelector('.role').textContent = {approval:'审批请求', clarify:'澄清请求', model:'模型确认'}[kind] || kind;
+      const c = d.querySelector('.c'); d.settle = (text) => { d.dataset.settled = '1'; c.replaceChildren(); c.textContent = text; };
+      document.getElementById('msgs').appendChild(d); scrollBottom(); return {d, c};
+    }
+    function botApprovalCard(p) {
+      const key = 'approval:' + p.hermesRequestId; if (botPendingReqs.has(key)) return;
+      const {d, c} = botReqCard('approval');
+      c.append(Object.assign(document.createElement('div'), {className:'q', textContent:(p.command || '') + (p.description ? ' — ' + p.description : '') + (p.toolName ? '（' + p.toolName + '）' : '')}));
+      const btns = document.createElement('div'); btns.className = 'btns';
+      const once = Object.assign(document.createElement('button'), {textContent:'允许一次'});
+      const deny = Object.assign(document.createElement('button'), {textContent:'拒绝'});
+      once.onclick = async () => { btns.remove(); try { await invoke('bot_approval_respond', {hermesRequestId:p.hermesRequestId, convId:p.convId, choice:'once'}); d.settle('已允许一次'); botPendingReqs.add(key); } catch(e) { showError(botErr(e)); } };
+      deny.onclick = async () => { btns.remove(); try { await invoke('bot_approval_respond', {hermesRequestId:p.hermesRequestId, convId:p.convId, choice:'deny'}); d.settle('已拒绝'); botPendingReqs.add(key); } catch(e) { showError(botErr(e)); } };
+      btns.append(once, deny); c.append(btns);
+    }
+    function botClarifyCard(p) {
+      const key = 'clarify:' + p.hermesRequestId; if (botPendingReqs.has(key)) return;
+      const {d, c} = botReqCard('clarify');
+      const inputs = [];
+      for (const q of p.questions || []) {
+        const qd = document.createElement('div'); qd.className = 'q';
+        qd.append(Object.assign(document.createElement('div'), {textContent:q.question}));
+        let input;
+        if (q.choices?.length) { input = document.createElement('select'); input.add(new Option('（不回答）','')); for (const ch of q.choices) input.add(new Option(ch, ch)); }
+        else { input = document.createElement('input'); input.placeholder = '回答（留空跳过）'; }
+        inputs.push({qid:q.qid, input}); qd.append(input); c.append(qd);
+      }
+      const btns = document.createElement('div'); btns.className = 'btns';
+      const send = Object.assign(document.createElement('button'), {textContent:'提交回答'});
+      const cancel = Object.assign(document.createElement('button'), {textContent:'取消'});
+      send.onclick = async () => {
+        const answers = {}; for (const {qid, input} of inputs) { const v = input.value; answers[qid] = v === '' ? null : v; }
+        btns.remove(); try { await invoke('bot_clarify_respond', {hermesRequestId:p.hermesRequestId, convId:p.convId, answers}); d.settle('已提交'); botPendingReqs.add(key); } catch(e) { showError(botErr(e)); }
+      };
+      cancel.onclick = async () => { btns.remove(); try { await invoke('bot_clarify_respond', {hermesRequestId:p.hermesRequestId, convId:p.convId, answers:{}}); d.settle('已取消'); botPendingReqs.add(key); } catch(e) { showError(botErr(e)); } };
+      btns.append(send, cancel); c.append(btns);
+    }
+    function botModelCard(p) {
+      const key = 'model:' + p.confirmId; if (botPendingReqs.has(key)) return;
+      const {d, c} = botReqCard('model');
+      c.append(Object.assign(document.createElement('div'), {className:'q', textContent:'模型 ' + (p.model || '') + '：' + (p.confirmMessage || '远端要求确认')}));
+      const btns = document.createElement('div'); btns.className = 'btns';
+      const allow = Object.assign(document.createElement('button'), {textContent:'确认使用该模型'});
+      const deny = Object.assign(document.createElement('button'), {textContent:'取消'});
+      allow.onclick = async () => { btns.remove(); try { await invoke('bot_confirm_model', {confirmId:p.confirmId, allow:true}); d.settle('已确认'); botPendingReqs.add(key); } catch(e) { showError(botErr(e)); } };
+      deny.onclick = async () => { btns.remove(); try { await invoke('bot_confirm_model', {confirmId:p.confirmId, allow:false}); d.settle('已取消'); botPendingReqs.add(key); } catch(e) { showError(botErr(e)); } };
+      btns.append(allow, deny); c.append(btns);
+    }
+    let botResyncGen = 0;
+    async function botHistoryResync() {
+      if (!bot?.convId) return;
+      const gen = ++botResyncGen;
+      const convId = bot.convId;
+      const msgs = document.getElementById('msgs');
+      try {
+        const h = await invoke('get_bot_history', {convId, limit: 200});
+        if (gen !== botResyncGen || bot?.convId !== convId) return;
+        // Unanswered approval/clarify cards are not transcript rows. A turn
+        // completion or reconnect resync must not throw them away.
+        const cards = [...msgs.querySelectorAll('.m.botreq')].filter(d => d.dataset.settled !== '1');
+        msgs.replaceChildren();
+        for (const e of h.entries) botAddMsg(e.role === 'user' ? 'user' : 'assistant', e.text, {partial: e.partial});
+        for (const card of cards) msgs.appendChild(card);
+        scrollBottom();
+      } catch (e) { showError(botErr(e)); }
+    }
+    listen('bot-event', e => {
+      const p = e.payload || {};
+      if (p.type === 'connectionState') {
+        // Dropped socket: keep pending uncertain; history refresh is async.
+        if (bot?.pending && (p.state === 'failed' || p.state === 'reconnecting')) {
+          botMarkUncertainProgress(p.state === 'failed' ? '连接失败 — 结果未知，未自动重发' : '连接中断 — 结果未知，未自动重发');
+          void botHistoryResync();
+        }
+        return;
+      }
+      if (p.type === 'botsChanged' || p.type === 'conversationsChanged') { loadList().catch(showError); return; }
+      if (p.type === 'modelGuardRequest') {
+        // Create/update runs inside Settings. The consent card belongs on that
+        // surface; settings.html listens for the same event. Showing it only
+        // in the hidden chat transcript makes Allow/Deny unreachable.
+        const settingsOpen = !document.getElementById('settings-view').hidden;
+        if (!settingsOpen && (!bot || bot.botId === p.botId)) botModelCard(p);
+        return;
+      }
+      if (!bot) return;
+      const mine = bot.pending && p.requestId === bot.pending.id;
+      const inConv = botConvIsCurrent(p.convId);
+      if (p.type === 'approvalRequest' && inConv) { botApprovalCard(p); return; }
+      if (p.type === 'clarifyRequest' && inConv) { botClarifyCard(p); return; }
+      if (p.type === 'sessionUpdate') {
+        // Conv-scoped frame (backend final contract): carries NO requestId —
+        // never attach to a local pending send. resync/resync-lost and
+        // unattributed message.complete → refresh authoritative history;
+        // delta/tool/status frames while our send streams are left to the
+        // request-scoped path; while nothing pending, refresh history for display.
+        if (!inConv) return;
+        if (bot.pending && ['message.delta','tool.start','tool.complete','status.update','message.complete'].includes(p.kind)) return;
+        if (['resync','resync-lost','message.complete','message.delta','status.update','tool.start','tool.complete'].includes(p.kind)) botHistoryResync();
+        return;
+      }
+      if (!mine) {
+        // Foreign/session-scoped event: resync history only when nothing local
+        // is streaming — never wipe our in-flight bubble on another client's turn.
+        if (inConv && !bot.pending && ['turnDelta','turnDone','turnError'].includes(p.type)) botHistoryResync();
+        return;
+      }
+      if (p.type === 'turnDelta') {
+        if (bot.pending) { bot.pending.uncertain = false; updateControls(); }
+        if (!curAssistant) curAssistant = botAddMsg('assistant', '');
+        curAssistant.answerText = (curAssistant.answerText || '') + p.text;
+        setPhase('生成中'); MarkdownView.render(curAssistant.querySelector('.c'), curAssistant.answerText); scrollBottom();
+      } else if (p.type === 'turnToolStart') { if (bot.pending) { bot.pending.uncertain = false; updateControls(); } setPhase('工具 · ' + p.name); }
+      else if (p.type === 'turnToolComplete') { setPhase('工具完成'); }
+      else if (p.type === 'turnStatus') {
+        if (['queued','steered','redirected'].includes(p.status)) { if (bot.pending) { bot.pending.queued = p.status; bot.pending.uncertain = false; updateControls(); } setPhase('已' + {queued:'排队', steered:'插队', redirected:'转向'}[p.status] + '…'); }
+        else if (p.status === 'unknown') { botMarkUncertainProgress('结果未知 — 未自动重发'); void botHistoryResync(); }
+        else setPhase(p.status);
+      }
+      else if (p.type === 'turnDone') {
+        if (curAssistant) { MarkdownView.render(curAssistant.querySelector('.c'), curAssistant.answerText || '', true); curAssistant = null; }
+        bot.pending = null; requestId = null; progressEnd(p.outcome === 'complete' ? '已完成' : p.outcome); updateControls(); botHistoryResync();
+      }
+      else if (p.type === 'turnError') {
+        if (curAssistant) { curAssistant.remove(); curAssistant = null; }
+        bot.pending = null; requestId = null; progressEnd('失败'); showError(botErr(p.error)); updateControls(); botHistoryResync();
+      }
+    });
+    async function openBotConv(botId, convId) {
+      if (busy || taskBusy || profileSwitching) return;
+      busy = true; updateControls();
+      try {
+        const row = (await invoke('list_bots')).find(b => b.id === botId);
+        if (!row) throw Error('Bot 不存在');
+        const open = await invoke('open_bot_conversation', {botId, convId});
+        messageTasks.reset(); artifacts.reset();
+        sid = null; actionSession = false; actionContext = null; profileSnapshot = null;
+        bot = {botId, convId: open.convId, kind: (botConvs.get(botId) || []).find(c => c.id === open.convId)?.kind || (convId ? 'chat' : 'canonical'), botArchived: row.archived, epoch: open.replayEpoch, pending: botPendingFromOpen(open.pendingSend)};
+        requestId = bot.pending?.id || null; curAssistant = null;
+        document.getElementById('msgs').innerHTML = '';
+        document.getElementById('retrieval-panel').hidden = true; showError();
+        if (bot.pending?.uncertain) progressEnd('发送结果未知 — 未自动重发'); else progressReset();
+        updateControls();
+        const h = await invoke('get_bot_history', {convId: open.convId, limit: 200});
+        for (const e of h.entries) botAddMsg(e.role === 'user' ? 'user' : 'assistant', e.text, {partial: e.partial});
+        await loadList(); scrollBottom();
+        const el = document.getElementById('backend-model');
+        const label = 'Bot · ' + row.name + ' · ' + (bot.kind === 'canonical' ? '长聊' : '会话') + (row.archived ? ' · 已归档（只读）' : '');
+        el.textContent = label; el.title = label;
+      } catch (e) { showError(botErr(e)); }
+      finally { busy = false; updateControls(); }
+    }
+    async function botSend() {
+      const inp = document.getElementById('inp');
+      const text = inp.value.trim(); if (!text || busy || taskBusy || profileSwitching) return;
+      if (bot.botArchived) { showError('已归档 bot 的会话为只读'); return; }
+      if (botPendingBlocksSend()) { showError(bot.pending?.uncertain ? '该会话已有未完结的发送 — 结果未知，未自动重发' : '该会话已有未完结的发送'); return; }
+      busy = true; showError();
+      const reqId = crypto.randomUUID();
+      // Claim the id before the IPC ack. complete-before-response emits
+      // turnDone while bot_send is still awaiting; assigning pending only
+      // after the ack drops that event and leaves the composer stuck.
+      bot.pending = {id: reqId, queued: null};
+      requestId = reqId;
+      updateControls();
+      inp.value = '';
+      botAddMsg('user', text); curAssistant = null;
+      progressBegin('已提交');
+      try {
+        const ack = await invoke('bot_send', {convId: bot.convId, requestId: reqId, text});
+        if (bot.pending && bot.pending.id === reqId && ack?.requestId && ack.requestId !== reqId) {
+          bot.pending.id = ack.requestId; requestId = ack.requestId;
+        }
+      } catch (e) {
+        const stillMine = bot.pending && bot.pending.id === reqId;
+        if (stillMine) {
+          if (e?.type === 'unknownSendResult') {
+            bot.pending.uncertain = true;
+            requestId = bot.pending.id;
+            progressEnd('发送结果未知 — 未自动重发');
+            void botHistoryResync();
+          } else {
+            bot.pending = null; requestId = null;
+            if (e?.type === 'sendBusy') showError('该会话已有未完结的发送');
+            else showError(botErr(e));
+            progressEnd('失败');
+          }
+        }
+      }
+      finally { busy = false; updateControls(); }
+    }
+    async function stopBot() {
+      if (!botPendingShowsStop()) return;
+      document.getElementById('stop').disabled = true; setPhase('停止中');
+      try { await invoke('bot_stop', {requestId: bot.pending.id}); } catch (e) { showError(botErr(e)); updateControls(); }
+    }
     const artifacts=ArtifactPanel.mount({workspace:document.getElementById('workspace'),button:document.getElementById('artifacts-button'),getSessionId:()=>sid,onError:showError});
     function effectiveProfile() { return profileSnapshot || actionContext?.profile || chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value) || null; }
     const messageTasks=MessageActions.mount({root:document.getElementById('msgs'),contentSelector:'.m > .c',windowKind:'chat',
@@ -125,6 +362,7 @@
       profileInfo();
     }
     function profileInfo() {
+      if (bot) return;   // bot label set by openBotConv; profile/MCP info does not apply
       const p = effectiveProfile();
       if (!progressTimer) {
         const backend=actionSession?actionContext:p;
@@ -216,19 +454,24 @@
     function progressReset() { progressStart=0;progressEnd(); }
     function updateControls() {
       const occupied=busy||taskBusy||profileSwitching;
-      document.getElementById('send').disabled = occupied || !document.getElementById('inp').value.trim();
-      document.getElementById('save').disabled = occupied || !sid;
-      document.getElementById('profile').disabled = occupied || actionSession;
-      document.querySelectorAll('#profile-choices button').forEach(button=>button.disabled=occupied);
-      document.getElementById('stop').hidden = !busy;
-      document.getElementById('stop').disabled = !piReady;
+      const botPending = botPendingBlocksSend();
+      const botStop = botPendingShowsStop();
+      document.getElementById('send').disabled = occupied || botPending || !document.getElementById('inp').value.trim();
+      document.getElementById('save').disabled = occupied || !sid || inBot();
+      document.getElementById('profile').disabled = occupied || actionSession || inBot();
+      document.querySelectorAll('#profile-choices button').forEach(button=>button.disabled=occupied||inBot());
+      document.getElementById('stop').hidden = inBot() ? !botStop : !requestId;
+      document.getElementById('stop').disabled = inBot() ? !botStop : !piReady;
       document.querySelector('.new').disabled = occupied;
       document.querySelectorAll('.delete').forEach(b => b.disabled = occupied);
+      document.getElementById('inp').disabled = !!bot?.botArchived;
+      document.getElementById('inp').placeholder = bot?.botArchived ? '已归档 bot — 会话只读' : '';
     }
 
     async function newSession(profileId = null) {
       if (busy || taskBusy) return;
       messageTasks.reset();profileSnapshot=null;
+      bot = null; botConvs.clear(); requestId = null;
       sid = null;
       artifacts.reset();
       actionSession=false; actionContext=null;
@@ -240,8 +483,61 @@
       showError(); updateControls(); await loadList();
     }
     async function loadList() {
+      const gen = ++loadListGen;
       const rows = await invoke('list_sessions');
-      const list = document.getElementById('slist'); list.replaceChildren();
+      if (gen !== loadListGen) return;
+      const frag = document.createDocumentFragment();
+      let nextBotConvs = null;
+      try {
+        const bots = await invoke('list_bots');
+        if (gen !== loadListGen) return;
+        nextBotConvs = new Map();
+        for (const b of bots || []) {
+          let convs = [];
+          try { convs = await invoke('list_bot_conversations', {botId: b.id}); } catch {}
+          if (gen !== loadListGen) return;
+          nextBotConvs.set(b.id, convs);
+          const label = document.createElement('div'); label.className = 'group';
+          label.textContent = 'Bot · ' + b.name + (b.archived ? '（已归档）' : '');
+          frag.append(label);
+          if (!convs.some(c => c.kind === 'canonical') && !b.archived) {
+            const item = document.createElement('div'); item.className = 'sitem';
+            item.onclick = () => openBotConv(b.id, null);
+            const title = document.createElement('span'); title.className = 'title'; title.textContent = '长聊';
+            const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = '长聊';
+            item.append(title, badge); frag.append(item);
+          }
+          for (const conv of convs) {
+            const item = document.createElement('div'); item.className = 'sitem' + (bot && bot.convId === conv.id ? ' on' : '');
+            item.dataset.id = conv.id; item.dataset.botId = b.id;
+            item.onclick = () => openBotConv(b.id, conv.id);
+            const title = document.createElement('span'); title.className = 'title'; title.textContent = botTitle(conv); title.title = title.textContent;
+            item.append(title);
+            if (conv.kind === 'canonical') { const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = '长聊'; item.append(badge); }
+            if (conv.kind !== 'canonical' && !b.archived) {
+              const del = document.createElement('button'); del.className = 'delete'; del.textContent = '×'; del.title = '删除会话';
+              del.onclick = async e => {
+                e.stopPropagation(); if (busy || taskBusy) return;
+                try { await invoke('bot_delete_conversation', {convId: conv.id}); if (bot?.convId === conv.id) await openBotConv(b.id, null); else await loadList(); }
+                catch (error) { showError(error); }
+              };
+              item.append(del);
+            }
+            frag.append(item);
+          }
+          if (!b.archived) {
+            const item = document.createElement('div'); item.className = 'sitem';
+            const add = document.createElement('button'); add.className = 'newconv'; add.textContent = '＋ 新会话';
+            add.onclick = async () => {
+              if (busy || taskBusy) return;
+              try { const conv = await invoke('create_bot_conversation', {botId: b.id, title: null}); await openBotConv(b.id, conv.id); }
+              catch (error) { showError(error); }
+            };
+            item.append(add); frag.append(item);
+          }
+        }
+      } catch {}
+      if (gen !== loadListGen) return;
       for (const source of ['action', 'chat']) {
         const groups = new Map();
         for (const row of rows.filter(r => r.source === source)) {
@@ -250,9 +546,9 @@
           groups.get(date).push(row);
         }
         if (!groups.size) continue;
-        const label = document.createElement('div'); label.className = 'group'; label.textContent = source === 'action' ? '划词' : '聊天'; list.append(label);
+        const label = document.createElement('div'); label.className = 'group'; label.textContent = source === 'action' ? '划词' : '聊天'; frag.append(label);
         for (const [date, sessions] of groups) {
-          const heading = document.createElement('div'); heading.className = 'group'; heading.textContent = date; list.append(heading);
+          const heading = document.createElement('div'); heading.className = 'group'; heading.textContent = date; frag.append(heading);
           for (const row of sessions) {
             const item = document.createElement('div'); item.className = 'sitem' + (row.id === sid ? ' on' : ''); item.dataset.id = row.id;
             item.onclick = () => openS(row.id);
@@ -263,18 +559,25 @@
               try { await invoke('delete_session', {id:row.id}); if (sid === row.id) await newSession(); else await loadList(); }
               catch (error) { showError(error); }
             };
-            item.append(title, del); list.append(item);
+            item.append(title, del); frag.append(item);
           }
         }
+      }
+      if (gen !== loadListGen) return;
+      document.getElementById('slist').replaceChildren(frag);
+      if (nextBotConvs) {
+        botConvs.clear();
+        for (const [botId, convs] of nextBotConvs) botConvs.set(botId, convs);
       }
       updateControls();
     }
     async function openS(id) {
       if (busy || taskBusy || profileSwitching) return;
-      busy = true; updateControls();
+      busy = true; requestId = null; updateControls();
       try {
         const s = await invoke('get_session', { id });
         if (!s) return;
+        bot = null;
         actionSession=s.source==='action'; actionContext=s.actionContext;
         profileSnapshot=s.profileSnapshot;
         progressReset();
@@ -294,9 +597,10 @@
       finally { busy = false; updateControls(); }
     }
     async function send() {
+      if (inBot()) return botSend();
       const inp = document.getElementById('inp');
       const text = inp.value.trim(); if (!text || busy || taskBusy || profileSwitching) return;
-      busy = true; piReady=false; updateControls(); showError(); requestId = crypto.randomUUID(); progressBegin();
+      busy = true; piReady=false; requestId = crypto.randomUUID(); updateControls(); showError(); progressBegin();
       inp.value = '';
       document.getElementById('retrieval-panel').hidden = true;
       try {
@@ -332,7 +636,7 @@
     function scrollBottom() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; }
 
     listen('ai-event', (e) => {
-      if (!curAssistant || e.payload.requestId !== requestId) return;
+      if (inBot() || !curAssistant || e.payload.requestId !== requestId) return;
       const c = curAssistant.querySelector('.c');
       const ev = e.payload.event;
       if (ev.type === 'retrieval') {
@@ -357,13 +661,14 @@
     });
 
     async function stopPi() {
+      if (inBot()) return stopBot();
       if(!requestId) return;
       document.getElementById('stop').disabled=true; setPhase('停止中');
       try { await invoke('stop_pi',{requestId}); } catch(error) { showError(error);updateControls(); }
     }
 
     async function saveToOb() {
-      if (!sid) return alert('无会话');
+      if (inBot() || !sid) return alert('Bot 会话不支持 Obsidian 保存');
       const s = await invoke('get_session', { id: sid });
       if (!s || !s.messages || !s.messages.length) return alert('会话为空');
       const user = s.messages.filter(m => m.role === 'user').map(m => m.content).join('\n\n');
