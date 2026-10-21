@@ -15,7 +15,8 @@ the app to recover when that tunnel becomes ready after application startup.
 - Missing credentials remain setup-required. Authentication/peer rejection
   stops automatic retry. Reconnect never automatically resends user messages.
 - Offline service is a visible failure, not an assurance of perpetual uptime.
-  Preserve the published alpha.26 tag and assets; this is local alpha.27 work.
+  Preserve the published alpha.26 tag and assets. Implemented locally as
+  alpha.27 (`ef0d348`); not tagged or published.
 
 ## Verification
 

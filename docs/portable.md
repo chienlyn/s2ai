@@ -1,7 +1,8 @@
 # Select2AI portable preview — Windows x64
 
-Working-tree version **0.3.0-alpha.27** (unsigned local preview, not published).
-The latest GitHub prerelease is alpha.26; repository access is required.
+Source version **0.3.0-alpha.28** (unsigned local preview, not tagged or
+published). The latest GitHub prerelease is alpha.26; repository access is
+required.
 Exit the previous version from its tray before starting this one. Keep existing
 configuration/history backed up; no data is bundled with the download. See the
 [local iteration notes](releases/v0.3.0-alpha.27.md) for verification and limits.
@@ -134,7 +135,9 @@ shows the session backend and configured model (a hint, not backend-confirmed
 identity); the right side shows observed stage and elapsed time, then completed,
 stopped or failed. Pi/CLI models that cannot be resolved are labeled backend-owned.
 Opening another history item resets the transient stage to ready. The history
-panel decoration is removed; the top toggle and Ctrl+B still open it.
+panel decoration and the top toggle icon are removed. Ctrl+B still opens and
+closes it; the blank space left of 新建会话 opens it, and a right-click inside
+the open panel closes it.
 
 For OpenCode Profiles or actions, enable tools mode, read MCP names from the
 dedicated profile, explicitly select trusted servers and Save. The source uses
@@ -177,7 +180,9 @@ and bytes received. Private stderr, tool arguments and retrieval bodies are
 never shown.
 
 Session history is hidden on startup and whenever the chat window is activated
-by the global shortcut or tray; the ☰ toggle expands it. The 新建会话 button
+by the global shortcut or tray. Ctrl+B expands and collapses it; the blank
+space left of 新建会话 expands it, and a right-click in the open panel
+collapses it. The 新建会话 button
 now sits in the main chat top bar next to Profile/settings and stays disabled
 while a request is running.
 

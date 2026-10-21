@@ -5,15 +5,20 @@ question of bundling a pi-coding-agent SDK, and opening actions to arbitrary
 user-configured AI CLIs. The historical analysis below remains context; this
 current-status section supersedes its proposed implementation order.
 
-## Current delivery and next priorities — alpha.26 prerelease
+## Current delivery and next priorities — local alpha.28, published alpha.26
 
 Status updated 2026-10-21. This section supersedes the historical analysis below.
 
-- **Local alpha.27:** the approved startup-recovery fix reuses bounded Hermes
-  retry while the service/tunnel starts. The workstation tunnel task also has
-  periodic recovery. Rust reports 66 passed, 0 failed, 3 ignored; real EXE
-  delayed-service recovery and startup auth rejection checks pass. This is not
-  a new GitHub release or full desktop sign-off. See
+- **Current source:** `0.3.0-alpha.28`, local and not tagged or published. The
+  history toggle icon is removed. Ctrl+B remains, the blank space left of
+  新建会话 shows the panel, and a right-click in the open panel hides it. See
+  [alpha.28 notes](../releases/v0.3.0-alpha.28.md). No desktop suite is claimed
+  for this slice.
+- **Alpha.27, included:** the approved startup-recovery fix reuses bounded
+  Hermes retry while the service/tunnel starts. The workstation tunnel task
+  also has periodic recovery. Rust reports 66 passed, 0 failed, 3 ignored;
+  real EXE delayed-service recovery and startup auth rejection checks pass.
+  This is not full desktop sign-off. See
   [alpha.27 local evidence](../releases/v0.3.0-alpha.27.md).
 - **Delivered:** [v0.3.0-alpha.26](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)
   is published in the private GitHub repository, with standalone Windows EXE,
@@ -32,12 +37,11 @@ Status updated 2026-10-21. This section supersedes the historical analysis below
   tray exit, and the earlier full WebView2 suite is not green. Historical
   focused passes do not establish current full acceptance. See
   [alpha.26 verification and limitations](../releases/v0.3.0-alpha.26.md).
-- **Recommended next iteration:** alpha.27 should prioritize reproducing and
-  resolving the tray-exit timeout and full-suite failures, then validating the
-  final packaged EXE in both storage modes and existing real-provider workflows.
-  [Next-alpha gates](2026-10-21-next-alpha-gates.md) owns the proposed order and
-  exit criteria. Only startup recovery has since been approved; no new feature
-  scope or beta is approved by this recommendation.
+- **Still open on alpha.27:** reproduce and resolve the tray-exit timeout and
+  full-suite failures, then validate the final packaged EXE in both storage
+  modes and existing real-provider workflows. Startup recovery is done;
+  [Next-alpha gates](2026-10-21-next-alpha-gates.md) owns the remaining order
+  and exit criteria. No new feature scope or beta is approved.
 - **Deferred:** cron UI, Bot memory inspection and remote artifact bridging
   remain behind protocol/acceptance gates. Artifact editing, richer media,
   shared-directory attribution, runtime bundling and new provider adapters are

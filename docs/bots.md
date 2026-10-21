@@ -194,6 +194,8 @@ limits are recorded in the release notes.
 ## Related docs
 
 - [Portable preview](portable.md) — version line and first-run context
-- [Next-alpha gates](plans/2026-10-21-next-alpha-gates.md) — what is underway versus what is proven
+- [Next-alpha gates](plans/2026-10-21-next-alpha-gates.md) — remaining acceptance versus what is proven
 - [v0.3.0-alpha.25 release notes](releases/v0.3.0-alpha.25.md)
 - [v0.3.0-alpha.26 release notes](releases/v0.3.0-alpha.26.md) — unified EXE launch
+- [v0.3.0-alpha.27 release notes](releases/v0.3.0-alpha.27.md) — local startup recovery, not published
+- [v0.3.0-alpha.28 release notes](releases/v0.3.0-alpha.28.md) — history panel without a toggle icon

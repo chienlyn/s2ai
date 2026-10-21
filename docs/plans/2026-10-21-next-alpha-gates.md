@@ -1,14 +1,16 @@
 # Next-alpha gates
 
-Date: 2026-10-21. Local product version strings are `0.3.0-alpha.27`
-(`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
-The approved startup-recovery slice is implemented locally: saved connections
-use bounded startup retry, and this Windows workstation's separate tunnel task
-now has a one-minute recovery trigger. Rust: 66 passed, 0 failed, 3 ignored;
-release EXE delayed-service recovery passes in normal/portable modes, HTTP401
-stops retry, and the task restored a deliberately stopped listener in 33 s.
-See [alpha.27 evidence and limits](../releases/v0.3.0-alpha.27.md).
-This does not close the earlier full storage/UI acceptance gaps below.
+Date: 2026-10-21. Product version strings are `0.3.0-alpha.28`
+(`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`). There is
+no `v0.3.0-alpha.28` tag. Alpha.28 only changes history-panel controls; the
+alpha.27 evidence below is unchanged. The approved
+startup-recovery slice is in that commit: saved connections use bounded startup
+retry, and this Windows workstation's separate tunnel task now has a one-minute
+recovery trigger. Rust: 66 passed, 0 failed, 3 ignored; release EXE
+delayed-service recovery passes in normal/portable modes, HTTP401 stops retry,
+and the task restored a deliberately stopped listener in 33 s. See
+[alpha.27 evidence and limits](../releases/v0.3.0-alpha.27.md). This does not
+close the earlier full storage/UI acceptance gaps below.
 
 [Alpha.26 is published](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)
 as an unsigned prerelease in the private GitHub repository. Its source snapshot
@@ -29,8 +31,9 @@ remains blocked.**
 
 ## Recommended alpha.27 order and exit criteria
 
-Local alpha.27 implementation has begun. This plan itself authorizes no live
-writes, deployment or new feature beyond the separately approved startup fix.
+The startup-recovery slice is committed locally and is not the whole of
+alpha.27. This plan itself authorizes no live writes, deployment or new feature
+beyond that already approved fix.
 
 1. **Reproduce before fixing:** capture the final EXE hash, owned process state
    and logs for the storage test's tray-exit timeout, the Hermes fixture timeout

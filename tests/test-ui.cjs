@@ -254,6 +254,8 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'session history sidebar hidden on startup');
   assert.equal(await chat.evaluate('document.querySelector("#progress-text").textContent'), '就绪', 'persistent status is ready on startup');
   assert.equal(await chat.evaluate('!!document.querySelector(".side .history-icon, .side .head")'),false,'history decoration and empty header removed');
+  assert.equal(await chat.evaluate('!!document.querySelector(".top button[title*=\"侧栏\"]")'), false, 'history toggle icon is hidden');
+  assert.equal(await chat.evaluate('!document.getElementById("history-reveal").hidden'), true, 'blank space left of new session reveals history');
   await checkIconControls(chat, {settings:'设置',new:'新建会话',send:'发送',save:'存到 Obsidian'}, '消息');
   assertSingleTaskbarEntry();
   await chat.screenshot('parity-startup-chat');
@@ -355,7 +357,13 @@ const server = http.createServer(async (req, res) => {
   await chat.call('Emulation.clearDeviceMetricsOverride');
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'b',code:'KeyB',modifiers:2,windowsVirtualKeyCode:66});
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'Ctrl+B expands the hidden sidebar');
+  assert.equal(await chat.evaluate('document.getElementById("history-reveal").hidden'), true, 'reveal target hides while history is open');
   await chat.screenshot('parity-chat-sidebar');
+  await chat.evaluate(`document.querySelector('.side').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'right-click on history panel hides it');
+  assert.equal(await chat.evaluate('!document.getElementById("history-reveal").hidden'), true, 'reveal target returns after history hides');
+  await chat.evaluate('document.getElementById("history-reveal").click()');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'click left of new session shows history');
   await chat.evaluate('toggleSide()');
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'sidebar collapses again');
   await chat.screenshot('parity-chat-collapsed');
@@ -1881,7 +1889,7 @@ const server = http.createServer(async (req, res) => {
   } else {
     await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'global shortcut restores hidden chat');
     assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
-    await chat.evaluate('document.querySelector(".side").hidden = false');
+    await chat.evaluate('setSide(true)');
     assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex');
     nativeTray('Hotkey');
     await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'shortcut hides chat again');

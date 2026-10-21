@@ -64,13 +64,21 @@ see the release notes for the storage-test timeout and remaining acceptance gaps
 See [portable testing instructions](docs/portable.md) for browser context setup and the
 [Hermes Bots guide](docs/bots.md) for dashboard `/api/ws` role bots (alpha.24).
 
+### 0.3.0-alpha.28 — history panel without a toggle icon
+
+Current source version: **0.3.0-alpha.28**, local and not tagged or published.
+The latest GitHub prerelease remains **alpha.26**. The history toggle icon is
+gone. Ctrl+B still shows and hides the panel. Click the blank space immediately
+left of **新建会话** to show it; while it is open, right-click any of its space
+to hide it. See [local iteration notes](docs/releases/v0.3.0-alpha.28.md).
+
 ### 0.3.0-alpha.27 — local startup recovery
 
-Current development version: **0.3.0-alpha.27**, not published. The latest
-GitHub prerelease remains **alpha.26**. Saved Hermes connections now retry
-startup transport failures with bounded backoff while a local service/tunnel
-starts; authentication rejection still stops retry and no prompts are resent.
-See [local iteration notes and acceptance limits](docs/releases/v0.3.0-alpha.27.md).
+Alpha.27 is included in the current tree and was not published. Saved Hermes
+connections now retry startup transport failures with bounded backoff while a
+local service/tunnel starts; authentication rejection still stops retry and no
+prompts are resent. See
+[local iteration notes and acceptance limits](docs/releases/v0.3.0-alpha.27.md).
 The workstation's SSH tunnel task is separate machine setup, not bundled.
 
 ### 0.3.0-alpha.26 — one EXE launch entry point
