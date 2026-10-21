@@ -70,9 +70,10 @@ Current source version: **0.3.0-alpha.28**, local and not tagged or published.
 The latest GitHub prerelease remains **alpha.26**. The history toggle icon is
 gone, and **新建会话** and **设置** sit at the normal left edge of the header.
 Ctrl+B still shows and hides the panel. A left click on the blank header to
-the right of **设置** does the same; clicks on the header buttons do not.
-While the panel is open, right-click any of its space to hide it too. See
-[local iteration notes](docs/releases/v0.3.0-alpha.28.md).
+the right of **设置** does the same; a right click there hides the chat window
+to the tray, the same result as its close button. Clicks on the header buttons
+do neither. While the panel is open, right-click any of its space to hide it
+too. See [local iteration notes](docs/releases/v0.3.0-alpha.28.md).
 
 ### 0.3.0-alpha.27 — local startup recovery
 

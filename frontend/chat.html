@@ -435,6 +435,11 @@
       if (e.target.closest('button, a, input, textarea, select')) return;
       toggleSide();
     });
+    document.querySelector('.top').addEventListener('contextmenu', e => {
+      if (e.target.closest('button, a, input, textarea, select')) return;
+      e.preventDefault();
+      window.__TAURI__.window.getCurrentWindow().close().catch(showError);
+    });
     document.querySelector('.side').addEventListener('contextmenu', e => {
       const side = document.querySelector('.side');
       if (side.hidden || e.target.closest('a, input, textarea, select')) return;

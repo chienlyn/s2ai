@@ -364,6 +364,11 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left click on blank header shows history');
   await chat.evaluate(`document.querySelector('#new').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'header buttons do not toggle history');
+  assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'chat is visible before blank-header close');
+  await chat.evaluate(`document.querySelector('.top').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'right click on blank header hides chat');
+  await chat.evaluate('window.__TAURI__.core.invoke("show_chat")');
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'chat restores after blank-header close');
   await chat.evaluate(`document.querySelector('.side').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'right-click on history panel hides it');
   await chat.evaluate('toggleSide()');
