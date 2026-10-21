@@ -1,16 +1,54 @@
 # Next-alpha gates
 
 Date: 2026-10-21. Product version strings are `0.3.0-alpha.26`
-(`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`). Local
-alpha.25 packaging and focused acceptance are complete, with the full UI
-suite failure noted below. Nothing in this note is a GitHub
-release, deployment or beta sign-off.
+(`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
+[Alpha.26 is published](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)
+as an unsigned prerelease in the private GitHub repository. Its source snapshot
+was synchronized to the Windows and t14 development directories; both frontend
+builds and the Windows release build passed. Serial Rust: 64 passed, 0 failed,
+3 ignored. The standalone EXE, portable ZIP and checksum attachments were
+verified against GitHub SHA256 digests. Subsequent status-document updates do
+not change that release snapshot. Publication is not beta sign-off.
 
 **Alpha.25** is the prior Bot stability slice, retained in the current tree.
 **Alpha.26** unifies normal/portable EXE launch and exposes storage locations;
 it does not add cron. See [alpha.26 notes](../releases/v0.3.0-alpha.26.md) for
-its separate acceptance. Cron remains a future slice behind the technical gates
-below. **Beta.1** is not entered by finishing either slice on paper.
+historical versus release-rebuild evidence. The latest storage rerun failed at
+normal-mode `tray Exit`; subsequent portable/startup-error checks did not run.
+The full WebView2 suite remains non-green. **Alpha.27 is a recommended
+stabilization slice, not approved feature scope. Beta.1 remains blocked.**
+
+## Recommended alpha.27 order and exit criteria
+
+Keep the product version at alpha.26 until the next implementation/release
+actually begins. This plan authorizes no live writes, deployment or new feature.
+
+1. **Reproduce before fixing:** capture the final EXE hash, owned process state
+   and logs for the storage test's tray-exit timeout, the Hermes fixture timeout
+   and the full-suite text-selection failure. Determine whether each failure is
+   in app behavior or test automation; the causes are not established yet. Do not
+   weaken assertions merely to obtain a pass.
+2. **Restore repeatable acceptance:** address confirmed causes in their owning
+   code or harness, then rerun serial Rust, the complete storage acceptance and
+   the complete Windows WebView2 suite against the final release EXE. Require
+   documented repeat passes without bypassing failed sections; exercise both
+   marker modes, opposite-root non-writes, startup failure and owned-process
+   cleanup. Earlier-binary passes cannot satisfy this exit criterion.
+3. **Check existing real workflows:** with explicit authorization for model calls
+   or remote writes, verify Pi/OpenCode follow-up, reopen, Stop/timeout and no
+   leftover processes; separately accept Hermes writes, production TLS and
+   credential recovery. Record live-service results separately from fixtures.
+4. **Close distribution gaps:** exercise upgrade backup/rollback and a clean
+   Windows environment. If publishing an installer, test install/uninstall;
+   build success alone is insufficient. Resolve or explicitly disposition the
+   `main`-only CI trigger versus default `master` and the t14 GitHub TLS fetch
+   failure. Neither was changed during alpha.26 publication; SSH bundle transfer
+   completed the t14 source/tag synchronization.
+
+Alpha.27 release notes must identify the exact tested source/package and any
+remaining failures. Do not move the published alpha.26 tag or replace its assets
+with later fixes. Cron, memory inspection and remote artifacts stay deferred
+until their separate gates below are met; stabilization does not approve them.
 
 Sources, all read-only relative to this note:
 
@@ -22,10 +60,11 @@ Sources, all read-only relative to this note:
 | `.amp/in/artifacts/next-bot-memory-continuity.md` | Static memory/continuity survey. No live profile or memory file was read. |
 | `.amp/in/artifacts/next-package-acceptance.md` | Non-destructive alpha.24 package hashes and documented upgrade gaps. |
 
-Current-tree checks combine source inspection with the alpha.25 Windows runs
-listed below. A passing focused segment is not a full-suite green run.
+The historical Bot evidence below combines source inspection with alpha.25
+Windows runs. Alpha.26 rebuild results above supersede it for current package
+acceptance. A passing focused segment is not a full-suite green run.
 
-## Fixes underway versus proven
+## Retained Bot fixes versus historical proof
 
 | Item | Development tree | Proven |
 |---|---|---|
@@ -38,8 +77,8 @@ listed below. A passing focused segment is not a full-suite green run.
 | Reconnect loop exhaustion | The current reconnect generation now flips to `Failed` after readiness timeout or 30 dial failures. Production backoff is unchanged. | Real 5s readiness timeout is exercised by Rust. The 30-attempt transport exhaustion boundary is implemented but not run. |
 | Concurrent sidebar refresh | Latest-generation checks and a detached fragment commit DOM and conversation cache together. | Actual old/current-source probe reproduces old duplicate rows and stale cache, fixed output stays unique/current. Six concurrent refreshes also pass on alpha.25 WebView2. |
 
-Do not treat the development-tree column as a published release.
-The version bump alone does not prove the alpha.25 executable or ZIP.
+The implementation is now included in published alpha.26. The proof column
+still identifies the actual tested iteration; publication does not rerun it.
 
 Final alpha.25 evidence: `.amp/in/artifacts/alpha25-final-rust.log` records
 63 passed, 0 failed, 3 ignored. Default-parallel runs on the prior development
@@ -82,9 +121,9 @@ Exit checks (backend Rust and prior-binary restart evidence do not replace full 
 - A25-2: HTTP 401 at upgrade, and JSON-RPC 4401/401 on the live socket, both
   end in `failed` with automatic redial stopped. Explicit reconnect may dial
   once.
-- A25-4 manual data-root check: portable `Start-Select2AI.cmd` and a direct EXE
-  do not write each other's `Select2AI` directory. Backup happens before any
-  upgrade. This note does not add that checklist to release notes.
+- Current data-root check: the same EXE with/without `portable.ini` must not write
+  the other mode's configuration/history or WebView2 directory. Alpha.25 used a
+  CMD launcher; alpha.26 no longer does. Backup happens before any upgrade.
 
 ## Cron — deferred beyond alpha.26
 
@@ -174,15 +213,16 @@ Do not mix it with the older `.amp/in/artifacts/alpha24/` ZIP.
 | NSIS install and uninstall | Not exercised (alpha.24 release note; package report §10). |
 | Clean machine without WebView2 or prior `%APPDATA%\Select2AI` | Untested. |
 | SmartScreen / unknown publisher | Untested. Unsigned preview; updater artifacts off. |
-| Portable versus roaming data roots | Passed on final alpha.25 EXE with disposable roots: real launcher/direct launch, distinct seeded sessions/config, IPC save, opposite manifest unchanged and WebView2 redirected. This did not modify or upgrade real user data. |
+| Portable versus roaming data roots | Earlier alpha.25 launcher/direct and alpha.26 marker-mode checks passed on disposable roots. The latest alpha.26 storage rerun timed out at normal-mode tray exit before portable checks; current full acceptance remains open. No real user-data upgrade was tested. |
 | Upgrade backup and rollback | Operator procedure only. No in-app backup. `config.rs` still truncates by direct overwrite; that is a known crash window, not a fixed beta feature. |
-| Stale EXE / skipped launcher / ZIP-preview launch | Documented hazards. Hash the launched binary before any sign-off. |
+| Stale EXE / wrong or missing marker / ZIP-preview launch | Documented hazards. Alpha.26 uses no launcher. Fully extract and hash the launched EXE; verify the intended storage mode before sign-off. |
 | Real Pi/OpenCode multi-step, reopen, Stop/timeout with no leftover process | Required by the alpha.15 beta sentence. Fixtures do not replace the real CLI. |
 | Real Hermes write, production `wss://`, token rotation, DPAPI success and corrupt-blob failure | Manual. Missing-credential setup-required is the cited fixture, not a successful decrypt. |
 | Physical Ctrl-hold, Word, Chrome | Not part of the package hash gate. |
 | Single instance, mouse-up activation, Obsidian completion, Electron non-text history | Still open roadmap items. Not alpha.25 gates unless the beta bar is explicitly widened. |
 
-Beta.1 stays blocked until the alpha.25 exit checks have fixture evidence, the
-same-data restart check has passed, and the Windows data-root / upgrade
-checklist has been run by someone who can see the machine. Real model calls,
-live Hermes writes, and cron execution are not implied by that checklist.
+Beta.1 stays blocked by the current-build storage/full-UI failures and unclosed
+Windows distribution gates. Require same-data restart/no-resubmit evidence on
+the final candidate, not only the earlier alpha.24 EXE, plus the relevant real
+workflow and upgrade checks above. Fixture/package checks do not establish real
+model calls, live Hermes writes or cron execution; cron remains separately gated.

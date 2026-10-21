@@ -5,41 +5,37 @@ question of bundling a pi-coding-agent SDK, and opening actions to arbitrary
 user-configured AI CLIs. The historical analysis below remains context; this
 current-status section supersedes its proposed implementation order.
 
-## Current delivery and next priorities — alpha.23 local preview
+## Current delivery and next priorities — alpha.26 prerelease
 
-- Public release remains alpha.12. Local unsigned portable iterations now reach
-  alpha.23; they are not published releases or a general stability guarantee.
-- Implemented locally: Pi/OpenCode/custom-CLI Profile backends, independent
-  message-action handoff, task stages, persistent Pi RPC sessions, configured
-  model hints, selected native OpenCode MCP and the single chat status bar.
-  See the individual [iteration notes](../releases/v0.3.0-alpha.23.md).
-- Alpha.23 moves Profile selection from a dedicated chat icon to immediately
-  visible settings choices. Settings → choose opens a fresh chat without Save,
-  while retaining unsaved settings drafts, configured defaults and frozen
-  historical snapshots. Frontend/release builds, Rust checks and the full real
-  WebView2 regression passed; screenshots and portable ZIP were checked. See
-  [design log](2026-10-21-settings-profile-choice-design.md).
-- Local-machine MCP configuration separately enabled seven actually tested
-  services for Pi/OpenCode; four Z.AI services remain disabled due to an expired
-  subscription. Credentials and installed runtimes are not distributable app
-  features. See [local setup record](2026-10-20-local-native-mcp-design.md).
-- **Implemented: alpha.22 session artifacts (local portable preview).**
-  Conditional right panel, rendered Markdown/raw view, safe local relative
-  images, raster image preview/zoom, file/location actions and history restore;
-  narrow windows switch between chat and artifacts. Discovery verifies actual
-  new/changed files in owned workspaces, not model claims, and excludes shared
-  CLI directories/native credential trees. Frontend/release builds, 21 Rust
-  tests and full real WebView2 regressions pass; screenshots and ZIP/hash were
-  checked locally. Real provider generation and default-app opening remain
-  manual acceptance checks. Implementation is uncommitted working-tree work,
-  not pushed or published. See [design/verification log](2026-10-20-artifact-panel-design.md).
-- Deferred: artifact editing, audio/video, embedded PDF, continuous filesystem
-  watching, shared-directory attribution, SDK/runtime bundling and new
-  provider-specific CLI adapters. TUI embedding remains out of scope.
-- Next priority: manual acceptance of artifact generation/opening with existing
-  trusted Pi/OpenCode setups, then stability/distribution and non-author user
-  acceptance. No subsequent feature scope is approved yet; these iterations
-  do not make the existing GA/signing/onboarding gaps vanish.
+Status updated 2026-10-21. This section supersedes the historical analysis below.
+
+- **Delivered:** [v0.3.0-alpha.26](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)
+  is published in the private GitHub repository, with standalone Windows EXE,
+  portable ZIP and SHA256 files. Local Windows and t14 development sources are
+  synchronized. Earlier release tags are preserved; alpha.24/.25 are included
+  iterations, not separately published releases.
+- **Implemented:** API/Pi/OpenCode/custom-CLI Profiles, persistent Pi sessions,
+  message actions, task status, selected native OpenCode MCP, local session
+  artifacts and settings Profile quick choice; alpha.24/.25 add persistent
+  Hermes role Bots and send/reconnect safety, and alpha.26 adds marker-selected
+  normal/portable storage with one EXE entry point. Credentials and installed
+  model runtimes remain external, not distributable app features.
+- **Verification:** committed-source Windows release and t14 frontend builds
+  pass; serial Rust tests report 64 passed, 0 failed, 3 ignored. Uploaded asset
+  hashes match local files. The latest storage run timed out at normal-mode
+  tray exit, and the earlier full WebView2 suite is not green. Historical
+  focused passes do not establish current full acceptance. See
+  [alpha.26 verification and limitations](../releases/v0.3.0-alpha.26.md).
+- **Recommended next iteration:** alpha.27 should prioritize reproducing and
+  resolving the tray-exit timeout and full-suite failures, then validating the
+  final packaged EXE in both storage modes and existing real-provider workflows.
+  [Next-alpha gates](2026-10-21-next-alpha-gates.md) owns the proposed order and
+  exit criteria. This recommendation does not approve new feature scope or beta.
+- **Deferred:** cron UI, Bot memory inspection and remote artifact bridging
+  remain behind protocol/acceptance gates. Artifact editing, richer media,
+  shared-directory attribution, runtime bundling and new provider adapters are
+  not this stabilization slice. TUI embedding remains out of scope. Signing,
+  clean-machine/upgrade acceptance and non-author user validation remain open.
 
 ## 1. Where the product stands
 
