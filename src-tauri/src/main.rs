@@ -353,6 +353,11 @@ fn set_action_pinned(app: AppHandle, pinned: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn toggle_action(app: AppHandle) {
+    toggle_window(&app, "action");
+}
+
+#[tauri::command]
 fn show_action(app: AppHandle) -> Result<(), String> {
     let window = app.get_webview_window("action").ok_or("action unavailable")?;
     window.unminimize().map_err(|e| e.to_string())?;
@@ -1229,6 +1234,7 @@ fn main() {
             hide_action,
             set_action_pinned,
             show_action,
+            toggle_action,
             get_selection,
             get_context_status,
             get_config,

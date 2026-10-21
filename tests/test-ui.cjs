@@ -799,6 +799,12 @@ const server = http.createServer(async (req, res) => {
   await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'current answer reopened from chat');
   assert.equal(await action.evaluate('document.querySelector("#out").textContent'), answerBeforeReopen);
   assert.equal(requestCount, beforeReopen, 'reopen must not send another AI request');
+  await chat.evaluate('document.querySelector("#action").click()');
+  await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'second action-icon click hides the action window');
+  assert.equal(requestCount, beforeReopen, 'hiding the action window sends no AI request');
+  await chat.evaluate('document.querySelector("#action").click()');
+  await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'third action-icon click shows the action window');
+  assert.equal(await action.evaluate('document.querySelector("#out").textContent'), answerBeforeReopen, 'toggle preserves the current answer');
   await action.evaluate('document.querySelector("#out").scrollTop=0');
   await action.screenshot('parity-action-reopened');
   const hostile = '<img src=x onerror="window.__markdownAttackExecuted=true">\n\n[jump](javascript:alert(1))';

@@ -186,7 +186,9 @@ Session history is hidden on startup and whenever the chat window is activated
 by the global shortcut or tray. Ctrl+B expands and collapses it. A left click
 on blank header space to the right of 设置 does the same, and a right click
 there hides the chat window to the tray. Neither gesture is triggered by the
-header buttons. A right-click in the open panel also collapses it. The 新建会话 button
+header buttons. A right-click in the open panel also collapses it. The
+**划词回答** icon, once an action exists, shows the action window on one click
+and hides it on the next without sending another request. The 新建会话 button
 now sits in the main chat top bar next to Profile/settings and stays disabled
 while a request is running.
 

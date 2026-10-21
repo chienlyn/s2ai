@@ -74,6 +74,9 @@ the right of **设置** does the same; a right click there hides the chat window
 to the tray, the same result as its close button. Clicks on the header buttons
 do neither. While the panel is open, right-click any of its space to hide it
 too. See [local iteration notes](docs/releases/v0.3.0-alpha.28.md).
+The **划词回答** icon toggles the action window: the first click shows the
+current answer, and the next click hides that window. It stays hidden until
+the first action exists, and neither click sends a new request.
 
 ### 0.3.0-alpha.27 — local startup recovery
 

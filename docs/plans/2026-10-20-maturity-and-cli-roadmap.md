@@ -13,7 +13,8 @@ Status updated 2026-10-21. This section supersedes the historical analysis below
   history toggle icon is removed. 新建会话 and 设置 stay at the header's left
   edge. Ctrl+B remains. A left click on blank header space to the right of
   设置 toggles the panel, and a right click there hides the chat window to the
-  tray. A right-click in the open panel also hides it. See
+  tray. A right-click in the open panel also hides it. The **划词回答** icon
+  toggles the action window once one exists; it does not send a new request. See
   [alpha.28 notes](../releases/v0.3.0-alpha.28.md). No desktop suite is claimed
   for this slice.
 - **Alpha.27, included:** the approved startup-recovery fix reuses bounded
