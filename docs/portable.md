@@ -135,9 +135,10 @@ shows the session backend and configured model (a hint, not backend-confirmed
 identity); the right side shows observed stage and elapsed time, then completed,
 stopped or failed. Pi/CLI models that cannot be resolved are labeled backend-owned.
 Opening another history item resets the transient stage to ready. The history
-panel decoration and the top toggle icon are removed. Ctrl+B still opens and
-closes it. A left click on the blank space left of 新建会话 opens it, and
-another left click there closes it. A right-click inside the open panel also
+panel decoration and the top toggle icon are removed. 新建会话 and 设置 sit
+at the normal left edge of the header. Ctrl+B still opens and closes the
+panel. A left click on blank header space to the right of 设置 does the same;
+clicks on the header buttons do not. A right-click inside the open panel also
 closes it.
 
 For OpenCode Profiles or actions, enable tools mode, read MCP names from the
@@ -182,8 +183,8 @@ never shown.
 
 Session history is hidden on startup and whenever the chat window is activated
 by the global shortcut or tray. Ctrl+B expands and collapses it. A left click
-on the blank space left of 新建会话 expands it, and another left click there
-collapses it. A right-click in the open panel also collapses it. The 新建会话 button
+on blank header space to the right of 设置 does the same, without moving the
+header buttons. A right-click in the open panel also collapses it. The 新建会话 button
 now sits in the main chat top bar next to Profile/settings and stays disabled
 while a request is running.
 
