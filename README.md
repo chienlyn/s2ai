@@ -68,9 +68,10 @@ See [portable testing instructions](docs/portable.md) for browser context setup 
 
 Current source version: **0.3.0-alpha.28**, local and not tagged or published.
 The latest GitHub prerelease remains **alpha.26**. The history toggle icon is
-gone. Ctrl+B still shows and hides the panel. Click the blank space immediately
-left of **新建会话** to show it; while it is open, right-click any of its space
-to hide it. See [local iteration notes](docs/releases/v0.3.0-alpha.28.md).
+gone. Ctrl+B still shows and hides the panel. Left-click the blank space
+immediately left of **新建会话** to show it, and left-click that same space to
+hide it. While it is open, right-click any of its space to hide it too. See
+[local iteration notes](docs/releases/v0.3.0-alpha.28.md).
 
 ### 0.3.0-alpha.27 — local startup recovery
 

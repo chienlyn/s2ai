@@ -357,13 +357,14 @@ const server = http.createServer(async (req, res) => {
   await chat.call('Emulation.clearDeviceMetricsOverride');
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'b',code:'KeyB',modifiers:2,windowsVirtualKeyCode:66});
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'Ctrl+B expands the hidden sidebar');
-  assert.equal(await chat.evaluate('document.getElementById("history-reveal").hidden'), true, 'reveal target hides while history is open');
+  assert.equal(await chat.evaluate('!document.getElementById("history-reveal").hidden'), true, 'blank space left of new session stays available');
   await chat.screenshot('parity-chat-sidebar');
+  await chat.evaluate('document.getElementById("history-reveal").click()');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'left click left of new session hides history');
+  await chat.evaluate('document.getElementById("history-reveal").click()');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left click left of new session shows history');
   await chat.evaluate(`document.querySelector('.side').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'right-click on history panel hides it');
-  assert.equal(await chat.evaluate('!document.getElementById("history-reveal").hidden'), true, 'reveal target returns after history hides');
-  await chat.evaluate('document.getElementById("history-reveal").click()');
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'click left of new session shows history');
   await chat.evaluate('toggleSide()');
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'sidebar collapses again');
   await chat.screenshot('parity-chat-collapsed');

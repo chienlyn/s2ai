@@ -10,8 +10,9 @@ current-status section supersedes its proposed implementation order.
 Status updated 2026-10-21. This section supersedes the historical analysis below.
 
 - **Current source:** `0.3.0-alpha.28`, local and not tagged or published. The
-  history toggle icon is removed. Ctrl+B remains, the blank space left of
-  新建会话 shows the panel, and a right-click in the open panel hides it. See
+  history toggle icon is removed. Ctrl+B remains. A left click on the blank
+  space left of 新建会话 shows the panel, and another left click there hides
+  it; a right-click in the open panel also hides it. See
   [alpha.28 notes](../releases/v0.3.0-alpha.28.md). No desktop suite is claimed
   for this slice.
 - **Alpha.27, included:** the approved startup-recovery fix reuses bounded
