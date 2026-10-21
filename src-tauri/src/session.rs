@@ -4,6 +4,24 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+const ARTIFACT_SCHEMA: &str = "CREATE TABLE IF NOT EXISTS session_artifacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    root TEXT NOT NULL,
+    path TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    UNIQUE(session_id, root, path)
+);";
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactRow {
+    pub id: i64,
+    pub path: String,
+    pub size: u64,
+    pub missing: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatMessage {
@@ -31,6 +49,7 @@ pub struct SessionWithMessages {
     pub row: SessionRow,
     pub messages: Vec<ChatMessage>,
     pub action_context: Option<crate::ai::ActionContext>,
+    pub profile_snapshot: Option<crate::ai::PromptProfile>,
     pub opencode_session: Option<crate::opencode::NativeSession>,
 }
 
@@ -93,6 +112,13 @@ impl SessionStore {
         if !has_native {
             conn.execute_batch("ALTER TABLE sessions ADD COLUMN opencode_session TEXT").map_err(|e| e.to_string())?;
         }
+        let columns = conn.prepare("PRAGMA table_info(sessions)").map_err(|e|e.to_string())?
+            .query_map([], |r|r.get::<_,String>(1)).map_err(|e|e.to_string())?
+            .collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
+        if !columns.iter().any(|c|c == "profile_snapshot") {
+            conn.execute_batch("ALTER TABLE sessions ADD COLUMN profile_snapshot TEXT").map_err(|e|e.to_string())?;
+        }
+        conn.execute_batch(ARTIFACT_SCHEMA).map_err(|e|e.to_string())?;
         Ok(Self { conn })
     }
 
@@ -100,9 +126,23 @@ impl SessionStore {
         new_id()
     }
 
-    pub fn set_profile(&self, id: &str, profile_id: Option<&str>) -> Result<(), String> {
-        self.conn.execute("UPDATE sessions SET profile_id=? WHERE id=?", params![profile_id, id])
-            .map(|_| ()).map_err(|e| e.to_string())
+    pub fn set_profile_snapshot(&self, id: &str, profile: &crate::ai::PromptProfile) -> Result<(), String> {
+        self.conn.execute("UPDATE sessions SET profile_snapshot=?, profile_id=? WHERE id=? AND profile_snapshot IS NULL",
+            params![serde_json::to_string(profile).map_err(|e|e.to_string())?, if profile.id.is_empty() {None} else {Some(&profile.id)}, id])
+            .map(|_|()).map_err(|e|e.to_string())
+    }
+
+    pub fn message_tasks(&self, parent: &str) -> Result<Vec<SessionWithMessages>, String> {
+        let mut stmt = self.conn.prepare("SELECT id FROM sessions WHERE source='action' ORDER BY created_at, id").map_err(|e|e.to_string())?;
+        let ids = stmt.query_map([], |r|r.get::<_,String>(0)).map_err(|e|e.to_string())?
+            .collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
+        let mut children = Vec::new();
+        for id in ids {
+            if self.action_context(&id)?.as_ref().and_then(|a|a.parent_session_id.as_deref()) == Some(parent) {
+                if let Some(child) = self.get(&id)? { children.push(child); }
+            }
+        }
+        Ok(children)
     }
 
     pub fn action_context(&self, id: &str) -> Result<Option<crate::ai::ActionContext>, String> {
@@ -194,6 +234,10 @@ impl SessionStore {
                 row: SessionRow { id: id.clone(), created_at: ca, updated_at: ua, title, profile_id: pid, model, source },
                 messages: serde_json::from_str(&msgs).map_err(|e| format!("Cannot read session messages: {}", e))?,
                 action_context: self.action_context(&id)?,
+                profile_snapshot: {
+                    let raw: Option<String> = self.conn.query_row("SELECT profile_snapshot FROM sessions WHERE id=?",params![id],|r|r.get(0)).map_err(|e|e.to_string())?;
+                    raw.map(|s|serde_json::from_str(&s).map_err(|e|format!("Cannot read profile snapshot: {e}"))).transpose()?
+                },
                 opencode_session: {
                     let raw: Option<String> = self.conn.query_row("SELECT opencode_session FROM sessions WHERE id=?",params![id],|r|r.get(0)).map_err(|e|e.to_string())?;
                     raw.map(|s|serde_json::from_str(&s).map_err(|e|format!("Cannot read OpenCode session: {e}"))).transpose()?
@@ -222,9 +266,40 @@ impl SessionStore {
         Ok(rows)
     }
 
+    pub fn record_artifacts(&self, id: &str, records: &[crate::artifact::Record]) -> Result<(), String> {
+        let transaction = self.conn.unchecked_transaction().map_err(|e|e.to_string())?;
+        for record in records {
+            self.conn.execute("INSERT INTO session_artifacts (session_id, root, path, size)
+                SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE id=?)
+                ON CONFLICT(session_id,root,path) DO UPDATE SET size=excluded.size",
+                params![id,record.root.to_string_lossy(),record.path,record.size,id]).map_err(|e|e.to_string())?;
+        }
+        transaction.commit().map_err(|e|e.to_string())
+    }
+
+    pub fn artifacts(&self, id: &str) -> Result<Vec<ArtifactRow>, String> {
+        let mut statement = self.conn.prepare("SELECT a.id,a.root,a.path,a.size FROM session_artifacts a
+            JOIN sessions s ON s.id=a.session_id WHERE a.session_id=? ORDER BY a.id DESC LIMIT 256").map_err(|e|e.to_string())?;
+        let rows = statement.query_map(params![id], |r|Ok((r.get::<_,i64>(0)?,crate::artifact::Record {
+            root:r.get::<_,String>(1)?.into(),path:r.get(2)?,size:r.get(3)?
+        }))).map_err(|e|e.to_string())?.collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
+        Ok(rows.into_iter().map(|(id,record)|ArtifactRow {
+            id,missing:crate::artifact::resolve(&record).is_err(),path:record.path,size:record.size
+        }).collect())
+    }
+
+    pub fn artifact(&self, session: &str, id: i64) -> Result<crate::artifact::Record, String> {
+        self.conn.query_row("SELECT a.root,a.path,a.size FROM session_artifacts a
+            JOIN sessions s ON s.id=a.session_id WHERE a.session_id=? AND a.id=?",params![session,id],|r|Ok(crate::artifact::Record {
+                root:r.get::<_,String>(0)?.into(),path:r.get(1)?,size:r.get(2)?
+            })).optional().map_err(|e|e.to_string())?.ok_or_else(||"产物不属于此会话或已被移除".into())
+    }
+
     pub fn delete(&self, id: &str) -> Result<(), String> {
+        let transaction = self.conn.unchecked_transaction().map_err(|e|e.to_string())?;
+        self.conn.execute("DELETE FROM session_artifacts WHERE session_id=?", params![id]).map_err(|e|e.to_string())?;
         self.conn.execute("DELETE FROM sessions WHERE id=?", params![id]).map_err(|e| e.to_string())?;
-        Ok(())
+        transaction.commit().map_err(|e|e.to_string())
     }
 }
 
@@ -233,12 +308,62 @@ mod tests {
     use super::*;
 
     #[test]
+    fn snapshots_are_write_once_and_children_restore_without_parent_mutation() {
+        let conn=Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE sessions (id TEXT PRIMARY KEY, created_at INTEGER, updated_at INTEGER,
+            title TEXT, profile_id TEXT, model TEXT, source TEXT, messages TEXT,
+            action_context TEXT, opencode_session TEXT, profile_snapshot TEXT)").unwrap();
+        conn.execute_batch(ARTIFACT_SCHEMA).unwrap();
+        let store=SessionStore{conn};
+        store.append("parent","chat",&[ChatMessage{role:"user".into(),content:"private parent text".into()}]).unwrap();
+        let mut profile=crate::ai::PromptProfile { id:"p".into(), system_prompt:"original".into(), action_ids:vec!["a".into()], ..Default::default() };
+        store.set_profile_snapshot("parent",&profile).unwrap();
+        profile.system_prompt="edited".into(); profile.id="different".into();
+        store.set_profile_snapshot("parent",&profile).unwrap();
+        let saved=store.get("parent").unwrap().unwrap();
+        assert_eq!(saved.row.profile_id.as_deref(),Some("p"));
+        assert_eq!(saved.profile_snapshot.unwrap().system_prompt,"original");
+        store.append("child","action",&[ChatMessage{role:"user".into(),content:"selection only".into()}]).unwrap();
+        let context:crate::ai::ActionContext=serde_json::from_value(serde_json::json!({
+            "selectedText":"selection only","mcpServerIds":[],"retrieval":null,"parentSessionId":"parent","profile":profile
+        })).unwrap();
+        store.set_action_context("child",&context).unwrap();
+        let children=store.message_tasks("parent").unwrap();
+        assert_eq!(children.len(),1); assert_eq!(children[0].row.source,"action");
+        assert_eq!(children[0].messages[0].content,"selection only");
+        assert_eq!(store.get("parent").unwrap().unwrap().messages.len(),1);
+        assert!(store.message_tasks("other").unwrap().is_empty());
+        store.append("empty","chat",&[ChatMessage{role:"user".into(),content:"no profile".into()}]).unwrap();
+        store.set_profile_snapshot("empty",&Default::default()).unwrap();
+        store.set_profile_snapshot("empty",&profile).unwrap();
+        assert_eq!(store.get("empty").unwrap().unwrap().profile_snapshot.unwrap().id,"");
+        assert!(store.get("empty").unwrap().unwrap().row.profile_id.is_none());
+        let directory=std::env::temp_dir().join(format!("session-artifacts-{}",new_id()));
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::write(directory.join("report.md"),"first").unwrap();
+        let mut record=crate::artifact::Record{root:std::fs::canonicalize(&directory).unwrap(),path:"report.md".into(),size:5};
+        store.record_artifacts("parent",&[record.clone()]).unwrap();
+        let artifact=store.artifacts("parent").unwrap().remove(0);
+        assert!(!artifact.missing);
+        assert!(store.artifact("child",artifact.id).is_err());
+        record.size=7;store.record_artifacts("parent",&[record.clone()]).unwrap();
+        let restored=store.artifacts("parent").unwrap();
+        assert_eq!(restored.len(),1);assert_eq!(restored[0].id,artifact.id);assert_eq!(restored[0].size,7);
+        store.delete("parent").unwrap();
+        store.record_artifacts("parent",&[record]).unwrap();
+        assert!(store.artifacts("parent").unwrap().is_empty());
+        assert!(store.artifact("parent",artifact.id).is_err());
+        assert!(directory.join("report.md").is_file(),"deleting metadata must not delete output files");
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
     fn native_branch_and_answer_commit_together() {
         let conn=Connection::open_in_memory().unwrap();
         conn.execute_batch("CREATE TABLE sessions (
             id TEXT PRIMARY KEY, created_at INTEGER, updated_at INTEGER,
             title TEXT, profile_id TEXT, model TEXT, source TEXT, messages TEXT,
-            action_context TEXT, opencode_session TEXT
+            action_context TEXT, opencode_session TEXT, profile_snapshot TEXT
         )").unwrap();
         let store=SessionStore{conn};
         store.append("native","action",&[ChatMessage{role:"user".into(),content:"TC-7391".into()}]).unwrap();

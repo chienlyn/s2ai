@@ -1,8 +1,10 @@
-//! Restricted, one-generation Pi RPC subprocess. SQLite owns conversation history.
+//! Per-session persistent Pi RPC subprocess. SQLite owns conversation history:
+//! a fresh process replays the saved transcript; a live one gets only the new
+//! user turn, so agent/tool/MCP initialization is paid once per session.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, time::Duration};
-use tokio::{io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader}, process::Command};
+use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
+use tokio::{io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader}, process::{Child, ChildStdin, ChildStdout, Command}};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,19 +19,47 @@ pub struct PiConfig {
 }
 fn default_timeout() -> u64 { 120 }
 
+/// Live process reused across turns of one Select2AI session. stderr is
+/// drained continuously into a bounded buffer for diagnostics on failure.
+struct SessionProc {
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    line: Vec<u8>,
+    stderr: Arc<Mutex<Vec<u8>>>,
+    _drain: tokio::task::JoinHandle<()>,
+    child: Child,
+    job: Job,
+    last_used: Instant,
+}
+const MAX_SESSION_PROCS: usize = 6;
+
 #[derive(Default)]
 pub struct PiManager {
     running: Arc<Mutex<HashMap<String, (String, Arc<AtomicBool>)>>>,
+    procs: Arc<Mutex<HashMap<String, SessionProc>>>,
 }
 pub struct Request {
     session: String,
     id: String,
     cancelled: Arc<AtomicBool>,
     running: Arc<Mutex<HashMap<String, (String, Arc<AtomicBool>)>>>,
+    procs: Arc<Mutex<HashMap<String, SessionProc>>>,
+    artifacts: Mutex<Option<Result<crate::artifact::Snapshot, String>>>,
 }
 impl Request {
     pub async fn cancelled(&self) {
         while !self.cancelled.load(Ordering::SeqCst) { tokio::time::sleep(Duration::from_millis(50)).await; }
+    }
+
+    pub fn track_artifacts(&self, root: &Path) {
+        *self.artifacts.lock().unwrap() = Some(crate::artifact::Snapshot::begin(root));
+    }
+
+    pub fn finish_artifacts(&self) -> Result<Vec<crate::artifact::Record>, String> {
+        match self.artifacts.lock().unwrap().take() {
+            Some(snapshot) => snapshot?.finish(),
+            None => Ok(Vec::new()),
+        }
     }
 }
 impl Drop for Request {
@@ -42,12 +72,16 @@ impl PiManager {
         if running.values().any(|(request, _)| request == id) { return Err("请求 ID 重复".into()); }
         let cancelled = Arc::new(AtomicBool::new(false));
         running.insert(session.into(), (id.into(), cancelled.clone()));
-        Ok(Request { session:session.into(), id:id.into(), cancelled, running:self.running.clone() })
+        Ok(Request { session:session.into(), id:id.into(), cancelled, running:self.running.clone(), procs:self.procs.clone(), artifacts:Mutex::new(None) })
     }
     pub fn cancel(&self, id: &str) {
         for (request, cancelled) in self.running.lock().unwrap().values() {
             if request == id { cancelled.store(true, Ordering::SeqCst); }
         }
+    }
+    /// Dropping a proc closes its Job handle and kills the owned process tree.
+    pub fn kill_session(&self, session: &str) {
+        self.procs.lock().unwrap().remove(session);
     }
 }
 
@@ -106,47 +140,82 @@ fn command(config: &PiConfig, work: &Path) -> Result<Command, String> {
     Ok(cmd)
 }
 
+fn sanitize(id: &str) -> String {
+    id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect()
+}
+
+fn spawn_proc(config: &PiConfig, work: &Path) -> Result<SessionProc, String> {
+    std::fs::create_dir_all(work).map_err(|e| e.to_string())?;
+    let mut child = command(config, work)?.spawn().map_err(|e| format!("Pi 启动失败：{e}"))?;
+    let job = Job::attach(&child)?;
+    let input = child.stdin.take().unwrap();
+    let output = BufReader::new(child.stdout.take().unwrap());
+    let mut pipe = child.stderr.take().unwrap();
+    let stderr = Arc::new(Mutex::new(Vec::<u8>::new()));
+    let buf = stderr.clone();
+    let drain = tokio::spawn(async move {
+        let mut chunk = [0u8; 2048];
+        while let Ok(n) = pipe.read(&mut chunk).await {
+            if n == 0 { break; }
+            let mut saved = buf.lock().unwrap();
+            let count = n.min(16_384usize.saturating_sub(saved.len()));
+            saved.extend_from_slice(&chunk[..count]);
+        }
+    });
+    Ok(SessionProc { input, output, line:Vec::new(), stderr, _drain:drain, child, job, last_used:Instant::now() })
+}
+
 /// Acceptance is not completion. Only a settled run with an authoritative final
 /// assistant message is committed. Never parse stderr as protocol data.
 pub async fn answer<F: FnMut(crate::ai::StreamEvent)>(
     config: &PiConfig, history: &[crate::session::ChatMessage], request: &Request, work: &Path, mut emit: F,
 ) -> Result<String, String> {
-    let transcript = serde_json::to_string(history).map_err(|e| e.to_string())?;
-    if transcript.len() > 512 * 1024 { return Err("Pi 演示会话超过 512 KiB，请新建会话".into()); }
+    if history.last().is_none_or(|m| m.role != "user") {
+        return Err("Pi 会话必须以用户消息结束".into());
+    }
     let mut config = config.clone();
     if config.agent_directory.trim().is_empty() {
         config.agent_directory = work.parent().unwrap().join("pi-agent").to_string_lossy().into_owned();
     }
-    // IDs are caller-controlled: generate a filesystem-safe job directory locally.
+    // A session keeps one workspace: research artifacts survive follow-ups and
+    // process restarts. IDs are caller-controlled; sanitize before path use.
     let work = if config.research {
-        work.join(format!("research-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()))
+        work.join(format!("research-{}", sanitize(&request.session)))
     } else { work.to_path_buf() };
-    std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let mut child = command(&config, &work)?.spawn().map_err(|e| format!("Pi 启动失败：{e}"))?;
-    let _job = Job::attach(&child)?;
-    let mut input = child.stdin.take().unwrap();
-    let mut output = BufReader::new(child.stdout.take().unwrap());
-    let mut stderr = child.stderr.take().unwrap();
-    let diagnostics = tokio::spawn(async move {
-        let mut saved = Vec::new(); let mut chunk = [0u8; 2048];
-        while let Ok(n) = stderr.read(&mut chunk).await {
-            if n == 0 { break; }
-            let count = n.min(16_384usize.saturating_sub(saved.len())); saved.extend_from_slice(&chunk[..count]);
-        }
-        String::from_utf8_lossy(&saved).into_owned()
-    });
-    let payload = json!({"id":request.id,"type":"prompt","message":format!("Conversation transcript (JSON, oldest first; answer the last user message):\n{transcript}")});
-    let operation = async {
+    if config.research {
+        std::fs::create_dir_all(&work).map_err(|_|"无法创建 Pi 研究工作目录")?;
+        request.track_artifacts(&work);
+    }
+    // The reservation serializes turns per session, so a proc can be checked
+    // out of the pool for the whole generation without holding the lock.
+    let mut checked_out = request.procs.lock().unwrap().remove(&request.session);
+    let alive = checked_out.as_mut().is_some_and(|p| matches!(p.child.try_wait(), Ok(None)));
+    if !alive { drop(checked_out); checked_out = None; }
+    let fresh = checked_out.is_none();
+    emit(crate::ai::StreamEvent::Progress { stage:if fresh {"启动 Pi 会话"} else {"复用 Pi 会话"}.into() });
+    let mut proc = match checked_out { Some(p) => p, None => spawn_proc(&config, &work)? };
+    let message = if fresh {
+        let transcript = serde_json::to_string(history).map_err(|e| e.to_string())?;
+        if transcript.len() > 512 * 1024 { return Err("Pi 演示会话超过 512 KiB，请新建会话".into()); }
+        format!("Conversation transcript (JSON, oldest first; answer the last user message):\n{transcript}")
+    } else { history.last().unwrap().content.clone() };
+    let payload = json!({"id":request.id,"type":"prompt","message":message});
+    let result = {
+        let proc = &mut proc;
+        let input = &mut proc.input;
+        let output = &mut proc.output;
+        let line = &mut proc.line;
+        let operation = async {
         input.write_all(format!("{payload}\n").as_bytes()).await.map_err(|e| e.to_string())?;
         input.flush().await.map_err(|e| e.to_string())?;
+        emit(crate::ai::StreamEvent::Progress { stage:"等待 Pi 响应".into() });
         let mut accepted = false; let mut final_text = None; let mut text_size = 0usize;
-        let mut line = Vec::new();
         loop {
-            let mut limited = (&mut output).take((MAX_RECORD+1) as u64);
-            let n = limited.read_until(b'\n', &mut line).await.map_err(|e| e.to_string())?;
+            let mut limited = (&mut *output).take((MAX_RECORD+1) as u64);
+            let n = limited.read_until(b'\n', line).await.map_err(|e| e.to_string())?;
             if n == 0 { return Err("Pi 提前退出或关闭了 RPC 输出".into()); }
             if line.len() > MAX_RECORD || line.last() != Some(&b'\n') { return Err("Pi RPC 记录超过限制或缺少换行".into()); }
-            let record: Value = serde_json::from_slice(&line).map_err(|e| format!("Pi RPC JSON 无效：{e}"))?;
+            let record: Value = serde_json::from_slice(line).map_err(|e| format!("Pi RPC JSON 无效：{e}"))?;
             line.clear();
             match record["type"].as_str() {
                 Some("response") if record["id"] == request.id => {
@@ -217,23 +286,47 @@ pub async fn answer<F: FnMut(crate::ai::StreamEvent)>(
                 None => return Err("Pi RPC 记录缺少 type".into()),
             }
         }
+        };
+        tokio::select! {
+            result = tokio::time::timeout(Duration::from_secs(config.timeout_seconds.clamp(1, 600)), operation) => match result {
+                Ok(result) => result,
+                Err(_) => Err("Pi 超时；进程已停止，未完成的回答未写入历史".into()),
+            },
+            _ = request.cancelled() => Err("Pi 已停止；未完成的回答未写入历史".into()),
+        }
     };
-    let result = tokio::select! {
-        result = tokio::time::timeout(Duration::from_secs(config.timeout_seconds.clamp(1, 600)), operation) => match result {
-            Ok(result) => result,
-            Err(_) => Err("Pi 超时；进程已停止，未完成的回答未写入历史".into()),
-        },
-        _ = request.cancelled() => Err("Pi 已停止；未完成的回答未写入历史".into()),
-    };
-    if result.is_err() { let _ = tokio::time::timeout(Duration::from_millis(100), input.write_all(b"{\"type\":\"abort\"}\n")).await; }
-    drop(input);
-    if tokio::time::timeout(Duration::from_millis(500), child.wait()).await.is_err() {
-        let _ = child.kill().await; let _ = child.wait().await;
+    match result {
+        Ok(text) => {
+            // Return the live process to the pool; the next turn sends only the
+            // new user message. Idle procs are bounded by LRU eviction.
+            proc.last_used = Instant::now();
+            let mut procs = request.procs.lock().unwrap();
+            procs.insert(request.session.clone(), proc);
+            while procs.len() > MAX_SESSION_PROCS {
+                match procs.iter().min_by_key(|(_, p)| p.last_used).map(|(k, _)| k.clone()) {
+                    Some(oldest) => { procs.remove(&oldest); }
+                    None => break,
+                }
+            }
+            Ok(text)
+        }
+        Err(error) => {
+            // A failed or interrupted turn kills the process; the next send
+            // respawns and replays the SQLite transcript, so native state can
+            // never diverge from the saved history.
+            let SessionProc { mut input, mut child, job, stderr, _drain, .. } = proc;
+            let _ = tokio::time::timeout(Duration::from_millis(100), input.write_all(b"{\"type\":\"abort\"}\n")).await;
+            drop(input);
+            if tokio::time::timeout(Duration::from_millis(500), child.wait()).await.is_err() {
+                let _ = child.kill().await; let _ = child.wait().await;
+            }
+            // Close the job before joining stderr: a stray descendant must not hold pipes.
+            drop(job);
+            let _ = tokio::time::timeout(Duration::from_millis(300), _drain).await;
+            let detail = String::from_utf8_lossy(&stderr.lock().unwrap()).into_owned();
+            Err(if detail.trim().is_empty() { error } else { format!("{error}\nPi stderr（可能含敏感信息，请勿直接分享）：{}", detail.trim()) })
+        }
     }
-    // Close the job before joining stderr: a stray descendant must not hold pipes.
-    drop(_job);
-    let detail = diagnostics.await.unwrap_or_default();
-    result.map_err(|error| if detail.trim().is_empty() { error } else { format!("{error}\nPi stderr（可能含敏感信息，请勿直接分享）：{}", detail.trim()) })
 }
 
 #[cfg(test)]
@@ -280,21 +373,33 @@ mod tests {
                     assert!(text.contains("Pi 演示")); seen.store(true,Ordering::SeqCst);
                 }
             }), stop);
-            if error.is_empty() { assert_eq!(result.unwrap(), if cfg.research {
-                "# 研究综述\n\n**结论**：夹具来源已核查。\n\n[来源](https://example.org/research)\n\n历史消息数：1"
-            } else { "# Pi 演示\n\n**最终回答**：语料与译法。\n\n历史消息数：1" }); }
+            if error.is_empty() {
+                let body = if cfg.research { "# 研究综述\n\n**结论**：夹具来源已核查。\n\n[来源](https://example.org/research)" }
+                    else { "# Pi 演示\n\n**最终回答**：语料与译法。" };
+                // pi-research-second is a native follow-up on the live process:
+                // fixture-side history is user + assistant + new user = 3.
+                let turns = if message == "pi-research-second" { 3 } else { 1 };
+                assert_eq!(result.unwrap(), format!("{body}\n\n历史消息数：{turns}"));
+            }
             else { assert!(result.unwrap_err().contains(error), "case {message}"); }
             drop(request);
         }
         // Public lifecycle contract: neither the fixture nor its descendants survive.
         let records = std::fs::read_to_string(temp.join("agent/fixture.jsonl")).unwrap();
-        let research_workspaces:std::collections::HashSet<String> = records.lines().filter_map(|line| {
-            let r:Value=serde_json::from_str(line).ok()?;
+        let records: Vec<Value> = records.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+        let research_workspaces:std::collections::HashSet<String> = records.iter().filter_map(|r| {
             r["cwd"].as_str().filter(|s|s.contains("research-")).map(str::to_owned)
         }).collect();
-        assert_eq!(research_workspaces.len(),3,"each research generation owns a different workspace");
-        for record in records.lines() {
-            let record:Value=serde_json::from_str(record).unwrap();
+        assert_eq!(research_workspaces.len(),1,"a session keeps one research workspace across turns");
+        let record_for = |needle: &str| records.iter().find(|r| {
+            r["history"].as_array().and_then(|h| h.last()).and_then(|m| m["content"].as_str()) == Some(needle)
+        }).unwrap();
+        assert_eq!(record_for("pi-research")["followup"], false, "first turn replays the transcript");
+        assert_eq!(record_for("pi-reject")["followup"], true, "a live process gets only the new user turn");
+        let second = record_for("pi-research-second");
+        assert_eq!(second["followup"], true);
+        assert_eq!(second["pid"], record_for("pi-research")["pid"], "follow-up reuses the session process");
+        for record in &records {
             for key in ["pid","descendant"] {
                 if let Some(pid)=record[key].as_u64() {
                     use windows::Win32::{Foundation::CloseHandle, System::Threading::*};

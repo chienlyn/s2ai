@@ -34,19 +34,23 @@ pub struct AppConfig {
     #[serde(default)]
     pub default_profile_id: Option<String>,
     #[serde(default)]
+    pub auto_copy_chat_selection: bool,
+    #[serde(default)]
+    pub auto_copy_action_selection: bool,
+    #[serde(default)]
     pub obsidian: Option<crate::obsidian::ObsidianConfig>,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), action_hotkey: default_action_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, obsidian: None }
+        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), action_hotkey: default_action_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, auto_copy_chat_selection: false, auto_copy_action_selection: false, obsidian: None }
     }
 }
 
 fn default_chat_hotkey() -> String { "CommandOrControl+Shift+Space".into() }
 fn default_action_hotkey() -> String { "CommandOrControl+Alt+Space".into() }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PromptProfile {
     pub id: String,
@@ -60,6 +64,14 @@ pub struct PromptProfile {
     pub model_override: Option<String>,
     #[serde(default)]
     pub mcp_server_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pi: Option<crate::pi::PiConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opencode: Option<crate::opencode::OpenCodeConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cli: Option<crate::cli::CliConfig>,
+    #[serde(default)]
+    pub action_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,6 +80,8 @@ pub struct ActionItem {
     pub id: String,
     #[serde(default)]
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub briefing: Option<String>,
     #[serde(default = "enabled")]
     pub enabled: bool,
     #[serde(default)]
@@ -85,6 +99,8 @@ pub struct ActionItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opencode: Option<crate::opencode::OpenCodeConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cli: Option<crate::cli::CliConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
 }
 
@@ -99,13 +115,27 @@ pub struct Retrieval {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActionContext {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_session_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<PromptProfile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_snapshot: Option<ActionItem>,
     pub selected_text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub briefing: Option<String>,
     pub mcp_server_ids: Vec<String>,
     pub retrieval: Option<Retrieval>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pi: Option<crate::pi::PiConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opencode: Option<crate::opencode::OpenCodeConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cli: Option<crate::cli::CliConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
 }
@@ -120,7 +150,11 @@ fn default_actions() -> Vec<ActionItem> {
         {"id":"explain", "name":"Explain", "enabled":true, "isBuiltIn":false,
          "prompt":"选中内容：{{text}}\n\n语境：\n{{context}}\n\n请结合语境，用中文简明解释选中内容。优先依据语境判断人物、术语或指代；语境不足时明确说明。"},
         {"id":"translate", "name":"Translate", "enabled":true, "isBuiltIn":false,
-         "prompt":"Translate the following into English (keep it if already English, improve fluency). Context is provided for accuracy.\n\nContext:\n{{context}}\n\nText to translate: {{text}}"}
+         "prompt":"Translate the following into English (keep it if already English, improve fluency). Context is provided for accuracy.\n\nContext:\n{{context}}\n\nText to translate: {{text}}"},
+        {"id":"cli-example", "name":"自定义 CLI 示例", "enabled":false, "isBuiltIn":false,
+         "briefing":"预期流程：分析选中内容 → 整理要点 → 输出 Markdown。此说明不是实时进度。",
+         "prompt":"请分析以下内容并用 Markdown 回答：\n\n{{text}}\n\n上下文：{{context}}",
+         "cli":{"launcher":"","nodePath":"","args":[],"workingDirectory":"","model":"","timeoutSeconds":120}}
     ])).unwrap()
 }
 
@@ -131,6 +165,8 @@ pub enum StreamEvent {
     Replace { text: String },
     Tool { name: String, status: String },
     Retrieval { status: String, text: String },
+    /// Fixed, localizable phase labels only — never tool arguments or process IO.
+    Progress { stage: String },
     Done,
     Error { error: String },
 }

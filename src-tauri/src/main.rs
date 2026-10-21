@@ -52,6 +52,8 @@ mod config;
 mod context;
 mod pi;
 mod opencode;
+mod cli;
+mod artifact;
 
 #[derive(Debug, Clone, serde::Serialize)]
 struct LastSelection {
@@ -347,6 +349,12 @@ fn hide_action(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn set_action_pinned(app: AppHandle, pinned: bool) -> Result<(), String> {
+    app.get_webview_window("action").ok_or("action unavailable")?
+        .set_always_on_top(pinned).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn show_action(app: AppHandle) -> Result<(), String> {
     let window = app.get_webview_window("action").ok_or("action unavailable")?;
     window.unminimize().map_err(|e| e.to_string())?;
@@ -382,6 +390,21 @@ fn get_context_status(state: State<AppState>) -> Result<String, String> {
 #[tauri::command]
 fn get_config(state: State<AppState>) -> ai::AppConfig {
     state.config.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn list_opencode_mcp(profile_directory: String) -> Result<Vec<serde_json::Value>, String> {
+    opencode::mcp_names(&profile_directory)
+}
+
+#[tauri::command]
+fn get_backend_defaults(state: State<AppState>) -> serde_json::Value {
+    let app = config_path().parent().unwrap().to_path_buf();
+    let home = std::path::PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
+    let npm = app.parent().unwrap().join("npm/node_modules");
+    let node = std::env::var_os("PATH").and_then(|paths|std::env::split_paths(&paths)
+        .map(|p|p.join("node.exe")).find(|p|p.is_absolute() && p.is_file())).unwrap_or_default();
+    config::backend_defaults(&state.config.lock().unwrap(), &app, &home, &npm, &node)
 }
 
 #[tauri::command]
@@ -471,7 +494,7 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     app.emit("action-init", serde_json::json!({
         "actionId": item.id, "name": item.name, "selectedText": text,
         "context": captured,
-        "actionContext": ai::ActionContext { selected_text: text.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), opencode:item.opencode.clone(), mcp_answer:item.mcp_answer.clone() },
+        "actionContext": ai::ActionContext { action_id: Some(item.id.clone()), action_name: Some(item.name.clone()), parent_session_id: None, profile: None, action_snapshot: Some(item.clone()), selected_text: text.clone(), briefing: item.briefing.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), opencode:item.opencode.clone(), cli:item.cli.clone(), mcp_answer:item.mcp_answer.clone() },
         "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
         "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
     })).map_err(|e| e.to_string())?;
@@ -533,10 +556,214 @@ fn get_session(state: State<AppState>, id: String) -> Result<Option<session::Ses
 }
 
 #[tauri::command]
+fn list_artifacts(state: State<AppState>, session_id: String) -> Result<Vec<session::ArtifactRow>, String> {
+    let store = state.sessions.lock().unwrap();
+    store.as_ref().ok_or("session store unavailable")?.artifacts(&session_id)
+}
+
+fn session_artifact(state: &AppState, session_id: &str, id: i64) -> Result<artifact::Record, String> {
+    let store = state.sessions.lock().unwrap();
+    store.as_ref().ok_or("session store unavailable")?.artifact(session_id,id)
+}
+
+fn artifact_image(record: &artifact::Record) -> Result<String, String> {
+    use base64::Engine;
+    let mime = artifact::image_mime(&record.path).ok_or("只允许预览 PNG、JPEG、WebP 和 GIF 图片")?;
+    let bytes = artifact::read(record)?;
+    let valid = match mime {
+        "image/png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "image/jpeg" => bytes.starts_with(b"\xff\xd8\xff"),
+        "image/gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
+        "image/webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+        _ => false,
+    };
+    if !valid { return Err("图片格式与文件扩展名不符".into()); }
+    Ok(format!("data:{mime};base64,{}",base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+#[tauri::command]
+fn read_artifact(state: State<AppState>, session_id: String, id: i64) -> Result<serde_json::Value, String> {
+    let record = session_artifact(&state,&session_id,id)?;
+    if artifact::image_mime(&record.path).is_some() {
+        return Ok(serde_json::json!({"kind":"image","src":artifact_image(&record)?}));
+    }
+    let ext = std::path::Path::new(&record.path).extension().and_then(|s|s.to_str()).unwrap_or("").to_ascii_lowercase();
+    if matches!(ext.as_str(),"md"|"markdown"|"txt"|"csv") {
+        let bytes = artifact::read(&record)?;
+        if bytes.len() > 2*1024*1024 { return Err("文本预览上限为 2 MiB，请用默认应用打开".into()); }
+        let text = String::from_utf8(bytes).map_err(|_|"文件不是 UTF-8 文本，请用默认应用打开")?;
+        Ok(serde_json::json!({"kind":if matches!(ext.as_str(),"md"|"markdown") {"markdown"} else {"text"},"text":text}))
+    } else {
+        artifact::resolve(&record)?;
+        Ok(serde_json::json!({"kind":"other"}))
+    }
+}
+
+#[tauri::command]
+fn read_artifact_image(state: State<AppState>, session_id: String, id: i64, relative: String) -> Result<String, String> {
+    let record = session_artifact(&state,&session_id,id)?;
+    artifact_image(&artifact::relative_image(&record,&relative)?)
+}
+
+#[tauri::command]
+fn open_artifact(state: State<AppState>, session_id: String, id: i64, folder: bool) -> Result<(), String> {
+    let record = session_artifact(&state,&session_id,id)?;
+    let path = artifact::resolve(&record)?;
+    let ext = path.extension().and_then(|s|s.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !folder && artifact::image_mime(&record.path).is_none()
+        && !matches!(ext.as_str(),"md"|"markdown"|"txt"|"csv"|"pdf"|"docx"|"xlsx"|"pptx") {
+        return Err("不允许从产物面板执行此类型文件".into());
+    }
+    let path = if folder { path.parent().ok_or("产物目录不可用")? } else { path.as_path() };
+    let text = path.to_string_lossy();
+    let text = if let Some(unc) = text.strip_prefix(r"\\?\UNC\") { format!(r"\\{unc}") }
+        else { text.strip_prefix(r"\\?\").unwrap_or(&text).to_string() };
+    let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+    let result = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("open"), windows::core::PCWSTR(wide.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
+    if result.0 as isize <= 32 { return Err("无法打开产物；请检查默认应用设置".into()); }
+    Ok(())
+}
+
+#[tauri::command]
 fn delete_session(state: State<AppState>, id: String) -> Result<(), String> {
+    // Kill any live Pi process for this session before its rows disappear.
+    state.pi.kill_session(&id);
     let store = state.sessions.lock().unwrap();
     let store = store.as_ref().ok_or("session store unavailable")?;
     store.delete(&id)
+}
+
+fn selected_profile(cfg: &ai::AppConfig, id: Option<&str>) -> Result<ai::PromptProfile, String> {
+    match id.or(cfg.default_profile_id.as_deref()) {
+        Some(id) => cfg.prompt_profiles.iter().find(|p|p.id == id).cloned().ok_or("所选 Profile 已删除，请重新选择".into()),
+        None => Ok(cfg.prompt_profiles.first().cloned().unwrap_or_default()),
+    }
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PreparedMessageAction { name: String, message: String, action_context: ai::ActionContext }
+
+#[tauri::command]
+fn prepare_message_action(state: State<AppState>, session_id: Option<String>, profile_id: Option<String>, action_id: String, selected_text: String) -> Result<PreparedMessageAction, String> {
+    prepare_message_action_inner(&state, session_id, profile_id, action_id, selected_text)
+}
+
+fn prepare_message_action_inner(state: &AppState, session_id: Option<String>, profile_id: Option<String>, action_id: String, selected_text: String) -> Result<PreparedMessageAction, String> {
+    let cfg = state.config.lock().unwrap().clone();
+    let parent = if let Some(id) = &session_id {
+        Some(state.sessions.lock().unwrap().as_ref().ok_or("session store unavailable")?.get(id)?.ok_or("parent session unavailable")?)
+    } else { None };
+    let profile = parent.as_ref().and_then(|s|s.profile_snapshot.clone())
+        .or_else(||parent.as_ref().and_then(|s|s.action_context.as_ref()).and_then(|a|a.profile.clone()));
+    let profile = match profile { Some(p) => p, None => selected_profile(&cfg, profile_id.as_deref())? };
+    build_message_action(&cfg, profile, session_id, action_id, selected_text)
+}
+
+fn build_message_action(cfg: &ai::AppConfig, profile: ai::PromptProfile, session_id: Option<String>, action_id: String, selected_text: String) -> Result<PreparedMessageAction, String> {
+    let item = cfg.action_items.iter().find(|a|a.id == action_id && a.enabled && a.search_engine.is_none()
+        && profile.action_ids.contains(&a.id)).ok_or("action unavailable for profile")?;
+    let explicit = item.pi.is_some() || item.opencode.is_some() || item.cli.is_some() || item.mcp_answer.is_some();
+    let context = ai::ActionContext {
+        action_id: Some(item.id.clone()), action_name: Some(item.name.clone()), parent_session_id: session_id,
+        profile: Some(profile.clone()), action_snapshot: Some(item.clone()), selected_text: selected_text.clone(),
+        briefing: item.briefing.clone(), retrieval: item.mcp_retrieval.clone(), mcp_answer: item.mcp_answer.clone(),
+        mcp_server_ids: if !explicit && item.mcp_server_ids.is_empty() && item.mcp_retrieval.is_none() { profile.mcp_server_ids.clone() } else { item.mcp_server_ids.clone() },
+        pi: if explicit {item.pi.clone()} else {profile.pi.clone()},
+        opencode: if explicit {item.opencode.clone()} else {profile.opencode.clone()},
+        cli: if explicit {item.cli.clone()} else {profile.cli.clone()},
+    };
+    Ok(PreparedMessageAction { name: item.name.clone(), message: ai::render_prompt(item.prompt.as_deref(), &selected_text, None), action_context: context })
+}
+
+/// Chat-window message actions run in the action window, never inline in chat.
+/// The window owns request lifecycle and Stop; the child session still links its
+/// parent so reopening the parent restores the result card.
+fn message_action_init_payload(cfg: &ai::AppConfig, prepared: PreparedMessageAction) -> serde_json::Value {
+    let context = prepared.action_context;
+    let action_id = context.action_id.clone();
+    let selected_text = context.selected_text.clone();
+    let summary = context.mcp_server_ids.iter()
+        .map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone()))
+        .collect::<Vec<_>>().join("、");
+    serde_json::json!({
+        "actionId": action_id,
+        "name": prepared.name,
+        "selectedText": selected_text,
+        "actionContext": context,
+        "mcpSummary": summary,
+        "message": prepared.message,
+    })
+}
+
+#[tauri::command]
+fn run_message_action(app: AppHandle, state: State<AppState>, session_id: Option<String>, profile_id: Option<String>, action_id: String, selected_text: String) -> Result<(), String> {
+    if selected_text.trim().is_empty() { return Err("no selection".into()); }
+    let prepared = prepare_message_action_inner(&state, session_id, profile_id, action_id, selected_text)?;
+    let cfg = state.config.lock().unwrap().clone();
+    let window = app.get_webview_window("action").ok_or("action window unavailable")?;
+    window.unminimize().map_err(|e| e.to_string())?;
+    window.show().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())?;
+    app.emit("action-init", message_action_init_payload(&cfg, prepared)).map_err(|e| e.to_string())?;
+    state.action_ready.store(true, Ordering::Relaxed);
+    Ok(())
+}
+
+#[tauri::command]
+fn get_message_tasks(state: State<AppState>, session_id: String) -> Result<Vec<session::SessionWithMessages>, String> {
+    state.sessions.lock().unwrap().as_ref().ok_or("session store unavailable")?.message_tasks(&session_id)
+}
+
+#[cfg(test)]
+mod message_action_tests {
+    use super::*;
+    #[test]
+    fn linked_actions_render_only_selection_and_explicit_backend_wins() {
+        let mut cfg = ai::AppConfig::default();
+        let profile: ai::PromptProfile = serde_json::from_value(serde_json::json!({
+            "id":"p","systemPrompt":"system","userPromptTemplate":"DO NOT APPLY {{text}}",
+            "actionIds":["explain","search"],"mcpServerIds":["profile-tools"],
+            "cli":{"launcher":"fixture.exe"}
+        })).unwrap();
+        let inherited=build_message_action(&cfg,profile.clone(),Some("parent".into()),"explain".into(),"literal {{context}}".into()).unwrap();
+        assert!(inherited.action_context.cli.is_some());
+        assert_eq!(inherited.action_context.mcp_server_ids,vec!["profile-tools"]);
+        assert_eq!(inherited.action_context.parent_session_id.as_deref(),Some("parent"));
+        assert!(inherited.message.contains("literal {{context}}"));
+        assert!(!inherited.message.contains("DO NOT APPLY"));
+        let direct=build_message_action(&cfg,profile.clone(),None,"search".into(),"only selection".into()).unwrap();
+        assert!(direct.action_context.mcp_answer.is_some()); assert!(direct.action_context.cli.is_none());
+        assert!(direct.action_context.mcp_server_ids.is_empty());
+        assert!(direct.action_context.action_snapshot.unwrap().cli.is_none());
+        assert!(build_message_action(&cfg,Default::default(),None,"explain".into(),"x".into()).is_err());
+        cfg.action_items.iter_mut().find(|a|a.id=="explain").unwrap().enabled=false;
+        assert!(build_message_action(&cfg,profile,None,"explain".into(),"x".into()).is_err());
+        let legacy:ai::ActionContext=serde_json::from_value(serde_json::json!({"selectedText":"x","mcpServerIds":[],"retrieval":null})).unwrap();
+        assert!(legacy.profile.is_none()); assert!(legacy.cli.is_none());
+    }
+
+    #[test]
+    fn message_action_payload_matches_action_window_contract() {
+        let mut cfg = ai::AppConfig::default();
+        cfg.mcp_servers = vec![serde_json::from_value(serde_json::json!({
+            "id":"corpus","name":"本地语料","transport":"http","url":"http://fixture"
+        })).unwrap()];
+        let profile: ai::PromptProfile = serde_json::from_value(serde_json::json!({
+            "id":"p","actionIds":["explain"],"mcpServerIds":["corpus"]
+        })).unwrap();
+        let prepared = build_message_action(&cfg, profile, Some("parent".into()), "explain".into(), "选中文本".into()).unwrap();
+        let payload = message_action_init_payload(&cfg, prepared);
+        assert_eq!(payload["actionId"], "explain");
+        assert_eq!(payload["name"], "Explain");
+        assert_eq!(payload["selectedText"], "选中文本");
+        assert_eq!(payload["actionContext"]["parentSessionId"], "parent");
+        assert_eq!(payload["actionContext"]["selectedText"], "选中文本");
+        assert_eq!(payload["mcpSummary"], "本地语料");
+        assert!(payload["message"].as_str().unwrap().contains("选中文本"));
+        // Message actions capture no context snapshot; the panel stays hidden.
+        assert!(payload["context"].is_null());
+    }
 }
 
 #[tauri::command]
@@ -562,30 +789,30 @@ async fn chat_send(
         let store = state.sessions.lock().unwrap();
         store.as_ref().ok_or("session store unavailable")?.get(&session_id)?
     };
-    let is_action = stored.as_ref().is_some_and(|s| s.row.source == "action") || source.as_deref() == Some("action");
+    let is_action = stored.as_ref().map_or(source.as_deref() == Some("action"), |s|s.row.source == "action");
     let action_context = if is_action {
         stored.as_ref().and_then(|s| s.action_context.clone()).or(action_context)
     } else { None };
-    let pi_config = action_context.as_ref().and_then(|a| a.pi.clone());
-    let opencode_config = action_context.as_ref().and_then(|a| a.opencode.clone());
+    let profile = if is_action { action_context.as_ref().and_then(|a|a.profile.clone()) } else {
+        Some(match stored.as_ref().and_then(|s|s.profile_snapshot.clone()) {
+            Some(p) => p,
+            None => selected_profile(&cfg, stored.as_ref().and_then(|s|s.row.profile_id.as_deref()).or(profile_id.as_deref()))?,
+        })
+    };
+    let pi_config = if is_action { action_context.as_ref().and_then(|a|a.pi.clone()) } else { profile.as_ref().and_then(|p|p.pi.clone()) };
+    let opencode_config = if is_action { action_context.as_ref().and_then(|a|a.opencode.clone()) } else { profile.as_ref().and_then(|p|p.opencode.clone()) };
+    let cli_config = if is_action { action_context.as_ref().and_then(|a|a.cli.clone()) } else { profile.as_ref().and_then(|p|p.cli.clone()) };
     let native_session = stored.as_ref().and_then(|s|s.opencode_session.clone());
     let direct = action_context.as_ref().and_then(|a|a.mcp_answer.clone());
-    if [pi_config.is_some(),opencode_config.is_some(),direct.is_some()].iter().filter(|&&v|v).count()>1 {
-        return Err("动作不能同时配置 Pi、OpenCode 或 MCP 直接回答".into());
+    if [pi_config.is_some(),opencode_config.is_some(),cli_config.is_some(),direct.is_some()].iter().filter(|&&v|v).count()>1 {
+        return Err("动作只能配置一个执行后端（Pi、OpenCode、自定义 CLI 或 MCP 直接回答）".into());
     }
-    if pi_config.is_none() && opencode_config.is_none() && direct.is_none() && provider.is_none() { return Err("AI 未配置".into()); }
-    let pi_request = if pi_config.is_some() || opencode_config.is_some() || direct.is_some() { Some(state.pi.reserve(&session_id, &request_id)?) } else { None };
-    let profile = if is_action { None } else {
-        let selected = profile_id.as_ref().or(cfg.default_profile_id.as_ref());
-        match selected {
-            Some(id) => Some(cfg.prompt_profiles.iter().find(|p| &p.id == id).cloned().ok_or("所选 Profile 已删除，请重新选择")?),
-            None => cfg.prompt_profiles.first().cloned(),
-        }
-    };
+    if pi_config.is_none() && opencode_config.is_none() && cli_config.is_none() && direct.is_none() && provider.is_none() { return Err("AI 未配置".into()); }
+    let pi_request = Some(state.pi.reserve(&session_id, &request_id)?);
     if let Some(model) = profile.as_ref().and_then(|p| p.model_override.as_ref()).filter(|m| !m.is_empty()) {
         if let Some(provider) = provider.as_mut() { provider.model = model.clone(); }
     }
-    let message = match profile.as_ref().and_then(|p| p.user_prompt_template.as_deref()).filter(|t| !t.is_empty()) {
+    let message = match profile.as_ref().filter(|_| !is_action).and_then(|p| p.user_prompt_template.as_deref()).filter(|t| !t.is_empty()) {
         Some(template) if template.contains("{{text}}") => template.replace("{{text}}", &message),
         Some(template) => format!("{template}\n\n{message}"),
         None => message,
@@ -596,7 +823,7 @@ async fn chat_send(
         let user_msg = session::ChatMessage { role: "user".into(), content: message.clone() };
         store.append(&session_id, if is_action { "action" } else { "chat" }, &[user_msg])?;
         if let Some(context) = &action_context { store.set_action_context(&session_id, context)?; }
-        store.set_profile(&session_id, profile.as_ref().map(|p| p.id.as_str()))?;
+        if !is_action { if let Some(profile) = &profile { store.set_profile_snapshot(&session_id, profile)?; } }
         store.get(&session_id)?.map(|s| s.messages).unwrap_or_default()
     };
 
@@ -607,7 +834,7 @@ async fn chat_send(
 
     let app2 = app.clone();
     let sid = session_id.clone();
-    dbg_log(if pi_config.is_some() { "[chat_send] Pi RPC" } else if opencode_config.is_some() { "[chat_send] OpenCode" } else if direct.is_some() { "[chat_send] MCP answer" } else { "[chat_send] API" });
+    dbg_log(if pi_config.is_some() { "[chat_send] Pi RPC" } else if opencode_config.is_some() { "[chat_send] OpenCode" } else if cli_config.is_some() { "[chat_send] CLI" } else if direct.is_some() { "[chat_send] MCP answer" } else { "[chat_send] API" });
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
             if !matches!(ev, ai::StreamEvent::Done) { emit_ai(&app2, &request_id, ev); }
@@ -616,16 +843,27 @@ async fn chat_send(
         // tool call to a different URL halfway through generation.
         let mcp = mcp::McpManager::new(cfg.mcp_servers);
         let mut completed_native = None;
+        let mut native_history = history.clone();
+        let system = profile.as_ref().map(|p|p.system_prompt.as_str()).filter(|s|!s.is_empty());
+        if let Some(system) = system { native_history.insert(0, session::ChatMessage { role: "system".into(), content: system.into() }); }
+        let mut native_session = native_session;
+        if system.is_some() { if let Some(native) = &mut native_session { native.synced_messages += 1; } }
         let result = async {
             if let (Some(config), Some(request)) = (&opencode_config, &pi_request) {
                 let root = config_path().parent().unwrap().join("opencode-work");
-                let (text,native) = opencode::answer(config,&history,native_session.as_ref(),request,&root,&emit).await?;
+                let (text,mut native) = opencode::answer(config,&native_history,native_session.as_ref(),request,&root,&emit).await?;
+                if system.is_some() { native.synced_messages -= 1; }
                 completed_native=Some(native);
                 return Ok(text);
             }
             if let (Some(config), Some(request)) = (&pi_config, &pi_request) {
                 let work = config_path().parent().unwrap().join("pi-work");
-                return pi::answer(config, &history, request, &work, &emit).await;
+                return pi::answer(config, &native_history, request, &work, &emit).await;
+            }
+            if let (Some(config), Some(request)) = (&cli_config, &pi_request) {
+                let work = config_path().parent().unwrap().join("cli-work");
+                let model = provider.as_ref().map(|p| p.model.as_str());
+                return cli::answer(config, &native_history, request, &work, model, &emit).await;
             }
             if let (Some(target), Some(request)) = (&direct, &pi_request) {
                 return tokio::select! {
@@ -633,13 +871,29 @@ async fn chat_send(
                     _ = request.cancelled() => Err("MCP 已停止；未完成的回答未写入历史".into()),
                 };
             }
-            let ids = action_context.as_ref().map(|a| a.mcp_server_ids.as_slice())
-                .or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.as_slice())).unwrap_or(&[]);
-            let tools = mcp.merged_tools(ids).await?;
-            if let Some(action) = &action_context { ai::retrieve(action, &tools, &mcp, &mut msgs, &emit).await?; }
-            let system = profile.as_ref().map(|p| p.system_prompt.as_str()).filter(|s| !s.is_empty());
-            ai::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, msgs, tools, &mcp, emit).await
+            let api_answer = async {
+                let ids = action_context.as_ref().map(|a| a.mcp_server_ids.as_slice())
+                    .or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.as_slice())).unwrap_or(&[]);
+                let tools = mcp.merged_tools(ids).await?;
+                if let Some(action) = &action_context { ai::retrieve(action, &tools, &mcp, &mut msgs, &emit).await?; }
+                let system = profile.as_ref().map(|p| p.system_prompt.as_str()).filter(|s| !s.is_empty());
+                ai::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, msgs, tools, &mcp, emit).await
+            };
+            tokio::select! {
+                result = api_answer => result,
+                _ = pi_request.as_ref().unwrap().cancelled() => Err("已停止；未完成的回答未写入历史".into()),
+            }
         }.await;
+        if let Some(request) = &pi_request {
+            let artifact_result = request.finish_artifacts().and_then(|records| {
+                let state = app2.state::<AppState>();
+                let store = state.sessions.lock().unwrap();
+                store.as_ref().ok_or("session store unavailable")?.record_artifacts(&sid,&records)
+            });
+            let _ = app2.emit("artifacts-changed",serde_json::json!({
+                "sessionId":sid,"error":artifact_result.err()
+            }));
+        }
         match result {
             Ok(full) => {
                 dbg_log("[chat_send] stream done");
@@ -660,11 +914,14 @@ async fn chat_send(
                 }
             }
             Err(e) => {
-                if pi_config.is_some() || opencode_config.is_some() || direct.is_some() { dbg_log("[chat_send] backend failed; details shown in window"); }
+                if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() || direct.is_some() { dbg_log("[chat_send] backend failed; details shown in window"); }
                 else { dbg_log(&format!("[chat_send] stream error: {}", e)); }
                 emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
             }
         }
+        // Action-window tasks belong to chat history groups too; notify listeners
+        // on every settle so a hidden sidebar never lists stale sessions.
+        let _ = app2.emit("session-changed", ());
     });
     Ok(())
 }
@@ -762,16 +1019,26 @@ fn main() {
             hide_toolbar,
             resize_toolbar,
             hide_action,
+            set_action_pinned,
             show_action,
             get_selection,
             get_context_status,
             get_config,
+            get_backend_defaults,
+            list_opencode_mcp,
             get_shortcut_error,
             run_action,
+            prepare_message_action,
+            run_message_action,
+            get_message_tasks,
             show_chat,
             new_session,
             list_sessions,
             get_session,
+            list_artifacts,
+            read_artifact,
+            read_artifact_image,
+            open_artifact,
             delete_session,
             chat_send,
             stop_pi,
