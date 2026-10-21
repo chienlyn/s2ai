@@ -49,3 +49,28 @@ Source contract checked against anomalyco/opencode tag v2.0.32:
 and `packages/core/src/mcp/client.ts`. Policies are last-match-wins within the
 generated document. Necessary internal plugins are not disabled by `plugins:[]`;
 that setting merely imports no external plugin directives from the source.
+
+## Verification result
+
+- Initial frontend and release executable builds passed as local alpha.19.
+  The user subsequently requested a distinct alpha.20 version; see
+  [alpha.20 release notes](../releases/v0.3.0-alpha.20.md) for the new package.
+- Rust: 15 passed, 0 failed, 3 desktop-interactive tests ignored. Existing native
+  protocol regression now covers explicit local/remote selection, unselected
+  exclusion, names-only discovery, env forwarding, wildcard/runtime-variable/
+  file/relative-path/OAuth/disabled/missing rejection, text-mode exclusion and
+  frozen native continuation. The protocol fixture does not actually start MCP.
+- Real Windows/WebView2 full UI regression passed with
+  `TAURI_TEST_HOTKEY=Control+Shift+F11`. The default run reached the final shortcut
+  check but failed because another local process already owns Ctrl+Shift+Space;
+  no existing app was stopped or reconfigured. PowerShell emitted CLIXML stream
+  warnings; the alternate-hotkey run exited 0 and reached native tray Exit.
+- Verified Profile/action settings and native resource round-trip, tool backend
+  labels, fixed configured model through streaming, terminal stage, sidebar
+  decoration removal, history toggle and 480px layout. Inspected actual idle,
+  running, completed/history, narrow-chat and native-MCP settings screenshots.
+- Artifacts: `.amp/in/artifacts/0.3.0-alpha.19-ui/`; full passing UI log:
+  `.amp/in/artifacts/chat-status-native-mcp-ui.log`.
+- No real AI CLI/provider/native MCP execution or live authentication acceptance.
+  Implementation remains uncommitted with the pre-existing local work; only this
+  approved design document was committed before implementation. Nothing pushed.

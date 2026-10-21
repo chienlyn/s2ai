@@ -27,3 +27,41 @@ Increment local preview to alpha.23 and update current docs. Build frontend,
 run Rust and actual WebView2 checks, inspect screenshots and package a separate
 unsigned portable ZIP. Do not restart live user processes, change credentials,
 push, merge or publish. Existing uncommitted work stays intact.
+
+## Verification and local delivery
+
+Implemented in chat.html without adding a new backend command or writing
+configuration when choosing a Profile. Removed old popover code and replaced
+its existing WebView2 tests rather than retaining compatibility UI.
+
+- `npm run build`: passed.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 21 passed, 0 failed,
+  3 opt-in desktop tests ignored (`alpha23-rust.log`).
+- `cargo build --release --manifest-path src-tauri/Cargo.toml`: passed
+  (`alpha23-build.log`); EXE version 0.3.0-alpha.23.
+- Full WebView2 run with `TAURI_TEST_HOTKEY=Control+Shift+F11` exited 0
+  (`alpha23-ui-package.log`). Model-free fixtures only, disposable APPDATA,
+  no live credentials or AI CLIs. Existing native-helper CLIXML progress output
+  remains; cmd redirection preserves the raw test output.
+- Verified two clicks return to a fresh chat and focus the composer; native
+  Enter activation; byte-identical saved config before/after choosing; retained
+  unsaved form field; unchanged historical messages; disabled choices cannot
+  change an active request; no deleted choices; normal-chat fallback; bounded
+  long/many names and no narrow-page horizontal overflow. Existing artifact,
+  backend/action/settings/history/tray regressions passed unchanged in behavior.
+- First keyboard test omitted the text portion of the CDP Enter event and
+  timed out. Supplying the complete event, as other tests already do, resolved
+  it without application changes; subsequent full runs passed.
+- Six screenshots under `0.3.0-alpha.23-ui/` inspected: `chat-icons-default`,
+  `settings-profile-quick`, `settings-profile-quick-narrow`,
+  `settings-profile-quick-busy`, `settings-profile-quick-many`,
+  `settings-profile-quick-empty`. The embedded form keeps its own scroll state;
+  content below the viewport remains reachable by scrolling.
+- Packaged `.amp/in/artifacts/alpha23/Select2AI-0.3.0-alpha.23-windows-x64-portable.zip`
+  (7,795,251 bytes). Seven archive entries checked; no user config/history;
+  copied EXE hash and packaged README/version match.
+  ZIP SHA256: `62cfb79a49ec71af9baeb9e8402fa7b9e425292591817df8e1fc3930574c6a33`.
+
+Design was committed locally before implementation. Implementation/docs remain
+uncommitted alongside earlier iterations; the package is not reproducible from
+HEAD alone. No push, merge, publication or live-process restart performed.

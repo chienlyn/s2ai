@@ -1,8 +1,237 @@
 # Select2AI portable preview — Windows x64
 
-Version **0.3.0-alpha.12** (unsigned research/MCP prerelease). Exit the previous version from its tray before
+Version **0.3.0-alpha.23** (unsigned local preview; not yet published to GitHub). Exit the previous version from its tray before
 starting this one. Keep existing configuration/history backed up; no data is
 bundled with the download.
+
+This preview includes Profile backends (API, Pi, OpenCode and custom CLI),
+persistent per-session Pi processes, message right-click actions that open the
+action window, live task-stage indicators for slow backends, a
+hidden-by-default session history sidebar and action-window pin after local
+user acceptance. It is still an alpha, not a general stability guarantee.
+Pinning toggles always-on-top, not movement locking; it survives
+hide/show, action changes and regeneration, and resets off on app restart.
+OpenCode is optional and requires its own trusted launcher/profile and credentials;
+see [OpenCode setup](https://github.com/chienlyn/select2ai-tauri/blob/main/docs/opencode-spike.md#tauri-integration).
+Pi, API and MCP actions remain available. Real provider authentication is a manual
+acceptance check, not established by the model-free automated tests.
+
+## Profile quick choice in settings (alpha.23)
+
+The dedicated Profile icon is removed from chat. Click **设置**, then choose a
+saved Profile at the very top: this starts a new chat, returns automatically
+and focuses the composer. There is no Save step and no category to open.
+Choices wrap/scroll on narrow windows and are disabled while a request or
+message action is active. With no saved Profiles, choose **普通聊天**.
+
+These choices use saved configuration, not unsaved settings edits. They do not
+save the settings form or change the configured default Profile; drafts stay
+in the embedded form. Manage/add/delete Profiles and edit the default in the
+existing **Profiles** category, then Save as before. History retains its frozen
+Profile/backend: quick selection starts a new session rather than changing it.
+
+## Session artifacts (alpha.22)
+
+When Pi research, OpenCode or a custom CLI using its default isolated workspace
+creates or changes supported files, the chat shows a labeled artifact count and
+opens a preview panel after the request finishes. This also applies after Stop
+or failure when files were already written. A claimed path in a reply is not
+enough. Custom/shared CLI directories and text-only Pi folders are not scanned.
+
+Windows wider than 900 CSS pixels show the panel beside chat; smaller windows
+switch to the artifact view. **返回聊天** closes it; the top **产物 · N** button
+reopens it. Markdown supports headings, tables, lists, emphasis, code and Mermaid,
+with a raw-source toggle and safe relative PNG/JPEG/GIF/WebP images. Standalone
+raster previews support actual-size/fit toggling. This is not full GFM/Obsidian.
+
+**打开文件** uses your default app; **所在目录** opens the containing folder.
+PDF and Office documents are external-open only. Audio/video, embedded PDF,
+HTML/SVG, editing and continuous watching are not included. Text preview is
+UTF-8 only, up to 2 MiB; discovery/read limit is 10 MiB per supported file.
+History restores metadata, not copies of outputs: moved/deleted files show as
+unavailable. Deleting a session removes its artifact records, never its files.
+Earlier outputs are not retroactively imported. Credentials/native config trees
+are outside discovery; filename exclusions are not a content-redaction service.
+
+## Single chat status bar (alpha.21)
+
+The legacy header busy text and separate tool/retrieval status line are removed.
+Only the row above the composer shows backend/model, stage and elapsed time.
+Error alerts and expandable retrieval sources are preserved. The action window
+is unchanged. Artifact previews followed in alpha.22, as described above.
+
+## Chat status and selected native OpenCode MCP (alpha.20)
+
+Chat has a persistent status row immediately above the composer. The left side
+shows the session backend and configured model (a hint, not backend-confirmed
+identity); the right side shows observed stage and elapsed time, then completed,
+stopped or failed. Pi/CLI models that cannot be resolved are labeled backend-owned.
+Opening another history item resets the transient stage to ready. The history
+panel decoration is removed; the top toggle and Ctrl+B still open it.
+
+For OpenCode Profiles or actions, enable tools mode, read MCP names from the
+dedicated profile, explicitly select trusted servers and Save. The source uses
+native v2 `mcp.servers`, not application MCP settings. Only selected definitions
+are copied to new isolated native sessions. Exa is separately switchable off.
+Remote MCP needs `oauth:false` and preconfigured authentication; local command
+and optional cwd must be absolute paths. Interactive login and file interpolation
+are unsupported. Missing/disabled selections fail, not fall back. Existing native
+histories keep their generated configuration: start a new chat or regenerate an
+action to adopt resource changes. These tools run with your user privileges, not
+in a sandbox. See [full setup](opencode-spike.md#selected-native-mcp-alpha20).
+
+## Persistent Pi sessions and CLI model field (alpha.19)
+
+Pi keeps one restricted RPC process per Select2AI session instead of
+cold-starting per request: the first turn replays the saved transcript,
+follow-ups send only the new message, and agent/tool/MCP initialization is
+paid once. Any failed, stopped or timed-out turn kills the process and the next
+send replays history, so SQLite remains the single authority. Idle processes
+are LRU-bounded; session deletion and app exit kill the owned process tree.
+Research mode keeps one workspace directory per session, so generated files
+survive follow-ups.
+
+Custom CLI backends gained an optional model field: an explicit value is
+delivered as the `SELECT2AI_MODEL` environment variable and substituted for
+`{{model}}` inside startup arguments; left empty it inherits the model
+configured on the default AI endpoint.
+
+## Action window handoff, task stages and calmer chat (alpha.18)
+
+Right-click message actions in the chat window now open the action window
+instead of drawing an inline card; Stop, stage, execution records and follow-up
+live there. The task is still an independent child session, restores with the
+parent's history, and never mutates the parent conversation.
+
+A dynamic stage line keeps slow requests visible: preparing, retrieval, waiting
+for backend, tool execution, streaming and finishing, with elapsed time. Custom
+CLI launches additionally report process start, input hand-off, output waiting
+and bytes received. Private stderr, tool arguments and retrieval bodies are
+never shown.
+
+Session history is hidden on startup and whenever the chat window is activated
+by the global shortcut or tray; the ☰ toggle expands it. The 新建会话 button
+now sits in the main chat top bar next to Profile/settings and stays disabled
+while a request is running.
+
+## Profile backends and message actions (alpha.17)
+
+Configure the main chat backend in Settings → Profiles: API, Pi, OpenCode or
+custom CLI. Backend fields are detected only where already supported; binaries,
+credentials and model access are not included in this package. A conversation
+freezes its Profile on first send; select another Profile to start a new chat.
+Old sessions without a snapshot freeze one at their next send. API connection
+and authentication are global, not frozen. Existing CLI permissions still apply.
+
+In the same Profile, associate and order existing actions under 消息右键动作.
+Right-click selected message text, or a whole message with no selection, to run
+one of these actions. No Copy entry, extra toolbar or empty menu is added. Chat
+runs dispatch to the action window (see alpha.18 above); actions started inside
+the action window still render inline cards with Stop and collapsed logs. Either
+way they are independent saved child sessions that do not enter the parent
+prompt or native continuation. Reopen parent history
+to restore results (transient execution logs are not replayed; incomplete tasks
+are marked unfinished). Deleting a parent does not delete its independent tasks.
+
+Settings → General has separate auto-copy options for chat/action selections,
+both default off. Only deliberate changed user text selections qualify; inputs
+and programmatic selections never overwrite the clipboard. Native input editing
+menus remain. Action-window right-click hides only on blank background.
+
+API Profiles use application MCP associations; Pi research uses its own tools,
+MCP and skills; OpenCode uses built-ins/Exa; custom CLI manages its resources.
+No new native MCP bridge or skill-folder option is included this iteration.
+
+## Search and local defaults (alpha.16)
+
+New OpenCode tools sessions select native Exa search without an interactive
+provider form. Search queries are sent to Exa; anonymous service quota/network
+availability is not guaranteed. Existing application Perplexity MCP actions are
+unchanged. Text mode disables search. Regenerate old failed actions to use the
+new configuration. Nonzero exit still fails and incomplete previews are not saved.
+Exa-only is the current deterministic headless choice, not a permanent engine
+restriction; future explicit engine selection requires configuration/credential
+validation, recipient disclosure and session snapshots. No random fallback.
+
+Selecting Pi/OpenCode fills detectable blank fields using local existing actions
+or standard installation/profile paths; custom entries remain untouched. Review
+and save. No installation, CLI execution, credential import or automatic save
+occurs. Missing required fields remain editable with a detection notice.
+Profile selection in chat now opens from an icon, with named choices and current
+selection in its tooltip; new-session/history use icons with accessible labels.
+
+## Task briefing and execution records (alpha.15)
+
+In Settings → Selection actions, use **任务说明** to describe the expected
+workflow (optional, up to 2,000 characters). This is plain display text, not a
+prompt: it is not sent to a model/CLI or used to infer task completion. Existing
+actions are not automatically filled. Saved conversations retain their original
+description snapshot; source edits affect new action sessions.
+
+The floating action window places collapsed **任务说明** and **执行记录** sections
+below backend information, above the final answer. Expand them when needed.
+The area is bounded and scrollable, leaving room to read and type without
+automatically resizing the window. The CLI header shows **准备中 / 执行中 /
+停止中 / 已完成 / 已停止 / 失败**. Running means the application accepted the
+request, not proof that a remote model is already processing it. Stop is only
+confirmed when cancellation is acknowledged; a completion that wins the race
+can still finish normally. Timeout is failure, not success.
+
+Pi/OpenCode tool name/status entries reflect actual events; a completed tool
+does not imply the whole task completed. Generic CLI shows lifecycle states
+only: no fabricated steps, percentage or ETA. Records retain at most the newest
+50 entries, excluding raw tool IO, extension notification bodies and stderr.
+Each action, follow-up or regeneration starts a fresh record; hide/show retains
+the current one. Records are transient and are not restored from chat history.
+Errors stay in the separate alert, and incomplete previews are still discarded.
+
+This remains alpha. Real-service multi-step tasks, history continuation, Stop,
+timeout/disconnection and upgrade/portable checks must pass before beta.1.
+Automated tests do not run AI CLIs or establish provider/model compatibility.
+
+## OpenCode tools (alpha.14)
+
+Existing Pi/OpenCode installations and configurations remain unchanged; neither
+CLI is bundled. On an OpenCode action choose **工具（启用内置工具）** to enable
+built-in tools. Default/legacy actions stay text-only. Tool name/status appears
+above the answer; intermediate/tool output is not saved as the final response.
+Mode changes affect new action sessions only; saved histories keep their snapshot.
+External integrations, plugins, question and external-directory permissions stay
+denied. Tools can still execute shell commands, read/write and use network without
+per-call approval: this is **not a sandbox**. Use trusted executables only.
+
+## Custom CLI (alpha.14)
+
+Settings → Selection actions → **+ 自定义 CLI 示例** adds a disabled action.
+It is an additional option, not a replacement for Pi/OpenCode. Before enabling:
+
+- Set an absolute, existing trusted `.exe`, `.js` or `.mjs` launcher. `.cmd`,
+  `.ps1` and command strings are not supported. JS uses the optional absolute Node
+  EXE path, or `node.exe` from PATH. Native EXE launchers do not need Node.
+- Enter arguments as a JSON string array (for example `["--print"]` only if your
+  CLI documents that option). Arguments are literal: no prompt substitutions or
+  shell expansion. Keep credentials in the CLI's own private configuration, not argv.
+- Optional working directory must exist and be absolute. Blank creates a retained
+  per-call directory under `Select2AI\cli-work`. Timeout is 1–600 seconds.
+- Set the action prompt using `{{text}}` / `{{context}}`, then enable and Save.
+
+The program must accept a complete UTF-8 task from stdin, finish on stdin EOF,
+and return pure text/Markdown on stdout. The first turn sends the rendered task;
+follow-ups send `Conversation transcript (JSON, oldest first; answer the last user message):`
+followed by a JSON array of role/content messages. No native CLI session is resumed.
+TTY/dialog-based or JSON-event-only CLIs require a dedicated adapter; this setting
+does not promise arbitrary CLI compatibility. Exit zero, stdout EOF and nonblank
+output are required to save. Input is limited to 512 KiB, stdout to 2 MiB. Stderr
+is drained but not displayed. Stop/timeout kills the owned Windows process tree;
+failed previews are removed and there is no API/MCP fallback. History and
+regeneration keep the saved launcher/args/mode even if the source action changes.
+
+The CLI inherits the app environment and local user profiles, and can act with
+your full user permissions. Separate directories are **not a sandbox**. Test an
+unfamiliar executable without private documents first; never redistribute generated
+app data. Automated checks use model-free Node fixtures, not real AI services.
+
+## First run
 
 1. Extract the **entire ZIP** to a writable folder, not the ZIP preview.
 2. Close other Praxis / Select2AI instances to avoid hotkey and port conflicts.

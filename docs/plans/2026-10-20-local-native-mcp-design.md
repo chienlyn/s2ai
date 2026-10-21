@@ -39,3 +39,30 @@ distribution change.
 
 Do not invoke any AI CLI, replace user processes, modify other clients, push or
 publish. A direct MCP-client test is not an end-to-end AI-agent acceptance test.
+
+## Local execution outcome
+
+- Enabled Perplexity, Unified Search, Tavily, Zhihu, CN Search, Exa and DeepSeek
+  Web in both native configurations. Each passed discovery and an actual
+  read-only call; a second check read the saved definitions and passed all
+  fourteen backend/service discovery checks under isolated-parent environments.
+- Selected all seven for the existing OpenCode tools-enabled research action.
+  Pi P1 already points at the user agent directory. Text-only modes, all
+  providers/models, extensions and non-MCP application settings were preserved.
+- All four additional Z.AI/GLM services discover tools but actual calls return
+  subscription-expired error 1309. Definitions were retained disabled, not
+  incorrectly advertised as usable. Legacy scraper/search aliases were disabled
+  while their definitions and timestamped originals remain recoverable.
+- Saved the already available DeepSeek credential privately in the existing
+  aihub env file so stripped-environment launches can read it. No credential was
+  written into this repository, reports, portable packages or console output.
+- Installed CN Search's missing Playwright headless browser. Unified Search
+  could not run from its repository virtualenv; its native definitions now set
+  `UV_PROJECT_ENVIRONMENT` to a dedicated user-local aihub runtime, retaining the
+  canonical launcher without changing aihub source or replacing the old venv.
+- Backups are in the user's private `.config/aihub/backups/native-mcp-*`
+  directory. Redacted check summaries are in
+  `.amp/in/artifacts/native-mcp/verified.json` and related logs. No AI CLI was
+  invoked, no running user agent was restarted and no release was rebuilt.
+- Restart Select2AI/Pi and use a fresh chat to adopt the saved configuration;
+  existing native conversations retain their previous frozen resources.

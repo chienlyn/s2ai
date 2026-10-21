@@ -67,3 +67,46 @@ view preserves the original source. This is not full GFM or Obsidian syntax.
 
 No real AI CLI execution, user-process restarts, credential migration, publishing,
 push or merge are part of this iteration. Existing worktree changes stay intact.
+
+## Local implementation and verification — completed 2026-10-21
+
+Implemented the approved scope in alpha.22. The current version fields agree
+across package.json, Cargo.toml/Cargo.lock, Tauri config and EXE resources.
+The implementation and existing earlier-iteration work remain uncommitted;
+the design plan alone was committed locally before implementation.
+
+Commands and local evidence (ignored `.amp/in/artifacts/`):
+
+- `npm run build`: passed; generated bundle embedded in the release executable.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 21 passed, 0 failed, 3 opt-in
+  desktop tests ignored (`alpha22-rust-final.log`). Scanner tests include a real
+  Windows junction when symlink privilege is unavailable. Session tests cover
+  root/path deduplication, cross-session denial, metadata deletion, no late
+  artifact resurrection and retaining output files.
+- `cargo build --release --manifest-path src-tauri/Cargo.toml`: passed
+  (`alpha22-build-package.log`), product version 0.3.0-alpha.22.
+- `TAURI_TEST_HOTKEY=Control+Shift+F11 node scripts/test-ui.cjs`: final full
+  WebView2 run exited 0 (`alpha22-ui-package.log`). Used disposable APPDATA
+  and model-free Pi/OpenCode/stdio fixtures, never AI CLIs or live credentials.
+  PowerShell native-access helpers emitted existing CLIXML warnings; assertions
+  and exit status passed, including native tray/menu/hotkey checks.
+- Actual files were discovered from all three owned backends, while a shared
+  CLI cwd was not scanned. Checked Markdown/raw, relative PNG and escape denial,
+  inert HTML, same-byte-length follow-up updates, history/missing/isolation,
+  file retention after failure/Stop, session deletion, panel close/reopen,
+  narrow layout and 960px image fit versus actual-size scrolling. Zoom's
+  accessible pressed state resets correctly when a preview is reloaded.
+- Eight real captures under `0.3.0-alpha.22-ui/artifacts-*.png` were inspected:
+  default, wide Markdown/raw, image fit/actual size, narrow preview/chat and
+  missing file. No overlap or page-wide horizontal overflow; only actual-size
+  images deliberately scroll inside the preview. Captures contain fixture data.
+- `scripts/package-portable.ps1 -OutputDirectory .amp/in/artifacts/alpha22`:
+  ZIP and checksum created, EXE copied byte-for-byte, README/version checked,
+  seven ZIP entries checked for accidental credential/config/history inclusion.
+  ZIP SHA256: `4206d6a80fb1ea0cd4e993a11973869697b54cf57490988d25bacbd38a460d12`.
+
+Default-app file/folder opening and generation by real authenticated providers
+still need manual user acceptance. This is an unsigned local preview, not a
+GitHub publication or a stability guarantee; the running alpha.21 instance was
+not restarted. Next priority is this acceptance and stability work, not adding
+audio/video or another unapproved feature iteration.

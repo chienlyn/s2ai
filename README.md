@@ -21,18 +21,196 @@ Runtime are required; Rust and Node.js are not. This is an unsigned prerelease,
 not a production installer. SHA256 checksums accompany the ZIP.
 See [portable testing instructions](docs/portable.md) for browser context setup.
 
-### Unreleased — experimental OpenCode actions
+### 0.3.0-alpha.23 — Profile selection in settings
 
-The development build adds **OpenCode (experimental, text only)** to Settings →
+Current local development version: **0.3.0-alpha.23** (not published to GitHub).
+The public download above remains alpha.12. See [iteration notes](docs/releases/v0.3.0-alpha.23.md).
+
+- Removed the dedicated chat Profile icon. Settings now shows saved Profile
+  choices immediately at the top: Settings → choose starts a fresh conversation
+  and returns to chat, without Save or navigating a settings category.
+- Profile management stays in the Profiles category. Quick choices neither
+  save settings drafts nor change the configured default; historical sessions
+  retain their original snapshots. Choices are disabled during active work.
+
+### 0.3.0-alpha.22 — session artifacts
+
+Alpha.22 was a local, unpublished iteration; its changes remain in alpha.23.
+See [iteration notes](docs/releases/v0.3.0-alpha.22.md).
+
+- A conditional artifact panel displays actual new/changed files produced in
+  owned Pi research, OpenCode and default CLI workspaces. Wide windows split
+  chat/preview; narrow windows switch views. Close/reopen and history restore
+  preserve access without adding a second status bar.
+- Render Markdown (supported subset) or inspect raw source; preview PNG, JPEG,
+  GIF and WebP, including safe relative Markdown images. Open documents or
+  their location with the default application. Missing files remain labeled.
+- No scanning of custom/shared CLI directories or text-only Pi folders. Files
+  are discovered when requests settle, including failure/Stop, not continuously.
+  Audio/video, embedded PDF, HTML/SVG and editing remain deferred.
+
+### 0.3.0-alpha.21 — one chat status bar
+
+Alpha.21 was a local, unpublished iteration; its changes remain in alpha.22.
+See [iteration notes](docs/releases/v0.3.0-alpha.21.md).
+
+- Removed the legacy header busy indicator and separate tool/retrieval status
+  line. Backend/model, live stage and elapsed time now appear only in the row
+  above the composer. Error alerts and expandable retrieval sources remain.
+- Artifact previews were deferred in alpha.21 and introduced in alpha.22 above.
+
+### 0.3.0-alpha.20 — chat status and selected native OpenCode MCP
+
+Alpha.20 was a local, unpublished iteration; its changes remain in alpha.21.
+See [iteration notes](docs/releases/v0.3.0-alpha.20.md)
+and [design/verification record](docs/plans/2026-10-20-chat-status-native-mcp-design.md).
+
+- The chat keeps a slim status row above the composer: backend/configured model
+  on the left, actual request stage and elapsed time on the right. It remains
+  visible when ready, complete, stopped or failed. The decorative history sidebar
+  header is removed; the sidebar toggle and Ctrl+B remain.
+- OpenCode tools mode can explicitly select native MCP servers from the dedicated
+  profile's `mcp.servers`; only selected servers are copied/allowed. Exa remains
+  the compatible built-in search default but can be switched off for MCP search.
+  No application-MCP bridge or global profile import is involved. See
+  [native MCP setup and limitations](docs/opencode-spike.md#selected-native-mcp-alpha20).
+
+### 0.3.0-alpha.19 — persistent Pi sessions and a CLI model field
+
+Alpha.19 was a local, unpublished iteration; its changes remain in alpha.20.
+See [iteration notes](docs/releases/v0.3.0-alpha.19.md)
+and [implementation/verification record](docs/alpha19-implementation.md).
+
+- Pi no longer cold-starts a subprocess per request. Each Select2AI session
+  keeps one restricted RPC process: the first turn replays the saved transcript,
+  and follow-ups send only the new user message, so agent/tool/MCP
+  initialization is paid once per session instead of once per message. Idle
+  processes are bounded (LRU cap) and killed on error, Stop, timeout, session
+  deletion or eviction — a respawn always replays the SQLite transcript, so app
+  history remains the single authority. Research sessions keep one workspace
+  directory, so generated artifacts survive follow-ups and process restarts.
+- Custom CLI backends gained an optional **model** field. An explicit value is
+  passed to the process as `SELECT2AI_MODEL` and substituted for `{{model}}`
+  inside startup arguments; left empty, it inherits the model configured on the
+  default AI endpoint.
+
+### 0.3.0-alpha.18 — action window handoff, live task stages and a calmer chat
+
+Alpha.18 was a local, unpublished iteration; its changes remain in alpha.19.
+The public download above remains alpha.12. See [iteration notes](docs/releases/v0.3.0-alpha.18.md)
+and [implementation/verification record](docs/alpha18-implementation.md).
+
+- Right-click message actions now open the action window instead of rendering an
+  inline card inside the chat. The task runs there with its own Stop, live stage,
+  execution records and follow-up input, saved as an independent child session.
+- A dynamic task stage bar shows what a request is doing while output is still
+  pending: preparing, retrieval, waiting for backend, tool execution, streaming
+  and finishing, with elapsed time. Custom CLI launches report start, prompt
+  hand-off, waiting and bytes-received heartbeats without exposing stderr.
+- Session history is hidden by default, on startup and whenever the chat window
+  is activated by the global shortcut or tray; the toggle still expands it.
+- The 新建会话 button moved from the history sidebar into the main chat header,
+  next to Profile/settings; it remains disabled while a request is running.
+
+### 0.3.0-alpha.17 — Profile backends and minimal message actions
+
+Alpha.17 was a local, unpublished iteration; its changes remain in alpha.18.
+See [iteration notes](docs/releases/v0.3.0-alpha.17.md)
+and [implementation/verification record](docs/alpha17-implementation.md).
+
+- Settings → Profiles configures API, Pi, OpenCode or custom CLI, resources and
+  ordered message actions. Existing native configurations remain available; no
+  bundled CLI installation or credential import is implied. First send freezes
+  the Profile; switching Profile starts a new chat. API endpoint/auth remain global.
+- Right-click message text (selection first, whole message otherwise) to run only
+  enabled associated actions. No Copy/settings entries or empty popup. Results
+  appear inline as independent saved tasks with Stop; parent history/native
+  continuation is not changed. Reopening parent history restores task results.
+- Settings → General offers separate chat/action selection auto-copy switches,
+  both off by default. They apply to deliberate user selection, not inputs or
+  programmatic selections. Action right-click-to-hide is limited to blank space.
+- Native resources stay backend-owned: Pi research uses its directory's tools,
+  MCP and skills; OpenCode tools use built-ins/Exa; custom CLI manages its own.
+  Application MCP is not injected into native backends. New skill-folder/MCP
+  bridges are deferred. Trusted CLIs retain current-user privileges, not a sandbox.
+
+### 0.3.0-alpha.16 — headless search, local defaults and chat icons
+
+Alpha.16 was a local, unpublished iteration; its changes remain in alpha.17.
+
+- New OpenCode tools sessions explicitly select **Exa** for native websearch,
+  avoiding the noninteractive provider-selection form that can latch exit 1.
+  Queries are sent to Exa; this does not use the application's Perplexity MCP.
+  Text mode disables websearch. Old failed sessions need **Regenerate**.
+- Pi/OpenCode backend selection fills detectable blank configuration fields
+  from existing valid actions or local standard installs/profiles. No CLI is
+  executed or installed; no credentials are imported and custom fields remain.
+- OpenCode no longer has an experimental label in Settings. Chat Profile uses
+  an icon menu with named choices; new-session/history labels also use icons.
+
+Exa-only is a deliberate current default, not a permanent engine limitation.
+See [search decision and future expansion](docs/opencode-spike.md#headless-search-alpha16)
+and [alpha.16 notes](docs/releases/v0.3.0-alpha.16.md). Nonzero exits still fail;
+real-provider acceptance is not established by model-free tests.
+
+### 0.3.0-alpha.15 — action task briefing and execution visibility
+
+Alpha.15 introduced task visibility; it was a local, unpublished iteration.
+Action windows now separate expected workflow, observed execution and final output:
+
+- Settings → Selection actions → **任务说明** adds an optional display-only
+  description; it is not sent to the model/CLI. Blank legacy actions stay blank.
+- Pi/OpenCode/custom CLI actions show preparing/running/stopping/completed/stopped/
+  failed states in the header. Successful tools do not imply a completed task.
+- Expand **执行记录** below backend information for the most recent 50 concise
+  events. Pi/OpenCode use actual tool events; generic CLI has lifecycle states
+  only. No inferred percentages, raw tool IO, extension notification bodies or stderr.
+- Records reset for a new action/follow-up/regeneration and survive hiding the
+  window. They are transient, not replayed from chat history; task descriptions
+  are saved as immutable action-context snapshots. Sections start collapsed and
+  scroll within a bounded area rather than resizing the window.
+
+See [alpha.15 notes](docs/releases/v0.3.0-alpha.15.md). Real Pi/OpenCode long-task,
+Stop/timeout/disconnection and upgrade acceptance remains the gate for beta.1;
+automated fixture success alone is not a beta stability claim.
+
+### 0.3.0-alpha.14 — OpenCode tools and configurable CLI
+
+This consolidates alpha.13's OpenCode integration, completion repair and window
+pin after the user confirmed OpenCode works in the local Magpie/SWE-2 setup.
+It is not a beta/stability claim or acceptance of every provider and failure mode.
+See the [alpha.14 notes](docs/releases/v0.3.0-alpha.14.md) and
+[alpha.13 implementation notes](docs/releases/v0.3.0-alpha.13.md).
+
+The development build adds **OpenCode** to Settings →
 Selection actions. This does not replace Pi, change existing actions or update
 the alpha.12 download above. Configure a trusted OpenCode 2.0.32 launcher, an
 independent v2 profile and `provider/model` (for example `magpie/devin/swe-2`).
-Tools, integrations and plugins are disabled; there is no API/MCP fallback.
+Tools are disabled by default. The per-action **tools mode** enables built-in
+tools, with tool name/status shown separately from the final answer. It can read/
+write files, execute commands and use the network without per-tool approval;
+separate directories are **not a sandbox**. External integrations/plugins stay
+disabled, and existing saved histories retain their original mode. There is no API/MCP fallback.
 Markdown output, Stop, regeneration and native fork-based follow-ups work through
 the existing action/chat windows. Saved native branches advance only together
 with completed answers. Credentials are not imported from Pi or global OpenCode.
 See [configuration and manual acceptance](docs/opencode-spike.md#tauri-integration-experimental).
 Model-free tests do not establish real provider/authentication compatibility.
+
+An additional **custom CLI (stdin / stdout)** backend preserves the existing
+Pi/OpenCode configurations. Settings → Selection actions → **+ 自定义 CLI 示例**
+adds a disabled example; set a trusted absolute EXE/JS launcher, literal JSON
+argument array, optional Node/working directory and timeout before enabling it.
+It supports noninteractive UTF-8 task input and text/Markdown output, not arbitrary
+interactive/JSON protocols. Follow-ups replay labeled conversation history, not
+native CLI sessions. It inherits your environment and CLI permissions: use only
+trusted programs. No CLI binaries, credentials or user profiles are bundled.
+See [configuration contract](docs/portable.md#custom-cli-alpha14).
+
+The action header also adds a **pin** icon beside Close. It toggles always-on-top
+without locking movement; a filled, tinted icon indicates pinned state. Pinning
+survives hiding/showing, action changes and regeneration, but resets off when the
+app restarts. It does not change chat or toolbar behavior.
 
 ### 0.3.0-alpha.12 — research actions and Perplexity MCP
 
