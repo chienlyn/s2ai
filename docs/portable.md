@@ -1,9 +1,10 @@
 # Select2AI portable preview — Windows x64
 
-Version **0.3.0-alpha.26** (unsigned GitHub prerelease; repository access required).
+Working-tree version **0.3.0-alpha.27** (unsigned local preview, not published).
+The latest GitHub prerelease is alpha.26; repository access is required.
 Exit the previous version from its tray before starting this one. Keep existing
 configuration/history backed up; no data is bundled with the download. See the
-[release notes](releases/v0.3.0-alpha.26.md) for known validation failures.
+[local iteration notes](releases/v0.3.0-alpha.27.md) for verification and limits.
 
 ## One launch entry point (alpha.26)
 

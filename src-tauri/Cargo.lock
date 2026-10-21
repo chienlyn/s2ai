@@ -3219,7 +3219,7 @@ dependencies = [
 
 [[package]]
 name = "select2ai-tauri"
-version = "0.3.0-alpha.26"
+version = "0.3.0-alpha.27"
 dependencies = [
  "arboard",
  "base64 0.22.1",

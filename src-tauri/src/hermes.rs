@@ -847,8 +847,9 @@ impl<R: tauri::Runtime> HermesManager<R> {
         self.inner.store(f)
     }
 
-    /// Frozen contract: read the persisted hermes_connection row; valid
-    /// endpoint+env var → connect (Connecting); env var missing →
+    /// Read the persisted hermes_connection row; a valid endpoint+credential
+    /// starts bounded reconnect (including a tunnel that is not ready yet).
+    /// Env var/saved credential missing →
     /// SetupRequired; endpoint invalid → Failed without a dial attempt.
     /// `sessions` is the shared AppState cell — T3 calls
     /// `HermesManager::new(app.handle().clone(), state.sessions.clone())`.
@@ -884,7 +885,9 @@ impl<R: tauri::Runtime> HermesManager<R> {
                     mgr.inner.set_state(state, Some(error));
                 } else {
                     let inner = mgr.inner.clone();
-                    tauri::async_runtime::spawn(async move { let _ = inner.connect(false).await; });
+                    let gen = inner.reconnect_gen.fetch_add(1, Ordering::SeqCst) + 1;
+                    inner.set_state(ConnState::Reconnecting, None);
+                    tauri::async_runtime::spawn(async move { inner.reconnect_loop(gen).await; });
                 }
             }
         }
@@ -2374,6 +2377,40 @@ mod tests {
     }
 
     // ---- connection lifecycle ----------------------------------------------
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn startup_recovers_when_service_is_initially_unavailable() {
+        let fx = Fixture::spawn("DIAL-UNAVAILABLE-ONCE", "", "");
+        std::env::set_var(ENV, "tok-1");
+        let sessions = fresh_store();
+        store_call(&sessions, |s| s.set_connection(&HermesConnectionConfig {
+            endpoint_url: fx.url(), auth_mode: "token_env".into(), env_var_name: ENV.into(),
+        }, None)).unwrap();
+        let mgr = manager(sessions);
+        wait_event_matching(&mgr, "connectionState", |e|
+            e.get("state").and_then(Value::as_str) == Some("ready")).await;
+        assert_eq!(mgr.status().state, ConnState::Ready);
+        assert_eq!(mgr.status().install_id.as_deref(), Some("inst-fixture"));
+        assert_eq!(log_lines(&fx, "http-reject").len(), 1);
+        assert_eq!(prompt_submits(&fx), 0, "startup must never submit a prompt");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn startup_auth_rejection_stops_automatic_retry() {
+        let fx = Fixture::spawn("HTTP401", "", "");
+        std::env::set_var(ENV, "tok-1");
+        let sessions = fresh_store();
+        store_call(&sessions, |s| s.set_connection(&HermesConnectionConfig {
+            endpoint_url: fx.url(), auth_mode: "token_env".into(), env_var_name: ENV.into(),
+        }, None)).unwrap();
+        let mgr = manager(sessions);
+        wait_failed(&mgr).await;
+        assert_eq!(mgr.status().error.as_deref(), Some("auth rejected"));
+        tokio::time::sleep(Duration::from_millis(1800)).await;
+        assert_eq!(mgr.status().state, ConnState::Failed);
+        assert_eq!(log_lines(&fx, "http-reject").len(), 1);
+        assert_eq!(prompt_submits(&fx), 0);
+    }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn configure_reaches_ready_and_reconnects() {

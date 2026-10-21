@@ -9,10 +9,16 @@ current-status section supersedes its proposed implementation order.
 
 Status updated 2026-10-21. This section supersedes the historical analysis below.
 
+- **Local alpha.27:** the approved startup-recovery fix reuses bounded Hermes
+  retry while the service/tunnel starts. The workstation tunnel task also has
+  periodic recovery. Rust reports 66 passed, 0 failed, 3 ignored; real EXE
+  delayed-service recovery and startup auth rejection checks pass. This is not
+  a new GitHub release or full desktop sign-off. See
+  [alpha.27 local evidence](../releases/v0.3.0-alpha.27.md).
 - **Delivered:** [v0.3.0-alpha.26](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)
   is published in the private GitHub repository, with standalone Windows EXE,
-  portable ZIP and SHA256 files. Local Windows and t14 development sources are
-  synchronized. Earlier release tags are preserved; alpha.24/.25 are included
+  portable ZIP and SHA256 files. Its source snapshot was synchronized to the
+  Windows and t14 directories. Earlier release tags are preserved; alpha.24/.25 are included
   iterations, not separately published releases.
 - **Implemented:** API/Pi/OpenCode/custom-CLI Profiles, persistent Pi sessions,
   message actions, task status, selected native OpenCode MCP, local session
@@ -30,7 +36,8 @@ Status updated 2026-10-21. This section supersedes the historical analysis below
   resolving the tray-exit timeout and full-suite failures, then validating the
   final packaged EXE in both storage modes and existing real-provider workflows.
   [Next-alpha gates](2026-10-21-next-alpha-gates.md) owns the proposed order and
-  exit criteria. This recommendation does not approve new feature scope or beta.
+  exit criteria. Only startup recovery has since been approved; no new feature
+  scope or beta is approved by this recommendation.
 - **Deferred:** cron UI, Bot memory inspection and remote artifact bridging
   remain behind protocol/acceptance gates. Artifact editing, richer media,
   shared-directory attribution, runtime bundling and new provider adapters are

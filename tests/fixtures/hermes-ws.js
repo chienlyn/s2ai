@@ -43,6 +43,7 @@
 //       DIAL-UNAVAILABLE       reject every WebSocket upgrade with HTTP 503.
 //                              No socket and no gateway.ready. JSONL:
 //                              {dir:"http-reject",status:503,upgradeAttempts:N}
+//       DIAL-UNAVAILABLE-ONCE  reject only the first upgrade with HTTP 503.
 //       READY-HANG             upgrade and gateway.ready succeed, but
 //                              profiles.list never answers on that socket.
 //                              JSONL: {dir:"ready-hang",readyHangSockets:N}
@@ -455,7 +456,9 @@ const wss = new WebSocketServer({
       log({ dir: 'http-reject', status: 401, upgradeAttempts });
       return cb(false, 401, 'Unauthorized');
     }
-    if (flags.has('DIAL-UNAVAILABLE') || (flags.has('RECONNECT-DIAL-UNAVAILABLE') && connCount >= 1)) {
+    if (flags.has('DIAL-UNAVAILABLE')
+        || (flags.has('DIAL-UNAVAILABLE-ONCE') && upgradeAttempts === 0)
+        || (flags.has('RECONNECT-DIAL-UNAVAILABLE') && connCount >= 1)) {
       upgradeAttempts += 1;
       log({ dir: 'http-reject', status: 503, upgradeAttempts });
       return cb(false, 503, 'Service Unavailable');

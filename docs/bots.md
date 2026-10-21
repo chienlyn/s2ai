@@ -1,4 +1,4 @@
-# Hermes Bots (alpha.26)
+# Hermes Bots (alpha.27 local development)
 
 Select2AI can manage **persistent Hermes role bots** against a running
 **Hermes dashboard/desktop** service. This is a WebSocket JSON-RPC client to
@@ -43,6 +43,23 @@ normal app data is used. Settings → General shows the actual storage locations
 The DPAPI file remains in the current Windows user's LOCALAPPDATA in both modes.
 Missing, corrupt or undecryptable credentials show an actionable setup-required
 error, including after **重新连接**, rather than remaining connecting.
+
+### Startup recovery (alpha.27)
+
+For an already saved valid connection, startup now uses bounded automatic
+reconnect: up to 30 attempts, with backoff from 500 ms to 15 s. This lets a
+local service or SSH tunnel become ready after the EXE starts. The existing
+dial and readiness deadlines still apply. Authentication/peer rejection stops
+automatic retry; missing credentials remain setup-required. Exhaustion shows
+failed, with manual reconnect available. No prompt is automatically resent.
+
+The app does not install or start SSH, a tunnel task, or the remote service.
+On a workstation using a maintained tunnel task, keep its login trigger and
+add a periodic recovery trigger with **IgnoreNew** instances: the script retries
+SSH disconnects, while the trigger restarts a stopped script. The current
+Windows workstation uses a one-minute trigger; this is machine setup, not
+something copied with the EXE or portable ZIP. Startup recovery cannot make an
+offline host reachable or repair rejected credentials.
 
 ## Connection security
 

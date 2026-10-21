@@ -1,7 +1,15 @@
 # Next-alpha gates
 
-Date: 2026-10-21. Product version strings are `0.3.0-alpha.26`
+Date: 2026-10-21. Local product version strings are `0.3.0-alpha.27`
 (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
+The approved startup-recovery slice is implemented locally: saved connections
+use bounded startup retry, and this Windows workstation's separate tunnel task
+now has a one-minute recovery trigger. Rust: 66 passed, 0 failed, 3 ignored;
+release EXE delayed-service recovery passes in normal/portable modes, HTTP401
+stops retry, and the task restored a deliberately stopped listener in 33 s.
+See [alpha.27 evidence and limits](../releases/v0.3.0-alpha.27.md).
+This does not close the earlier full storage/UI acceptance gaps below.
+
 [Alpha.26 is published](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)
 as an unsigned prerelease in the private GitHub repository. Its source snapshot
 was synchronized to the Windows and t14 development directories; both frontend
@@ -15,13 +23,14 @@ not change that release snapshot. Publication is not beta sign-off.
 it does not add cron. See [alpha.26 notes](../releases/v0.3.0-alpha.26.md) for
 historical versus release-rebuild evidence. The latest storage rerun failed at
 normal-mode `tray Exit`; subsequent portable/startup-error checks did not run.
-The full WebView2 suite remains non-green. **Alpha.27 is a recommended
-stabilization slice, not approved feature scope. Beta.1 remains blocked.**
+The full WebView2 suite remains non-green. **Only the alpha.27 startup-recovery
+slice is approved; the broader stabilization plan remains advisory. Beta.1
+remains blocked.**
 
 ## Recommended alpha.27 order and exit criteria
 
-Keep the product version at alpha.26 until the next implementation/release
-actually begins. This plan authorizes no live writes, deployment or new feature.
+Local alpha.27 implementation has begun. This plan itself authorizes no live
+writes, deployment or new feature beyond the separately approved startup fix.
 
 1. **Reproduce before fixing:** capture the final EXE hash, owned process state
    and logs for the storage test's tray-exit timeout, the Hermes fixture timeout
