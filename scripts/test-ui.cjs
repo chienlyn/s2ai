@@ -193,7 +193,7 @@ const server = http.createServer(async (req, res) => {
   const config = {
     aiProviders: [{ id: 'fixture', name: 'Local fixture', baseUrl: `http://127.0.0.1:${port}`, model: 'fixture', apiKey: '' }],
     defaultProviderId: 'fixture', mcpServers: [],
-    promptProfiles: [{ id: 'keep', name:'普通聊天', systemPrompt:'', userPromptTemplate:null, modelOverride:null, mcpServerIds:[] }],
+    promptProfiles: [{ id: 'keep', name:'普通聊天', systemPrompt:'', userPromptTemplate:null, modelOverride:null, mcpServerIds:[], actionIds:[] }],
     actionItems: [
       {id:'search', name:'Search', enabled:true, isBuiltIn:true, searchEngine:'google|https://www.google.com/search?q={{queryString}}'},
       {id:'keep', name:'研报解释', enabled:true, isBuiltIn:false, prompt:'请解释 {{text}}', future:{keep:11}},
@@ -248,7 +248,10 @@ const server = http.createServer(async (req, res) => {
   await until(() => main.evaluate('document.querySelector("#status").textContent === "hook active — hold Ctrl to test"'), 'hidden diagnostics still initialize the selection hook');
   assert.equal(await chat.evaluate('document.querySelector("#action").hidden'), true, 'do not offer empty action window on startup');
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector("#action")).display'), 'none', 'icon styling must not unhide empty action control');
-  await checkIconControls(chat, {settings:'设置',send:'发送',save:'存到 Obsidian'}, '消息');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'session history sidebar hidden on startup');
+  assert.equal(await chat.evaluate('document.querySelector("#progress-text").textContent'), '就绪', 'persistent status is ready on startup');
+  assert.equal(await chat.evaluate('!!document.querySelector(".side .history-icon, .side .head")'),false,'history decoration and empty header removed');
+  await checkIconControls(chat, {settings:'设置',new:'新建会话',send:'发送',save:'存到 Obsidian'}, '消息');
   assertSingleTaskbarEntry();
   await chat.screenshot('parity-startup-chat');
   const startupToolbar = await page('toolbar');
@@ -341,14 +344,24 @@ const server = http.createServer(async (req, res) => {
   await chat.screenshot('parity-chat-narrow');
   await chat.call('Emulation.clearDeviceMetricsOverride');
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'b',code:'KeyB',modifiers:2,windowsVirtualKeyCode:66});
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none');
-  await chat.screenshot('parity-chat-collapsed');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'Ctrl+B expands the hidden sidebar');
+  await chat.screenshot('parity-chat-sidebar');
   await chat.evaluate('toggleSide()');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'sidebar collapses again');
+  await chat.screenshot('parity-chat-collapsed');
   const action = await page('action');
   nativeTray('ActionHotkey');
   await sleep(300);
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'shortcut before first action never opens an empty window');
-  await checkIconControls(action, {send:'发送',copy:'复制',regen:'重新生成'}, '追问');
+  await checkIconControls(action, {send:'发送',copy:'复制',regen:'重新生成',pin:'置顶'}, '追问');
+  async function checkActionPin(expected) {
+    assert.equal(await action.evaluate('document.querySelector("#pin").getAttribute("aria-pressed")'),String(expected));
+    assert.equal(await action.evaluate('document.querySelector("#pin").title'),expected?'取消置顶':'置顶');
+    const windows=nativeWindows(child.pid);
+    assert.equal(windows.filter(w=>w.title==='Select2AI' && (w.style & 0x8)).length,expected?1:0,'Windows WS_EX_TOPMOST matches pin');
+    assert.equal(!!(windows.find(w=>w.title==='Select2AI Chat').style & 0x8),false,'pin never changes chat');
+  }
+  await checkActionPin(false);
   assert.equal(await action.evaluate(`Promise.all(Array.from({length:200}, () => window.__TAURI__.core.invoke('new_session'))).then(ids => new Set(ids).size)`), 200, 'rapid session allocation cannot merge independent actions');
   const selected = '原文选区\n' + '完整来源，不得截断。'.repeat(22);
   await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:'keep', selectedText:${JSON.stringify(selected)}})`);
@@ -357,6 +370,8 @@ const server = http.createServer(async (req, res) => {
   await action.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'foreign',event:{type:'text',text:'MUST NOT APPEAR'}})`);
   await action.screenshot('parity-action-streaming');
   await until(() => action.evaluate('out.textContent.includes("B[回答]")'), 'action stream received before completion gate');
+  await action.evaluate('togglePin()');await checkActionPin(true);
+  assert.equal(await action.evaluate('document.querySelector("#pin").hasAttribute("data-tauri-drag-region")'),false);
   const actionPosition = await action.evaluate('window.__TAURI__.window.getCurrentWindow().outerPosition()');
   nativeTray('Drag');
   await until(async () => (await action.evaluate('window.__TAURI__.window.getCurrentWindow().outerPosition()')).x !== actionPosition.x, 'native drag moves frameless action title');
@@ -376,6 +391,7 @@ const server = http.createServer(async (req, res) => {
   assert.deepEqual(movedPosition,draggedPosition, 'toggle retains dragged position');
   assert.equal(await action.evaluate('document.querySelector("#inp").value'), 'Toggle draft');
   assert.equal(requestCount,beforeToggle,'toggle does not generate another answer');
+  await checkActionPin(true);
   await action.evaluate('document.querySelector("#inp").value=""');
   assert.equal(await action.evaluate('out.textContent'), actionSnapshot.text);
   finishActionStream();
@@ -389,9 +405,14 @@ const server = http.createServer(async (req, res) => {
   assert.deepEqual(await action.evaluate(`window.__TAURI__.core.invoke('get_session', {id:${JSON.stringify(actionSid)}}).then(s => s.messages)`), [{role:'user',content:seed},{role:'assistant',content:answer}]);
   await action.evaluate('document.querySelector("#out").scrollTop = 0');
   assert.equal(await action.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
+  await action.screenshot('action-pin-on');
+  await action.evaluate('togglePin()');await checkActionPin(false);
+  await action.screenshot('action-pin-off');
+  await action.evaluate('Promise.all([togglePin(),togglePin()])');await checkActionPin(true);
   await action.screenshot('parity-action');
   await action.call('Emulation.setDeviceMetricsOverride', {width:360,height:480,deviceScaleFactor:1,mobile:false});
   assert.equal(await action.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'narrow action icons do not overflow');
+  await action.screenshot('action-pin-narrow');
   await action.screenshot('parity-action-narrow');
   await action.call('Emulation.clearDeviceMetricsOverride');
   assert.equal(await action.evaluate('document.querySelector("#out").scrollTop = document.querySelector("#out").scrollHeight; document.querySelector("#out").scrollTop > 0'), true, 'action answer scrolls');
@@ -435,8 +456,50 @@ const server = http.createServer(async (req, res) => {
   clipDone.catch(() => {});
   try {
     await until(() => { if (clipboard.exitCode !== null) throw new Error('Clipboard worker stopped before snapshot'); return clipOutput.includes('ready'); }, 'clipboard snapshot');
+    const readClipboard=()=>Buffer.from(execFileSync('powershell.exe',['-NoProfile','-STA','-Command',`Add-Type -AssemblyName System.Windows.Forms;[Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([Windows.Forms.Clipboard]::GetText())))`],{encoding:'utf8',windowsHide:true}).trim(),'base64').toString('utf8');
+    const copyConfig=await action.evaluate(`invoke('get_config')`);
+    assert.equal(!!copyConfig.autoCopyActionSelection,false);
+    await action.evaluate(`invoke('write_clipboard',{text:'alpha17-sentinel'})`);
+    await action.evaluate(`(()=>{const el=document.querySelector('.assistant:last-child');el.scrollIntoView({block:'center'});const r=document.createRange();r.selectNodeContents(el);window.getSelection().removeAllRanges();window.getSelection().addRange(r);el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}))})()`);
+    await sleep(150);assert.equal(readClipboard(),'alpha17-sentinel','default-off and synthetic selections do not copy');
+    await action.evaluate(`invoke('get_config').then(c=>{c.autoCopyActionSelection=true;return invoke('save_config',{config:c})})`);
+    // CDP input is trusted by Chromium; JS-dispatched events are deliberately not.
+    await action.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:100,y:100});
+    const point=await action.evaluate(`(()=>{const el=document.querySelector('.assistant:last-child p')||document.querySelector('.assistant:last-child');el.scrollIntoView({block:'center'});window.getSelection().removeAllRanges();const r=el.getBoundingClientRect();return {x:r.left+15,y:r.top+10}})()`);
+    await action.call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:2,...point});
+    await action.call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:2,...point});
+    const trustedSelection=await action.evaluate('window.getSelection().toString()');
+    assert.ok(trustedSelection.trim(),'trusted double click changes message selection');
+    await until(()=>readClipboard()===trustedSelection,'trusted changed selection copied');
+    await action.screenshot('alpha17-action-auto-copy-selection');
+    await action.evaluate(`invoke('write_clipboard',{text:'alpha17-unchanged'})`);
+    await action.evaluate(`document.querySelector('.assistant:last-child').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}))`);
+    await sleep(150);assert.equal(readClipboard(),'alpha17-unchanged','untrusted/unchanged gesture cannot copy');
+    await chat.evaluate(`invoke('get_config').then(c=>{c.autoCopyChatSelection=true;c.autoCopyActionSelection=false;return invoke('save_config',{config:c})})`);
+    const chatPoint=await chat.evaluate(`(()=>{const el=document.querySelector('.assistant p');el.scrollIntoView({block:'center'});window.getSelection().removeAllRanges();const r=el.getBoundingClientRect();return {x:r.left+15,y:r.top+10}})()`);
+    await chat.call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:2,...chatPoint});
+    await chat.call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:2,...chatPoint});
+    const chatSelection=await chat.evaluate('window.getSelection().toString()');
+    assert.ok(chatSelection.trim());await until(()=>readClipboard()===chatSelection,'chat selection copies independently');
+    await chat.screenshot('alpha17-chat-auto-copy-selection');
+    await chat.evaluate(`invoke('write_clipboard',{text:'alpha17-keyboard'});document.activeElement.blur()`);
+    await chat.call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,modifiers:8});
+    await chat.call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,modifiers:8});
+    const keyboardSelection=await chat.evaluate('window.getSelection().toString()');
+    assert.notEqual(keyboardSelection,chatSelection);assert.ok(keyboardSelection.trim());
+    await until(()=>readClipboard()===keyboardSelection,'keyboard-extended message selection copies');
+    await chat.evaluate(`invoke('write_clipboard',{text:'alpha17-input'});const input=document.querySelector('#inp');input.value='input must not auto-copy';input.focus();input.select()`);
+    await chat.call('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA',windowsVirtualKeyCode:65,modifiers:2});
+    await chat.call('Input.dispatchKeyEvent',{type:'keyUp',key:'a',code:'KeyA',windowsVirtualKeyCode:65,modifiers:2});
+    await sleep(150);assert.equal(readClipboard(),'alpha17-input','editable selection preserves clipboard');
+    await chat.evaluate(`document.querySelector('#inp').value='';document.querySelector('#inp').blur()`);
+    await action.evaluate(`invoke('write_clipboard',{text:'alpha17-action-disabled'})`);
+    await action.call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:2,...point});
+    await action.call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:2,...point});
+    await sleep(150);assert.equal(readClipboard(),'alpha17-action-disabled','chat preference never enables action copying');
+    await action.evaluate(`invoke('save_config',{config:${JSON.stringify(copyConfig)}})`);
     await action.evaluate('document.querySelector("#copy").click()');
-    await until(() => action.evaluate('document.querySelector("#status").textContent === "已复制"'), 'copy latest answer');
+    await until(() => action.evaluate('document.querySelector("#copy").title === "已复制"'), 'copy latest answer');
   } finally { clipboard.stdin.end('\n'); await clipDone; }
   assert.equal(Buffer.from(clipOutput.trim().split(/\r?\n/).at(-1), 'base64').toString('utf8'), followAnswer, 'copy the latest raw answer, not the first answer or rendered HTML');
   await action.evaluate('document.querySelector("#out").scrollTop = document.querySelector("#out").scrollHeight');
@@ -447,6 +510,7 @@ const server = http.createServer(async (req, res) => {
   await action.screenshot('parity-action-error');
   await action.evaluate('document.querySelector("#regen").click()');
   await until(() => action.evaluate('!document.querySelector("#regen").disabled && !!document.querySelector("#out .diagram svg")'), 'regeneration complete');
+  await checkActionPin(true);
   const actionRows = await action.evaluate(`window.__TAURI__.core.invoke('list_sessions').then(rows => rows.filter(r => r.source === 'action'))`);
   assert.equal(actionRows.length, 2, 'regeneration creates a new action session');
   assert.deepEqual(requests.at(-1).messages, [{role:'user',content:seed}], 'regeneration starts from original prompt, not follow-ups');
@@ -456,15 +520,23 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate('document.querySelectorAll(".assistant .diagram svg").length === 2'), 'action history reopens in chat');
   assert.equal(await action.evaluate('document.querySelector("#inp").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), true, 'input keeps native context menu');
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true);
+  assert.equal(await action.evaluate('document.querySelector(".assistant").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), false,'message context menu is handled even without associated actions');
+  assert.equal(await action.evaluate('document.querySelector(".ma-menu")===null'),true,'no empty menu and no implicit Copy action');
   assert.equal(await action.evaluate('const range=document.createRange(); range.selectNodeContents(document.querySelector("#out h2")); window.getSelection().removeAllRanges(); window.getSelection().addRange(range); document.querySelector("#out").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), true, 'selected answer keeps native copy menu');
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true);
-  assert.equal(await action.evaluate('window.getSelection().removeAllRanges(); document.querySelector(".hdr").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), false, 'right click outside editable/selected text is handled');
+  assert.equal(await action.evaluate('window.getSelection().removeAllRanges(); document.querySelector(".hdr").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), true, 'header right click is not a close gesture');
+  assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true);
+  assert.equal(await action.evaluate('document.querySelector("#out").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true}))'), false, 'only blank output background closes');
   await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'right click hides action');
+  await checkActionPin(true);
+  await action.evaluate("invoke('show_action')");await checkActionPin(true);
+  await action.evaluate('togglePin()');await checkActionPin(false);
+  await action.evaluate('closeAction()');
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'action close hides without ACL error');
   const beforeReopen = requestCount;
   const answerBeforeReopen = await action.evaluate('document.querySelector("#out").textContent');
   await until(() => chat.evaluate('!document.querySelector("#action").hidden'), 'return-to-action entry appears after first action');
-  await checkIconControls(chat, {settings:'设置',action:'划词回答',send:'发送',save:'存到 Obsidian'}, '消息');
+  await checkIconControls(chat, {settings:'设置',action:'划词回答',new:'新建会话',send:'发送',save:'存到 Obsidian'}, '消息');
   await chat.screenshot('parity-chat-action-entry');
   await chat.evaluate('document.querySelector("#action").click()');
   await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'current answer reopened from chat');
@@ -549,8 +621,12 @@ const server = http.createServer(async (req, res) => {
   await toolbar.evaluate('window.__TAURI__.core.invoke("show_toolbar", {x:100,y:100})');
   await toolbar.screenshot('parity-toolbar-actions-edited');
   await toolbar.evaluate('hide()');
+  await action.evaluate('togglePin()');
   await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:${JSON.stringify(added.id)},selectedText:'新选区'})`);
   await until(() => action.evaluate('!document.querySelector("#regen").disabled && document.querySelector("#aid").textContent === "新译法 <safe>"'), 'new custom action executes');
+  await checkActionPin(true);
+  await action.evaluate('togglePin()');await checkActionPin(false);
+  console.log('PASS: action pin native topmost on/off, accessible state, rapid clicks, pinned drag/hide/show/regeneration/action change; chat unaffected.');
   assert.deepEqual(requests.at(-1).messages, [{role:'user',content:'> 新选区\n\n请改写 新选区'}]);
   await action.evaluate('document.querySelector("#out").scrollTop = 0');
   await action.call('Emulation.setDeviceMetricsOverride', {width:360,height:500,deviceScaleFactor:1,mobile:false});
@@ -700,7 +776,7 @@ const server = http.createServer(async (req, res) => {
     {id:'off',name:'停用服务器',enabled:false,transport:'http',url:'http://127.0.0.1:${port}/mcp-off'}
   ];return invoke('save_config',{config:c})})`);
   await chat.evaluate('showSettings()');
-  await settings.evaluate(`load().then(()=>{setTab('profiles');addProfile();const card=document.querySelector('#profiles details:last-child');
+  await settings.evaluate(`load().then(()=>{setTab('profiles');addProfile();const card=document.querySelector('#profiles > details:last-child');
     for(const [key,value] of Object.entries({name:'MCP 研究',systemPrompt:'Use only configured tools.',userPromptTemplate:'任务：{{text}}',modelOverride:'tool-model'})){
       const input=card.querySelector('[data-field='+key+']');input.value=value;input.dispatchEvent(new Event('input'));
     }
@@ -708,10 +784,10 @@ const server = http.createServer(async (req, res) => {
   const mcpProfile=JSON.parse(fs.readFileSync(configPath,'utf8')).promptProfiles.at(-1);
   assert.deepEqual(mcpProfile.mcpServerIds,['math']);
   await settings.evaluate('load().then(()=>setTab("profiles"))');
-  assert.equal(await settings.evaluate('document.querySelector("#profiles details:last-child [data-server=math]").checked'),true,'association survives saved reload');
-  await settings.evaluate('document.querySelector("#profiles details:first-child").open=false;document.querySelector("#profiles details:last-child").open=true');
+  assert.equal(await settings.evaluate('document.querySelector("#profiles > details:last-child [data-server=math]").checked'),true,'association survives saved reload');
+  await settings.evaluate('document.querySelector("#profiles > details:first-child").open=false;document.querySelector("#profiles > details:last-child").open=true;document.querySelector("#profiles > details:last-child [data-group=resources]").open=true');
   await settings.screenshot('mcp-profile-settings');
-  await settings.evaluate('document.querySelector("#profiles details:last-child [data-server=math]").scrollIntoView({block:"center"})');
+  await settings.evaluate('document.querySelector("#profiles > details:last-child [data-server=math]").scrollIntoView({block:"center"})');
   await settings.screenshot('mcp-profile-association');
   await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
   assert.equal(await settings.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
@@ -720,9 +796,43 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('showChat();newSession()');
   assert.equal(await chat.evaluate('document.querySelector("#profile").value'),mcpProfile.id);
   assert.equal(await chat.evaluate('document.querySelector("#mcp-info").textContent'),'MCP：本地计算');
+  await chat.screenshot('chat-icons-default');
+  assert.equal(await chat.evaluate('document.querySelector("#profile-button, #profile-menu")===null'),true,'chat no longer exposes a Profile icon/popover');
+  const configBeforeQuick=fs.readFileSync(configPath,'utf8');
+  const nameBeforeQuick=await settings.evaluate('document.querySelectorAll("#provs input")[1].value');
+  await settings.evaluate('document.querySelectorAll("#provs input")[1].value="Unsaved quick-choice draft";document.querySelectorAll("#provs input")[1].dispatchEvent(new Event("change"))');
+  await chat.evaluate('document.querySelector("#settings").click()');
+  await until(()=>chat.evaluate('!document.querySelector("#settings-view").hidden'),'first click opens settings with immediately visible choices');
+  assert.equal(await chat.evaluate('document.querySelector("#profile-choices button").getBoundingClientRect().height>0'),true);
+  await settings.evaluate('setTab("ai");document.querySelector("#content").scrollTop=0');
+  await chat.screenshot('settings-profile-quick');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await chat.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#settings-frame").clientHeight>150'),true,'quick choices leave usable narrow settings content');
+  await chat.screenshot('settings-profile-quick-narrow');
+  await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('document.querySelector("#profile-choices button").click()');
+  await until(()=>chat.evaluate('!profileSwitching && document.querySelector("#profile").value==="keep" && document.querySelector("#msgs").children.length===0 && document.querySelector("#settings-view").hidden'),'second click starts a fresh conversation and returns to chat');
+  assert.equal(await chat.evaluate('sid===null && document.activeElement.id==="inp"'),true,'fresh chat focuses composer');
+  assert.equal(fs.readFileSync(configPath,'utf8'),configBeforeQuick,'quick choice never saves configuration/drafts');
+  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'),'Unsaved quick-choice draft','settings draft survives choice');
+  await settings.evaluate(`document.querySelectorAll('#provs input')[1].value=${JSON.stringify(nameBeforeQuick)};document.querySelectorAll('#provs input')[1].dispatchEvent(new Event('change'))`);
+  assert.equal(await chat.evaluate('document.querySelector("#profile").value'),'keep');
+  await chat.evaluate('showSettings();document.querySelector("#profile-choices button:last-child").focus()');
+  assert.equal(await chat.evaluate('document.activeElement===document.querySelector("#profile-choices button:last-child")'),true);
+  await chat.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13});
+  await chat.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await until(()=>chat.evaluate(`!profileSwitching && document.querySelector('#profile').value===${JSON.stringify(mcpProfile.id)} && document.querySelector('#settings-view').hidden`),'keyboard-activated research profile selection');
+  assert.equal(await chat.evaluate('document.querySelector("#profile").value'),mcpProfile.id);
   const startMcp=mcpCalls.length;
   await chat.evaluate('document.querySelector("#inp").value="mcp-success";send()');
-  await until(()=>chat.evaluate('document.querySelector("#tool-status").textContent.includes("调用中")'),'visible tool execution');
+  assert.equal(await chat.evaluate('[...document.querySelectorAll("#profile-choices button")].every(b=>b.disabled)'),true,'quick choices disabled while generating');
+  const busyProfile=await chat.evaluate('document.querySelector("#profile").value');
+  await chat.evaluate('showSettings();document.querySelector("#profile-choices button").click()');
+  assert.equal(await chat.evaluate('document.querySelector("#profile").value'),busyProfile,'disabled choice cannot change running session');
+  await chat.screenshot('settings-profile-quick-busy');
+  await chat.evaluate('showChat()');
+  await until(()=>chat.evaluate('document.querySelector("#session-status #progress-text").textContent.includes("调用中")'),'tool execution appears in the unified status bar');
+  assert.equal(await chat.evaluate('document.querySelectorAll("#chat-view [role=status]").length'),1,'only one chat live status during tool execution');
   await chat.screenshot('mcp-tool-running');
   await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),'MCP final answer saved');
   assert.equal(await chat.evaluate('document.querySelector(".assistant").answerText'),'工具结果：46 · 中文 / 13 · 中文');
@@ -735,15 +845,20 @@ const server = http.createServer(async (req, res) => {
   assert.ok(mcpCalls.every(c=>c.path==='/mcp-math'),'unselected and disabled servers are never contacted');
   const toolSession=await chat.evaluate('sid');
   const toolHistory=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(toolSession)}})`);
+  assert.deepEqual(toolHistory.profileSnapshot,mcpProfile,'first send freezes the complete Profile');
   assert.equal(toolHistory.profileId,mcpProfile.id);assert.equal(toolHistory.messages.length,2);assert.equal(toolHistory.messages[1].content,'工具结果：46 · 中文 / 13 · 中文');
   await chat.screenshot('mcp-tool-complete');
   await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
   assert.equal(await chat.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
   await chat.screenshot('mcp-chat-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate(`invoke('get_config').then(c=>{const p=c.promptProfiles.find(p=>p.id===${JSON.stringify(mcpProfile.id)});p.systemPrompt='EDITED must not enter history';p.modelOverride='edited-model';p.mcpServerIds=['off'];return invoke('save_config',{config:c})})`);
   await chat.evaluate('newSession()');await chat.evaluate(`openS(${JSON.stringify(toolSession)})`);
   assert.equal(await chat.evaluate('document.querySelector("#profile").value'),mcpProfile.id);
   await chat.evaluate('document.querySelector("#inp").value="mcp-followup";send()');
   await until(()=>chat.evaluate('!document.querySelector("#profile").disabled'),'MCP follow-up');
+  assert.equal(requests.at(-1).model,'tool-model','history retains frozen model and tool authorization');
+  assert.deepEqual((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(toolSession)}})`)).profileSnapshot,toolHistory.profileSnapshot);
+  await chat.evaluate(`invoke('get_config').then(c=>{Object.assign(c.promptProfiles.find(p=>p.id===${JSON.stringify(mcpProfile.id)}),${JSON.stringify(mcpProfile)});return invoke('save_config',{config:c})})`);
   assert.equal((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(toolSession)}})`)).messages.length,4);
   await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='keep').enabled=true;return invoke('save_config',{config:c})}).then(()=>invoke('run_action',{actionId:'keep',selectedText:'Action remains tool-free'}))`);
   await until(()=>action.evaluate('!document.querySelector("#regen").disabled'),'action remains unassociated in stage 1');
@@ -817,7 +932,8 @@ const server = http.createServer(async (req, res) => {
   await action.call('Emulation.setDeviceMetricsOverride',{width:360,height:580,deviceScaleFactor:1,mobile:false});
   await action.screenshot('action-retrieval-narrow');await action.call('Emulation.clearDeviceMetricsOverride');
   const persistedAction=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(retrievalSid)}})`);
-  assert.deepEqual(persistedAction.actionContext,{selectedText:retrievalText,mcpServerIds:['corpus'],retrieval:retrievalAction.mcpRetrieval});
+  const {future:ignoredFuture,...retrievalSnapshot}=retrievalAction;
+  assert.deepEqual(persistedAction.actionContext,{actionId:'keep',actionName:retrievalAction.name,actionSnapshot:retrievalSnapshot,selectedText:retrievalText,mcpServerIds:['corpus'],retrieval:retrievalAction.mcpRetrieval});
   assert.equal(persistedAction.messages.length,2,'tool IO is not stored as conversation messages');
   // Edit the action after invocation: all continuations must use the saved snapshot.
   await action.evaluate(`invoke('get_config').then(c=>{const a=c.actionItems.find(a=>a.id==='keep');a.mcpServerIds=[];a.mcpRetrieval=null;return invoke('save_config',{config:c})})`);
@@ -919,6 +1035,12 @@ const server = http.createServer(async (req, res) => {
   assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("已停止")'));
   assert.equal((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(piSid)}})`)).messages.length,7,'stopped preview never saved');
   await chat.screenshot('pi-chat-stopped');
+  // Persistent per-session process: the first turn replays the transcript, and
+  // follow-ups send only the new user message on the same spawned process.
+  const piRpcLog=fs.readFileSync(path.join(appDir,'pi-agent','fixture.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+  const spawns=piRpcLog.filter(r=>r.followup===false),followups=piRpcLog.filter(r=>r.followup===true);
+  assert.ok(followups.length>=3,'follow-up turns reuse the live Pi process');
+  assert.ok(followups.every(r=>spawns.some(p=>p.pid===r.pid)),'every follow-up reuses a spawned process');
   await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='pi-demo').pi=${JSON.stringify(piConfig)};return invoke('save_config',{config:c})})`);
   for(const [text,expected] of [['pi-hang','已停止'],['pi-timeout','超时'],['pi-model-error','fixture provider failure'],['pi-exit','提前退出'],['pi-malformed','JSON']]) {
     await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='pi-demo').pi.timeoutSeconds=${text==='pi-timeout'?1:5};return invoke('save_config',{config:c})})`);
@@ -951,6 +1073,8 @@ const server = http.createServer(async (req, res) => {
   await until(()=>action.evaluate('!busy'),'research complete');
   assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.startsWith("# 研究综述")'));
   assert.equal(await action.evaluate('document.querySelector(".assistant").textContent.includes("not the final")'),false);
+  assert.equal(await action.evaluate('document.querySelector("#status").textContent'),'已完成');
+  assert.equal(await action.evaluate('document.querySelector("#execution-log").textContent.includes("夹具：来源已读取")'),false,'extension notification bodies are not retained');
   await action.screenshot('pi-research-complete');
   await chat.evaluate(`openS(${JSON.stringify(researchSid)})`);
   assert.ok(await chat.evaluate('document.body.textContent.includes("研究")'));
@@ -961,15 +1085,35 @@ const server = http.createServer(async (req, res) => {
 
   // OpenCode protocol fixture only: never launch the installed AI CLI.
   const ocSource=path.join(appDir,'opencode-source');fs.mkdirSync(path.join(ocSource,'config'),{recursive:true});
-  const ocProfile={providers:{fixture:{models:{'text-only':{}}}},plugins:['must-not-load'],permissions:[{action:'*',resource:'*',effect:'allow'}]};
+  const ocProfile={providers:{fixture:{models:{'text-only':{}}}},plugins:['must-not-load'],permissions:[{action:'*',resource:'*',effect:'allow'}],mcp:{servers:{
+    docs:{type:'local',command:[process.execPath,path.join(root,'scripts/fixtures/mcp-stdio.js')],environment:{USER:'{env:USERNAME}'}},
+    remote:{type:'remote',url:'https://example.invalid/mcp',oauth:false,headers:{Authorization:'PRIVATE-MCP'}},
+    unselected:{type:'remote',url:'https://example.invalid/private',oauth:false},
+    disabled:{type:'remote',url:'https://example.invalid/off',oauth:false,disabled:true}
+  }}};
   fs.writeFileSync(path.join(ocSource,'config/opencode.json'),JSON.stringify(ocProfile));
-  const ocConfig={launcher:path.join(root,'scripts/fixtures/opencode-jsonl.js'),nodePath:process.execPath,profileDirectory:ocSource,model:'fixture/text-only',timeoutSeconds:5};
+  const ocConfig={launcher:path.join(root,'scripts/fixtures/opencode-jsonl.js'),nodePath:process.execPath,profileDirectory:ocSource,model:'fixture/text-only',timeoutSeconds:5,tools:false};
   await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems.push({id:'oc-demo',name:'OpenCode 文本演示',enabled:true,prompt:'解释 {{text}}',mcpServerIds:['missing']});return invoke('save_config',{config:c})});`);
   await chat.evaluate('showSettings()');
   await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=oc-demo]');card.open=true;const b=card.querySelector('[data-field=backend]');b.value='opencode';b.dispatchEvent(new Event('change'));return save()})`);
   assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("OpenCode 启动文件")'));
   await settings.evaluate(`(()=>{const card=document.querySelector('#actions [data-id=oc-demo]');for(const [key,value] of Object.entries(${JSON.stringify(ocConfig)})){const field=card.querySelector('[data-field=opencode-'+key+']');field.value=value;field.dispatchEvent(new Event('input'))}return save()})()`);
   assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='oc-demo').opencode,ocConfig);
+  // Discovery reuses known fixture configurations; it never executes their launchers.
+  const defaults=await chat.evaluate(`invoke('get_backend_defaults')`);
+  assert.equal(defaults.opencode.launcher,ocConfig.launcher);assert.equal(defaults.opencode.model,ocConfig.model);
+  await settings.evaluate(`load().then(()=>{setTab('actions');addAction();const card=document.querySelector('#actions details:last-child');card.querySelector('input[type=checkbox]').checked=false;card.querySelector('input[type=checkbox]').dispatchEvent(new Event('change'));const b=card.querySelector('[data-field=backend]');b.value='opencode';return b.onchange()})`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=opencode-launcher]').value`),ocConfig.launcher);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=opencode-model]').value`),ocConfig.model);
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions details:last-child');card.querySelector('[data-field=backend]').scrollIntoView({block:'start'})})()`);
+  await settings.screenshot('backend-autofill-opencode');
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions details:last-child');const m=card.querySelector('[data-field=opencode-model]');m.value='custom/preserved';m.dispatchEvent(new Event('input'));const b=card.querySelector('[data-field=backend]');return b.onchange()})()`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=opencode-model]').value`),'custom/preserved');
+  await settings.evaluate(`(()=>{const b=document.querySelector('#actions details:last-child [data-field=backend]');b.value='pi';return b.onchange()})()`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=pi-launcher]').value`),defaults.pi.launcher);
+  await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=backend]').scrollIntoView({block:'start'})`);
+  await settings.screenshot('backend-autofill-pi');
+  await settings.evaluate(`cfg.actionItems.pop();renderActions()`);
   await settings.evaluate('load().then(()=>{setTab("actions");const card=document.querySelector("#actions [data-id=oc-demo]");card.open=true;card.querySelector("[data-field=backend]").closest("label").scrollIntoView({block:"start"})})');
   await settings.screenshot('opencode-settings');
   await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
@@ -1014,10 +1158,17 @@ const server = http.createServer(async (req, res) => {
   const ocStopped=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(ocSid)}})`);
   assert.equal(ocStopped.messages.length,ocBeforeStop.messages.length+1);assert.deepEqual(ocStopped.opencodeSession,ocBeforeStop.opencodeSession);
   assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("已停止")'));
+  assert.match(await chat.evaluate('document.querySelector("#progress-text").textContent'),/^已停止/);
   await chat.screenshot('opencode-chat-stopped');
   await chat.evaluate('document.querySelector("#inp").value="停止后继续";send()');await until(()=>chat.evaluate('!busy'),'OpenCode recovery uses committed parent');
   assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.includes("原生用户轮数：5 · 记忆：TC-7391")'));
   await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='oc-demo').opencode=${JSON.stringify(ocConfig)};return invoke('save_config',{config:c})})`);
+  const reconciledId=await runOpenCode('oc-reconcile');
+  await until(()=>action.evaluate('!busy'),'OpenCode reconciled completion without live finish');
+  assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.endsWith("**已完成**：最终文本。")'));
+  assert.equal(await action.evaluate('document.querySelector("#err").textContent'),'');
+  const reconciled=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(reconciledId)}})`);
+  assert.equal(reconciled.messages.length,2);assert.equal(reconciled.opencodeSession.syncedMessages,2);
   for(const [text,expected] of [['oc-error','回答失败'],['oc-timeout','超时'],['oc-exit','异常退出']]){
     await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='oc-demo').opencode.timeoutSeconds=${text==='oc-timeout'?1:5};return invoke('save_config',{config:c})})`);
     const id=await runOpenCode(text);await until(()=>action.evaluate('!busy'),text);
@@ -1029,8 +1180,137 @@ const server = http.createServer(async (req, res) => {
   }
   assert.equal(requestCount,apiBeforePi,'OpenCode never falls back to API');assert.equal(mcpCalls.length,mcpBeforePi,'OpenCode never calls application MCP');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ocSource,'config/opencode.json'),'utf8')),ocProfile,'source profile unchanged');
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=oc-demo]');card.open=true;const field=card.querySelector('[data-field=opencode-tools]');field.value='true';field.dispatchEvent(new Event('input'));card.querySelector('[data-field=opencode-timeoutSeconds]').value=5;card.querySelector('[data-field=opencode-timeoutSeconds]').dispatchEvent(new Event('input'));return save()})`);
+  const taskBriefing='检索资料 → 综合分析 → 输出带来源的结论。\nBRIEFING-ONLY-7391：这是预期流程，不是实时进度。';
+  await settings.evaluate(`(()=>{const field=document.querySelector('#actions [data-id=oc-demo] [data-field=briefing]');field.value=${JSON.stringify(taskBriefing)};field.dispatchEvent(new Event('input'));return save()})()`);
+  const toolsConfig={...ocConfig,tools:true};
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='oc-demo').opencode,toolsConfig);
+  assert.equal(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='oc-demo').briefing,taskBriefing);
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=oc-demo]');card.open=true;card.querySelector('[data-field=briefing]').scrollIntoView({block:'center'})})`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions [data-id=oc-demo] [data-field=briefing]').value`),taskBriefing);
+  await settings.screenshot('task-briefing-settings');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=document.querySelector('#actions [data-id=oc-demo]');card.open=true;card.querySelector('[data-field=opencode-tools]').closest('label').scrollIntoView({block:'start'})})`);
+  await settings.screenshot('opencode-tools-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.querySelector("#content").scrollWidth<=document.querySelector("#content").clientWidth'),true);
+  await settings.screenshot('opencode-tools-settings-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('showChat()');
+  const toolsSid=await runOpenCode('oc-tools-progress');
+  await until(()=>action.evaluate('busy && document.querySelector("#execution-log").textContent.includes("read · 完成")'),'real terminal tool before final answer');
+  const oldToolRequest=await action.evaluate('requestId');
+  assert.equal(await action.evaluate('document.querySelector("#status").textContent'),'执行中','tool completion is not task completion');
+  assert.equal(await action.evaluate('document.querySelector("#execution-panel").open'),false);
+  assert.equal(await action.evaluate('document.querySelector("#briefing-panel").open'),false);
+  assert.equal(await action.evaluate('document.querySelector("#briefing-text").textContent'),taskBriefing);
+  await action.screenshot('execution-running-collapsed');
+  await action.evaluate('document.querySelector("#execution-panel summary").click()');
+  await action.screenshot('execution-running-expanded');
+  await until(()=>action.evaluate('!busy'),'OpenCode tools final');
+  assert.equal(await action.evaluate('document.querySelector(".assistant").answerText'),'最终工具回答。');
+  assert.equal(await action.evaluate('document.querySelector("#status").textContent'),'已完成');
+  assert.ok(await action.evaluate('document.querySelector("#execution-log").textContent.includes("read · 完成")'));
+  assert.ok(await action.evaluate('document.querySelector("#execution-log").textContent.includes("grep · 完成")'));
+  assert.equal(await action.evaluate('document.body.textContent.includes("PRIVATE-TOOL-IO")'),false);
+  const taskStored=await action.evaluate(`invoke('get_session',{id:${JSON.stringify(toolsSid)}})`);
+  assert.equal(taskStored.actionContext.opencode.tools,true);assert.equal(taskStored.actionContext.briefing,taskBriefing);
+  assert.ok(taskStored.messages.every(m=>!m.content.includes('BRIEFING-ONLY-7391')),'description is not a prompt or tool log');
+  await action.screenshot('opencode-tools-complete');
+  await action.evaluate('document.querySelector("#briefing-panel summary").click()');
+  await action.call('Emulation.setDeviceMetricsOverride',{width:360,height:500,deviceScaleFactor:1,mobile:false});
+  assert.equal(await action.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#out").clientHeight>=60'),true,'expanded task area preserves narrow reading space');
+  await action.screenshot('execution-complete-narrow');await action.call('Emulation.clearDeviceMetricsOverride');
+  await runOpenCode('oc-tools-fail-after-tool');await until(()=>action.evaluate('!busy'),'tool success followed by task failure');
+  assert.equal(await action.evaluate('document.querySelector("#status").textContent'),'失败');
+  assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0);
+  await action.evaluate('document.querySelector("#execution-panel summary").click()');
+  await action.screenshot('execution-failed');
+  await runOpenCode('oc-tools-many');await until(()=>action.evaluate('!busy'),'bounded execution event list');
+  const eventRows=await action.evaluate('[...document.querySelectorAll("#execution-log li")].map(e=>e.textContent)');
+  assert.equal(eventRows.length,50);assert.equal(eventRows.at(-1),'任务 · 已完成');assert.ok(eventRows.some(s=>s.includes('lookup-59')));
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{const field=document.querySelector('#actions [data-id=oc-demo] [data-field=briefing]');field.value='';field.dispatchEvent(new Event('input'));return save()})`);
+  assert.equal(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id==='oc-demo').briefing,undefined);
+  assert.equal((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(toolsSid)}})`)).actionContext.briefing,taskBriefing,'saved description is immutable');
+  await chat.evaluate('showChat()');
+  await runOpenCode('oc-tools-final');await until(()=>action.evaluate('!busy'),'new task has cleared description');
+  assert.equal(await action.evaluate('document.querySelector("#briefing-panel").hidden'),true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ocSource,'config/opencode.json'),'utf8')),ocProfile,'tools mode leaves source profile unchanged');
   await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems=c.actionItems.filter(a=>a.id!=='oc-demo');return invoke('save_config',{config:c})})`);
   console.log('PASS: OpenCode fixture settings/narrow layout, Markdown, native fork/history/regeneration, Stop/recovery, errors not saved, private diagnostics and no API/MCP fallback. No AI CLI/model executed.');
+
+  // Generic CLI contract in the real app, using only a model-free Node fixture.
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');document.querySelector('#add-cli').click();return save()})`);
+  const cliExample=JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.at(-1), cliId=cliExample.id;
+  assert.equal(cliExample.enabled,false);assert.equal(cliExample.cli.launcher,'');
+  const cliCard=`document.querySelector('#actions [data-id="${cliId}"]')`;
+  await settings.evaluate(`(()=>{const card=${cliCard};card.querySelector('input[type=checkbox]').click();return save()})()`);
+  assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("CLI 启动文件")'));
+  const cliConfig={launcher:path.join(root,'scripts/fixtures/cli-stdio.js'),nodePath:process.execPath,args:['markdown'],workingDirectory:appDir,model:'fixture-model',timeoutSeconds:5};
+  await settings.evaluate(`(()=>{const card=${cliCard};for(const [key,value] of Object.entries(${JSON.stringify(cliConfig)})){const field=card.querySelector('[data-field=cli-'+key+']');field.value=key==='args'?JSON.stringify(value):value;field.dispatchEvent(new Event('input'))}return save()})()`);
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id===cliId).cli,cliConfig);
+  assert.equal(await settings.evaluate(`${cliCard}.querySelector('[data-field=cli-model]').value`),cliConfig.model,'CLI model field bound');
+  for (const invalid of ['[1]','not json']) {
+    await settings.evaluate(`(()=>{const field=${cliCard}.querySelector('[data-field=cli-args]');field.value=${JSON.stringify(invalid)};field.dispatchEvent(new Event('input'));return save()})()`);
+    assert.ok(await settings.evaluate('document.querySelector("#msg").textContent.includes("CLI 参数无效")'));
+    assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id===cliId).cli.args,['markdown']);
+  }
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=${cliCard};card.open=true;card.querySelector('[data-field=backend]').closest('label').scrollIntoView({block:'start'});return save()})`);
+  await settings.screenshot('cli-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:700,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.querySelector("#content").scrollWidth<=document.querySelector("#content").clientWidth'),true);
+  await settings.screenshot('cli-settings-narrow');
+  await settings.evaluate(`${cliCard}.querySelector('[data-field=cli-args]').scrollIntoView({block:'center'})`);
+  assert.equal(await settings.evaluate(`${cliCard}.querySelector('[data-field=cli-args]').getBoundingClientRect().bottom<=document.querySelector('.bar').getBoundingClientRect().top`),true,'CLI args scroll above fixed footer');
+  await settings.screenshot('cli-settings-narrow-end');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate('showChat()');
+  async function runCli(text){const old=await action.evaluate('sid');await action.evaluate(`invoke('run_action',{actionId:${JSON.stringify(cliId)},selectedText:${JSON.stringify(text)}})`);await until(()=>action.evaluate(`sid && sid!==${JSON.stringify(old)}`),'new CLI action');return action.evaluate('sid');}
+  const cliSid=await runCli('中文 "quoted" & | $');
+  await until(()=>action.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant")?.textContent.includes("CLI 演示")'),'CLI preview');
+  await action.evaluate(`window.__TAURI__.event.emit('ai-event',{requestId:${JSON.stringify(oldToolRequest)},event:{type:'tool',name:'STALE-TOOL',status:'完成'}})`);
+  assert.equal(await action.evaluate('document.querySelector("#execution-log").textContent.includes("STALE-TOOL")'),false,'late event does not enter new action');
+  await until(()=>action.evaluate('!busy'),'CLI final');
+  assert.equal(await action.evaluate('document.querySelector(".assistant strong").textContent'),'最终回答');
+  assert.deepEqual(await action.evaluate('[...document.querySelectorAll("#execution-log li")].map(e=>e.textContent)'),['任务 · 准备中','任务 · 执行中','任务 · 已完成'],'generic CLI has lifecycle only, not invented steps');
+  await action.screenshot('cli-action-complete');
+  await chat.evaluate('showSettings()');
+  await settings.evaluate(`load().then(()=>{setTab('actions');const card=${cliCard};card.open=true;const b=card.querySelector('[data-field=backend]');b.value='api';b.dispatchEvent(new Event('change'));return save()})`);
+  assert.equal(JSON.parse(fs.readFileSync(configPath,'utf8')).actionItems.find(a=>a.id===cliId).cli,undefined,'switch clears CLI backend');
+  await chat.evaluate('showChat()');
+  await action.evaluate('document.querySelector("#inp").value="CLI 追问";send()');await until(()=>action.evaluate('!busy'),'CLI snapshot follow-up');
+  assert.ok(await action.evaluate('document.querySelector(".assistant:last-child").answerText.endsWith("用户轮数：2")'));
+  assert.deepEqual((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(cliSid)}})`)).actionContext.cli,cliConfig);
+  await action.evaluate('regenerate()');await until(()=>action.evaluate('!busy'),'CLI regeneration');
+  assert.notEqual(await action.evaluate('sid'),cliSid);assert.ok(await action.evaluate('document.querySelector(".assistant").answerText.endsWith("用户轮数：1")'));
+  assert.equal(await action.evaluate('document.querySelectorAll("#execution-log li").length'),3,'regeneration resets event log');
+  await chat.evaluate(`openS(${JSON.stringify(cliSid)})`);
+  await chat.evaluate('document.querySelector("#inp").value="CLI 历史追问";send()');await until(()=>chat.evaluate('!busy'),'CLI reopened history');
+  assert.ok(await chat.evaluate('document.querySelector(".assistant:last-child").answerText.endsWith("用户轮数：3")'));
+  await chat.screenshot('cli-chat-history');
+  await chat.evaluate('document.querySelector("#inp").value="cli-hang";send()');
+  await until(()=>chat.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant:last-child")?.textContent.includes("CLI 演示")'),'CLI history Stop');
+  await chat.evaluate('stopPi()');await until(()=>chat.evaluate('!busy'),'CLI history stopped');
+  assert.ok(await chat.evaluate('document.querySelector("#err").textContent.includes("已停止")'));
+  assert.equal((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(cliSid)}})`)).messages.length,7);
+  await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id===${JSON.stringify(cliId)}).cli=${JSON.stringify(cliConfig)};return invoke('save_config',{config:c})})`);
+  for(const [text,error] of [['cli-error','非零'],['cli-hang','已停止']]) {
+    const id=await runCli(text);
+    if(text==='cli-hang'){
+      await until(()=>action.evaluate('busy && !document.querySelector("#stop").disabled && document.querySelector(".assistant")?.textContent.includes("CLI 演示")'),'CLI action Stop');
+      assert.equal(await action.evaluate('document.querySelector("#stop").click();document.querySelector("#status").textContent'),'停止中');
+    }
+    await until(()=>action.evaluate('!busy'),text);
+    assert.ok(await action.evaluate(`document.querySelector('#err').textContent.includes(${JSON.stringify(error)})`));
+    assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0);
+    assert.equal((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(id)}})`)).messages.length,1);
+    assert.equal(await action.evaluate('document.body.textContent.includes("PRIVATE_SECRET")'),false);
+    assert.equal(await action.evaluate('document.querySelector("#status").textContent'),text==='cli-hang'?'已停止':'失败');
+    if(text==='cli-hang') {await action.evaluate('document.querySelector("#execution-panel summary").click()');await action.screenshot('execution-stopped');}
+  }
+  assert.equal(requestCount,apiBeforePi,'CLI never falls back to API');assert.equal(mcpCalls.length,mcpBeforePi,'CLI never calls application MCP');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.actionItems=c.actionItems.filter(a=>a.id!==${JSON.stringify(cliId)});return invoke('save_config',{config:c})})`);
+  console.log('PASS: generic CLI settings/validation, narrow layout, Markdown, saved backend routing, history/regeneration, Stop in both windows and no saved partial answer/fallback. Only model-free Node fixture executed.');
 
   // Direct stdio MCP: no AI provider and no browser/model dependency.
   const direct={serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
@@ -1087,6 +1367,242 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate(`invoke('get_config').then(c=>{c.aiProviders=${JSON.stringify(beforePi.aiProviders)};c.actionItems=c.actionItems.filter(a=>a.id!=='pi-demo');return invoke('save_config',{config:c})})`);
   await chat.evaluate('newSession()');await settings.evaluate('load()');
   console.log('PASS: Pi settings persistence/narrow layout, no API configured, UTF-8 preview versus authoritative Markdown, hide without cancel, follow-up/regeneration/history routing snapshots, Stop in both windows, timeout/protocol/startup/process failures without saved partial answers, no API/MCP traffic. Model-free RPC fixture only.');
+  // Alpha17/18: public Profile routing and message-task contracts; chat-window
+  // message actions dispatch to the action window (model-free launchers only).
+  const alphaConfig=await chat.evaluate(`invoke('get_config')`);
+  assert.equal(!!alphaConfig.autoCopyChatSelection,false);
+  assert.equal(!!alphaConfig.autoCopyActionSelection,false);
+  const taskAction={id:'a17-task',name:'消息夹具',enabled:true,prompt:'{{text}}',cli:cliConfig};
+  const fixtureProfiles=[['pi',piConfig],['opencode',{...ocConfig,tools:true,mcpServers:['docs','remote'],websearch:false}],['cli',cliConfig]].map(([kind,config])=>({id:'a17-'+kind,name:'Profile '+kind,systemPrompt:'',userPromptTemplate:null,modelOverride:null,mcpServerIds:[],actionIds:['a17-task','a17-off','a17-browser','missing'],[kind]:config}));
+  await chat.evaluate(`invoke('get_config').then(c=>{c.promptProfiles.push(...${JSON.stringify(fixtureProfiles)});c.actionItems.push(${JSON.stringify(taskAction)},{id:'a17-off',name:'Disabled',enabled:false,prompt:'{{text}}'},{id:'a17-browser',name:'Browser',enabled:true,searchEngine:'Browser|https://example.org/?q={{queryString}}'});return invoke('save_config',{config:c})})`);
+  await chat.evaluate('showSettings()');await settings.evaluate(`load().then(()=>setTab('profiles'))`);
+  for(const p of fixtureProfiles){
+    assert.equal(await settings.evaluate(`document.querySelector('#profiles [data-id="${p.id}"] [data-field=backend]')?.value`),p.id.slice(4));
+  }
+  await settings.evaluate(`document.querySelectorAll('#profiles > details').forEach(c=>c.open=c.dataset.id==='a17-opencode');const c=document.querySelector('#profiles [data-id=a17-opencode]');c.querySelector('[data-group=backend]').open=true;c.querySelector('[data-group=backend]').scrollIntoView({block:'start'})`);
+  await settings.screenshot('alpha17-profile-opencode-backend');
+  const nativeNames=await chat.evaluate(`invoke('list_opencode_mcp',{profileDirectory:${JSON.stringify(ocSource)}})`);
+  assert.deepEqual(nativeNames,[{name:'disabled',disabled:true},{name:'docs',disabled:false},{name:'remote',disabled:false},{name:'unselected',disabled:false}]);
+  await settings.evaluate(`document.querySelector('#profiles [data-id=a17-opencode] [data-field=opencode-read-mcp]').click()`);
+  await until(()=>settings.evaluate(`!!document.querySelector('#profiles [data-id=a17-opencode] [data-native-mcp=unselected]')`),'native names-only MCP discovery');
+  assert.equal(await settings.evaluate(`document.querySelector('#profiles [data-id=a17-opencode] [data-native-mcp=disabled]').disabled`),true);
+  await settings.evaluate(`const c=document.querySelector('#profiles [data-id=a17-opencode]');c.querySelector('[data-native-mcp=remote]').click();c.querySelector('[data-native-mcp=remote]').click();c.querySelector('[data-field=opencode-websearch]').click();c.querySelector('[data-field=opencode-websearch]').click();c.querySelector('fieldset').scrollIntoView({block:'center'});save()`);
+  // Checkbox round-trip preserves explicit selection, never imports the other servers.
+  const expectedNative={...fixtureProfiles[1].opencode,mcpServers:['docs','remote']};
+  fixtureProfiles[1].opencode=expectedNative;
+  assert.deepEqual(JSON.parse(fs.readFileSync(configPath,'utf8')).promptProfiles.find(p=>p.id==='a17-opencode').opencode,expectedNative);
+  await settings.screenshot('native-mcp-settings');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+  await settings.screenshot('native-mcp-settings-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await settings.evaluate(`const c=document.querySelector('#profiles [data-id=a17-opencode]');c.querySelector('[data-group=backend]').open=false;c.querySelector('[data-group=resources]').open=true;c.querySelector('[data-group=actions]').open=true;c.querySelector('[data-group=resources]').scrollIntoView({block:'start'})`);
+  await settings.screenshot('alpha17-profile-backends-actions');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await settings.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+  await settings.screenshot('alpha17-profile-actions-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+  await settings.evaluate(`setTab('general')`);await settings.screenshot('alpha17-general-copy-settings');
+  await chat.evaluate('showChat()');
+  const apiBeforeProfiles=requestCount;
+  for(const p of fixtureProfiles){
+    await chat.evaluate(`newSession(${JSON.stringify(p.id)})`);
+    const model=await chat.evaluate('document.querySelector("#backend-model").textContent');
+    assert.ok(model.includes(p.id==='a17-opencode'?'fixture/text-only':p.id==='a17-cli'?'fixture-model':piConfig.model));
+    if(p.id==='a17-opencode')await chat.screenshot('chat-status-idle');
+    await chat.evaluate(`document.querySelector('#inp').value=${JSON.stringify(p.id==='a17-opencode'?'oc-mcp profile fixture':'profile fixture')};document.querySelector('#inp').dispatchEvent(new Event('input'));document.querySelector('#send').click()`);
+    if (p.id==='a17-cli') await until(()=>chat.evaluate('busy && !document.querySelector("#progress").hidden && getComputedStyle(document.querySelector("#progress")).display==="flex" && document.querySelector("#progress-text").textContent.length>0'),'dynamic progress status visible during slow CLI send');
+    if(p.id==='a17-cli')await chat.screenshot('chat-status-running');
+    await until(()=>chat.evaluate('!busy && !!document.querySelector(".assistant")'),'Profile '+p.id+' fixture answer');
+    assert.match(await chat.evaluate('document.querySelector("#progress-text").textContent'),/^已完成 · \d+s$/);
+    assert.equal(await chat.evaluate('document.querySelector("#backend-model").textContent'),model,'backend/model stays fixed through request');
+    assert.equal(await chat.evaluate('document.querySelectorAll("#chat-view [role=status]").length'),1,'each backend has a single chat live status');
+    const saved=await chat.evaluate(`invoke('get_session',{id:sid})`);
+    assert.deepEqual(saved.profileSnapshot,p);
+    assert.equal(saved.messages.length,2);
+    await chat.screenshot('alpha17-'+p.id+'-complete');
+    if(p.id==='a17-opencode'){
+      await chat.evaluate('toggleSide()');await chat.screenshot('chat-status-history');await chat.evaluate('toggleSide()');
+      await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+      assert.equal(await chat.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+      await chat.screenshot('chat-status-narrow');await chat.call('Emulation.clearDeviceMetricsOverride');
+    }
+  }
+  assert.equal(requestCount,apiBeforeProfiles,'non-API Profiles never fall back to API');
+  const parentId=await chat.evaluate('sid');
+  const parentBefore=await chat.evaluate(`invoke('get_session',{id:sid})`);
+  async function messageMenu(page,selector,selected=false){
+    await page.evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});el.scrollIntoView({block:'center'});window.getSelection().removeAllRanges();${selected?"const r=document.createRange();r.selectNodeContents(el);window.getSelection().addRange(r);":""}el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:180,clientY:180}))})()`);
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.ma-menu button')].map(b=>b.textContent)`),['消息夹具'],'only associated enabled non-browser actions, no Copy');
+  }
+  await messageMenu(chat,'.assistant > .c',true);await chat.screenshot('alpha18-chat-message-menu');
+  const selectedChildText=await chat.evaluate('window.getSelection().toString()');
+  const previousActionSid=await action.evaluate('sid');
+  await chat.evaluate(`document.querySelector('.ma-menu button').click()`);
+  await until(()=>action.evaluate(`sid && sid!==${JSON.stringify(previousActionSid)}`),'chat message action dispatches to the action window');
+  await until(()=>action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>v&&busy)'),'action window shown and running');
+  assert.equal(await chat.evaluate('document.querySelector(".ma-card")===null'),true,'chat never renders an inline task card');
+  await until(()=>action.evaluate('!busy'),'dispatched action complete');
+  assert.equal(await action.evaluate('document.querySelector("#aid").textContent'),'消息夹具');
+  const childId=await action.evaluate('sid');
+  assert.notEqual(childId,parentId);
+  const childSaved=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(childId)}})`);
+  assert.equal(childSaved.actionContext.selectedText,selectedChildText,'selection, not Markdown source, passed to child');
+  assert.equal(childSaved.actionContext.parentSessionId,parentId,'dispatched child keeps its parent link');
+  assert.deepEqual((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(parentId)}})`)).messages,parentBefore.messages,'child never mutates parent messages');
+  await action.screenshot('alpha18-action-from-chat');
+  await chat.evaluate('newSession()');await chat.evaluate(`openS(${JSON.stringify(parentId)})`);
+  await until(()=>chat.evaluate(`document.querySelector('.ma-card')?.dataset.sessionId===${JSON.stringify(childId)}`),'child restored with parent');
+  await chat.screenshot('alpha18-inline-restored');
+  // Whole-message fallback; cancellation and preview live in the action window.
+  await chat.evaluate(`document.querySelector('#inp').value='cli-hang';document.querySelector('#inp').dispatchEvent(new Event('input'));document.querySelector('#send').click()`);
+  await until(()=>chat.evaluate('busy && !document.querySelector("#stop").disabled'),'parent fixture Stop');
+  await chat.evaluate(`document.querySelector('#stop').click()`);await until(()=>chat.evaluate('!busy'),'parent stopped');
+  await messageMenu(chat,'.m.user:last-of-type > .c');
+  const beforeHangSid=await action.evaluate('sid');
+  await chat.evaluate(`document.querySelector('.ma-menu button').click()`);
+  await until(()=>action.evaluate(`sid && sid!==${JSON.stringify(beforeHangSid)} && !document.querySelector('#stop').disabled && document.querySelector('.assistant')?.textContent.includes('CLI 演示')`),'dispatched action Stop ready');
+  await action.screenshot('alpha18-action-dispatched-streaming');
+  await action.evaluate('document.querySelector("#stop").click()');
+  await until(()=>action.evaluate('!busy'),'dispatched action stopped');
+  assert.equal(await action.evaluate('document.querySelector("#status").textContent'),'已停止');
+  assert.equal(await action.evaluate('document.querySelectorAll(".assistant").length'),0,'stopped preview is cleared');
+  const stoppedChildId=await action.evaluate('sid');
+  const stoppedChild=await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(stoppedChildId)}})`);
+  assert.equal(stoppedChild.actionContext.selectedText,'cli-hang','without selection the entire user message is used');
+  assert.equal(stoppedChild.messages.filter(m=>m.role==='assistant').length,0,'stopped child does not persist preview');
+  await action.screenshot('alpha18-action-dispatched-stopped');
+  await chat.evaluate('newSession()');await chat.evaluate(`openS(${JSON.stringify(parentId)})`);
+  await until(()=>chat.evaluate(`document.querySelectorAll('.ma-card').length===2`),'completed and stopped children restored');
+  assert.equal(await chat.evaluate(`document.querySelector('.ma-card[data-session-id="${stoppedChildId}"] .ma-status').textContent`),'未完成');
+  // A different Profile opens a blank conversation, leaving saved history untouched.
+  await chat.evaluate(`showSettings();[...document.querySelectorAll('#profile-choices button')].find(b=>b.textContent.includes('普通聊天')).click()`);
+  await until(()=>chat.evaluate(`!profileSwitching && document.querySelector('#profile').value==='keep' && document.querySelector('#msgs').children.length===0 && document.querySelector('#settings-view').hidden`),'switch Profile clears view, not history');
+  assert.equal((await chat.evaluate(`invoke('get_session',{id:${JSON.stringify(parentId)}})`)).messages.length,3);
+  const previousActionId=await action.evaluate('sid');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.defaultProfileId='a17-cli';return invoke('save_config',{config:c})}).then(()=>invoke('run_action',{actionId:'a17-task',selectedText:'action parent'}))`);
+  await until(()=>action.evaluate(`sid!==${JSON.stringify(previousActionId)}`),'new action parent session');
+  await until(()=>action.evaluate('!busy && !!document.querySelector(".assistant")'),'action message parent');
+  // Default Profile supplies action-window associations when no Profile snapshot exists.
+  await chat.evaluate(`invoke('get_config').then(c=>{c.defaultProfileId='a17-cli';return invoke('save_config',{config:c})})`);
+  await messageMenu(action,'.assistant');await action.screenshot('alpha17-action-message-menu');
+  await action.evaluate(`document.querySelector('.ma-menu button').click()`);
+  await until(()=>action.evaluate(`document.querySelector('.ma-card .ma-status')?.textContent==='已完成'`),'action inline complete');
+  await action.evaluate(`window.getSelection().removeAllRanges();out.scrollTop=out.scrollHeight`);
+  await action.screenshot('alpha17-action-inline-complete');
+  await action.call('Emulation.setDeviceMetricsOverride',{width:360,height:640,deviceScaleFactor:1,mobile:false});
+  await action.evaluate('out.scrollTop=out.scrollHeight');
+  assert.equal(await action.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
+  await action.screenshot('alpha17-action-inline-narrow');await action.call('Emulation.clearDeviceMetricsOverride');
+  // Replacing the floating action must settle its active child before clearing the view.
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='a17-task').prompt='cli-hang';return invoke('save_config',{config:c})})`);
+  await messageMenu(action,'.assistant');await action.evaluate(`document.querySelector('.ma-menu button').click()`);
+  await until(()=>action.evaluate(`document.querySelectorAll('.ma-card').length===2 && !document.querySelector('.ma-card:last-child .ma-stop').disabled`),'action child cancellation ready');
+  const replacedChildId=await action.evaluate(`document.querySelector('.ma-card:last-child').dataset.sessionId`), replacedParentId=await action.evaluate('sid');
+  await action.evaluate(`invoke('get_config').then(c=>{c.actionItems.find(a=>a.id==='a17-task').prompt='{{text}}';return invoke('save_config',{config:c})}).then(()=>invoke('run_action',{actionId:'a17-task',selectedText:'replacement parent'}))`);
+  await until(()=>action.evaluate(`sid!==${JSON.stringify(replacedParentId)} && !busy && !!document.querySelector('.assistant')`),'new action waits for stopped child then completes');
+  assert.equal((await action.evaluate(`invoke('get_session',{id:${JSON.stringify(replacedChildId)}})`)).messages.filter(m=>m.role==='assistant').length,0);
+  assert.equal(await action.evaluate(`document.querySelectorAll('.ma-card').length`),0,'new action clears settled child cards only');
+  // Alpha.22: real files written by protocol fixtures, never AI path claims.
+  const artifactProfiles=[
+    {id:'art-pi',name:'Pi 研究产物',pi:{...piConfig,research:true}},
+    {id:'art-oc',name:'OpenCode 产物',opencode:{...ocConfig,tools:true,mcpServers:['docs','remote'],websearch:false}},
+    {id:'art-cli',name:'CLI 产物',cli:{...cliConfig,workingDirectory:''}},
+    {id:'art-shared',name:'共享目录',cli:cliConfig}
+  ].map(p=>({systemPrompt:'',mcpServerIds:[],actionIds:[],...p}));
+  await chat.evaluate(`invoke('get_config').then(c=>{c.promptProfiles.push(...${JSON.stringify(artifactProfiles)});return invoke('save_config',{config:c})})`);
+  await chat.evaluate('showChat();newSession("art-cli")');
+  assert.equal(await chat.evaluate('document.querySelector("#artifacts-button").hidden && document.querySelector("#artifact-panel").hidden'),true,'no files means no artifact UI');
+  await chat.screenshot('artifacts-default');
+  async function artifactSend(text){await chat.evaluate(`document.querySelector('#inp').value=${JSON.stringify(text)};send()`);await until(()=>chat.evaluate('!busy'),'artifact request settled');}
+  const artifactSessions=[];
+  for(const p of artifactProfiles){
+    await chat.evaluate(`newSession(${JSON.stringify(p.id)})`);
+    await artifactSend('artifact-fixture');
+    const id=await chat.evaluate('sid');artifactSessions.push(id);
+    const rows=await chat.evaluate(`invoke('list_artifacts',{sessionId:sid})`);
+    if(p.id==='art-shared'){assert.equal(rows.length,0,'shared working directory is never scanned');continue;}
+    assert.equal(rows.length,2,p.id+' discovers Markdown and PNG');
+    await until(()=>chat.evaluate('!!document.querySelector(".artifact-preview h2") && document.querySelector(".artifact-preview img")?.naturalWidth===960'),'rendered Markdown with confined relative PNG');
+    assert.equal(await chat.evaluate('window.artifactInjected===undefined && !document.querySelector(".artifact-preview img[onerror]")'),true,'raw HTML stays inert');
+    const md=rows.find(r=>r.path.endsWith('.md'));
+    assert.match((await chat.evaluate(`invoke('read_artifact',{sessionId:sid,id:${md.id}})`)).text,/研究产物/);
+    assert.match(await chat.evaluate(`invoke('read_artifact',{sessionId:'other-session',id:${md.id}}).then(()=>'',String)`),/不属于/);
+    assert.ok(await chat.evaluate(`invoke('read_artifact_image',{sessionId:sid,id:${md.id},relative:'../../outside.png'}).then(()=>false,()=>true)`),'relative image escape denied');
+    if(p.id==='art-pi'){
+      await chat.call('Emulation.setDeviceMetricsOverride',{width:1200,height:820,deviceScaleFactor:1,mobile:false});
+      assert.equal(await chat.evaluate('document.querySelector(".conversation").getBoundingClientRect().right<=document.querySelector("#artifact-panel").getBoundingClientRect().left && getComputedStyle(document.querySelector(".conversation")).display!=="none"'),true,'wide split keeps conversation visible');
+      await chat.screenshot('artifacts-markdown-wide');
+      await chat.evaluate('document.querySelector(".artifact-raw").click()');
+      await until(()=>chat.evaluate('document.querySelector(".artifact-preview > pre")?.textContent.startsWith("# 研究产物")'),'raw Markdown toggle');
+      await chat.screenshot('artifacts-raw-wide');
+      const image=rows.find(r=>r.path.endsWith('.png'));
+      await chat.evaluate(`(()=>{const files=document.querySelector('.artifact-files');files.value='${image.id}';files.dispatchEvent(new Event('change'))})()`);
+      await until(()=>chat.evaluate('document.querySelector(".artifact-picture")?.naturalWidth===960'),'standalone raster preview');
+      assert.equal(await chat.evaluate('document.querySelector(".artifact-preview").scrollWidth===document.querySelector(".artifact-preview").clientWidth'),true,'default image fits panel');
+      await chat.screenshot('artifacts-image-wide');
+      await chat.evaluate('document.querySelector(".artifact-zoom").click()');
+      assert.equal(await chat.evaluate('document.querySelector(".artifact-picture").clientWidth===960 && document.querySelector(".artifact-preview").scrollWidth>document.querySelector(".artifact-preview").clientWidth'),true,'zoom displays actual image pixels with horizontal scrolling');
+      assert.equal(await chat.evaluate('document.querySelector(".artifact-zoom").getAttribute("aria-pressed")'),'true','zoom state is accessible');
+      await chat.screenshot('artifacts-image-zoom');
+      await chat.evaluate(`artifacts.load(sid)`);
+      await until(()=>chat.evaluate('document.querySelector(".artifact-picture")?.naturalWidth===960'),'image reloaded');
+      assert.equal(await chat.evaluate('document.querySelector(".artifact-zoom").getAttribute("aria-pressed")'),'false','reload resets accessible zoom state');
+      await chat.evaluate(`(()=>{const files=document.querySelector('.artifact-files');files.value='${md.id}';files.dispatchEvent(new Event('change'))})()`);
+      await until(()=>chat.evaluate('!!document.querySelector(".artifact-preview h2")'),'back to rendered view');
+      await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+      assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".conversation")).display==="none" && document.documentElement.scrollWidth<=innerWidth'),true,'narrow artifact view does not squeeze chat or overflow');
+      await chat.screenshot('artifacts-markdown-narrow');
+      await chat.evaluate('document.querySelector(".artifact-close").click()');
+      assert.equal(await chat.evaluate('document.querySelector("#artifact-panel").hidden && getComputedStyle(document.querySelector(".conversation")).display==="flex"'),true,'close returns to chat');
+      await chat.screenshot('artifacts-closed-narrow');
+      await chat.evaluate('document.querySelector("#artifacts-button").click()');
+      assert.equal(await chat.evaluate('document.querySelector("#artifacts-button").getAttribute("aria-expanded")'), 'true');
+      await chat.call('Emulation.clearDeviceMetricsOverride');
+      await chat.evaluate('document.querySelector(".artifact-close").click()');
+      await artifactSend('artifact-fixture update');
+      assert.equal(await chat.evaluate('document.querySelector("#artifact-panel").hidden'),true,'follow-up respects user-closed panel');
+      const updated=await chat.evaluate(`invoke('list_artifacts',{sessionId:sid})`);assert.equal(updated.length,2,'same path updates without duplicate');
+      assert.match((await chat.evaluate(`invoke('read_artifact',{sessionId:sid,id:${md.id}})`)).text,/\| 版本 \| 2 \|/,'same-size content change detected');
+    }
+    await chat.evaluate('newSession()');
+    assert.equal(await chat.evaluate('document.querySelector("#artifacts-button").hidden'),true,'session reset clears artifacts');
+    await chat.evaluate(`openS(${JSON.stringify(id)})`);
+    await until(()=>chat.evaluate('!document.querySelector("#artifact-panel").hidden && !!document.querySelector(".artifact-preview h2")'),'history restores artifact records');
+  }
+  for(const mode of ['cli-error','cli-hang']){
+    await chat.evaluate('newSession("art-cli")');
+    if(mode==='cli-hang'){
+      await chat.evaluate('document.querySelector("#inp").value="artifact-fixture cli-hang";send()');
+      await until(()=>chat.evaluate('piReady && document.querySelector("#msgs").textContent.includes("自定义 CLI")'),'files written before Stop');
+      await chat.evaluate('stopPi()');await until(()=>chat.evaluate('!busy'),'artifact Stop settled');
+    }else await artifactSend('artifact-fixture '+mode);
+    assert.equal((await chat.evaluate(`invoke('list_artifacts',{sessionId:sid})`)).length,2,'retain real outputs after '+mode);
+    assert.equal((await chat.evaluate(`invoke('get_session',{id:sid})`)).messages.filter(m=>m.role==='assistant').length,0,'failed partial answer not persisted');
+  }
+  const piArtifactSid=artifactSessions[0];
+  const piOutput=fs.readdirSync(appDir,{recursive:true}).find(file=>file.includes('research-'+piArtifactSid)&&file.endsWith('研究笔记.md'));
+  assert.ok(piOutput,'fixture output exists in Pi research workspace');fs.unlinkSync(path.join(appDir,piOutput));
+  await chat.evaluate('newSession()');await chat.evaluate(`openS(${JSON.stringify(piArtifactSid)})`);
+  await until(()=>chat.evaluate('document.querySelector(".artifact-preview").textContent.includes("文件已移动或删除")'),'history missing file state');
+  await chat.screenshot('artifacts-missing');
+  await chat.evaluate(`invoke('delete_session',{id:${JSON.stringify(piArtifactSid)}})`);
+  assert.equal((await chat.evaluate(`invoke('list_artifacts',{sessionId:${JSON.stringify(piArtifactSid)}})`)).length,0,'delete removes metadata');
+  assert.ok(fs.existsSync(path.join(appDir,path.dirname(path.dirname(piOutput)),'images','chart.png')),'session deletion never deletes output files');
+  console.log('PASS: alpha22 Pi/OpenCode/CLI actual artifacts, no shared-directory scan, Markdown/raw and inert HTML, relative images and escapes, wide/narrow/zoom/close, history/missing/isolation/deletion, same-size updates, failure and Stop.');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.promptProfiles=Array.from({length:18},(_,i)=>({id:'quick-'+i,name:'研究 Profile '+i+' · 较长的名称用于窄屏换行检查',systemPrompt:'',mcpServerIds:[],actionIds:[]}));c.defaultProfileId='quick-0';return invoke('save_config',{config:c})}).then(()=>newSession())`);
+  await chat.evaluate('showSettings()');
+  await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
+  assert.equal(await chat.evaluate('document.querySelector("#profile-choices").scrollHeight>document.querySelector("#profile-choices").clientHeight && document.querySelector("#settings-frame").clientHeight>150 && document.documentElement.scrollWidth<=innerWidth'),true,'many long choices scroll without displacing settings');
+  await chat.screenshot('settings-profile-quick-many');
+  await chat.call('Emulation.clearDeviceMetricsOverride');
+  await chat.evaluate(`invoke('get_config').then(c=>{c.promptProfiles=[];c.defaultProfileId=null;return invoke('save_config',{config:c})})`);
+  await until(()=>chat.evaluate('document.querySelectorAll("#profile-choices button").length===1 && document.querySelector("#profile-choices button").textContent==="普通聊天"'),'removed Profiles disappear and empty config offers normal chat');
+  await chat.screenshot('settings-profile-quick-empty');
+  await chat.evaluate('document.querySelector("#profile-choices button").click()');
+  await until(()=>chat.evaluate('!profileSwitching && document.querySelector("#settings-view").hidden && document.querySelector("#profile").value===""'),'empty-config choice starts normal chat');
+  console.log('PASS: alpha23 settings two-click Profile choice, no chat icon, keyboard/composer focus, no configuration writes, retained draft/history, busy disabling, many/narrow/empty/removed choices.');
+  await chat.evaluate(`invoke('save_config',{config:${JSON.stringify(alphaConfig)}})`);
+  await chat.evaluate('newSession()');await settings.evaluate('load()');
+  console.log('PASS: alpha17/18 fixture-backed Profile backends/snapshots, filtered message menus, selected/whole-message child tasks dispatched to the action window, Stop and history restoration, parent isolation and asynchronous Profile switching.');
   fs.writeFileSync(configPath, '{broken');
   await chat.evaluate('showSettings()');
   await settings.evaluate('document.querySelector("#tab-ai").click(); const name=document.querySelectorAll("#provs input")[1]; name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');
@@ -1121,6 +1637,13 @@ const server = http.createServer(async (req, res) => {
   } else {
     await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'global shortcut restores hidden chat');
     assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
+    await chat.evaluate('document.querySelector(".side").hidden = false');
+    assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex');
+    nativeTray('Hotkey');
+    await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'shortcut hides chat again');
+    nativeTray('Hotkey');
+    await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'shortcut restores chat');
+    assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'shortcut activation collapses the sidebar');
     nativeTray('Hotkey');
     await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'repeated shortcut hides chat');
     nativeTray('Hotkey');

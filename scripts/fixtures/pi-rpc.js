@@ -13,6 +13,10 @@ const log = record => fs.appendFileSync(path.join(process.env.PI_CODING_AGENT_DI
 const send = record => process.stdout.write(JSON.stringify(record)+'\n');
 let hanging = false;
 const ui=new Map();
+// Persistent-process contract: the first prompt carries the labeled JSON
+// transcript; later prompts on the live process carry only the new user turn.
+// Accumulated history mirrors the application's saved session.
+let messages=[];
 const input = readline.createInterface({input:process.stdin});
 input.on('close', () => { if (!hanging) process.exit(0); });
 input.on('line', async line => {
@@ -20,9 +24,13 @@ input.on('line', async line => {
   if (command.type === 'abort') { log({aborted:true,pid:process.pid}); return; }
   if(command.type==='extension_ui_response') {assert.equal(command.cancelled,true);assert.notEqual(command.confirmed,true);log({ui:command});ui.get(command.id)?.();return;}
   assert.equal(command.type,'prompt');
-  const history=JSON.parse(command.message.slice(command.message.indexOf('\n')+1));
+  const followup=!command.message.startsWith('Conversation transcript');
+  if(followup) messages.push({role:'user',content:command.message});
+  else messages=JSON.parse(command.message.slice(command.message.indexOf('\n')+1));
+  const history=messages;
   const last=history.at(-1).content;
-  log({pid:process.pid,history,args:process.argv.slice(2),cwd:process.cwd()});
+  require('./artifact-output')(last);
+  log({pid:process.pid,followup,history,args:process.argv.slice(2),cwd:process.cwd()});
   if(last.includes('pi-handled')) {send({id:command.id,type:'response',success:true,disposition:'handled'});return;}
   if(last.includes('pi-reject')) { send({id:command.id,type:'response',command:'prompt',success:false,error:'fixture rejection'});return; }
   if(!last.includes('pi-unconfirmed')) send({id:command.id,type:'response',command:'prompt',success:true});
@@ -62,4 +70,5 @@ input.on('line', async line => {
   send({type:'agent_end',messages:[],willRetry:false});
   await sleep(80);
   send({type:'agent_settled',aborted:false});
+  if(!last.includes('pi-model-error')) messages.push({role:'assistant',content:'fixture answer'});
 });
