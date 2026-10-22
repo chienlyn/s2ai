@@ -102,6 +102,11 @@ pub struct ActionItem {
     pub cli: Option<crate::cli::CliConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
+
+    /// Freeform actions carry no prompt template; the first turn is the user's
+    /// typed instruction with the selection quoted as a reference block.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub freeform: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

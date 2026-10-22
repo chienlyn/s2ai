@@ -27,7 +27,9 @@
     #status[data-state=completed] { color:#397451; }
     #status[data-state=failed] { color:#b42332; }
     #status[data-state=running], #status[data-state=stopping] { color:#5265ad; }
-    #mcp-info { padding:3px 14px; font-size:12px; color:#777; overflow-wrap:anywhere; }
+    #action-status { display:flex; align-items:center; gap:10px; padding:4px 14px; border-top:1px solid #eee; font-size:12px; color:#777; user-select:none; cursor:pointer; }
+    #action-status:hover { background:#f7f7fa; }
+    #backend-info { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     #task-panels { flex:none; max-height:35vh; overflow-y:auto; }
     #briefing-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0; }
     .execution summary { display:flex; align-items:baseline; gap:8px; cursor:pointer; }
@@ -57,9 +59,8 @@
     <button id="pin" class="icon" title="置顶" aria-label="置顶" aria-pressed="false" onclick="togglePin()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="pin-head" d="M8 3h8l-1 7 3 3v2H6v-2l3-3-1-7z"/><path d="M12 15v6"/></svg></button>
     <button onclick="closeAction()" aria-label="关闭">✕</button>
   </div>
-  <details class="src"><summary>原文</summary><div class="sel" id="sel"></div></details>
+  <details class="src" id="src-panel" hidden><summary>原文</summary><div class="sel" id="sel"></div></details>
   <details class="src" id="context-panel" hidden><summary>上下文 <span id="context-source"></span></summary><div class="sel" id="context-text"></div></details>
-  <div id="mcp-info" hidden></div>
   <div id="task-panels">
     <details class="src" id="briefing-panel" hidden><summary>任务说明 · 预期流程，非实时进度</summary><div id="briefing-text"></div></details>
     <details class="src execution" id="execution-panel" hidden>
@@ -71,6 +72,7 @@
   <details class="src" id="retrieval-panel" hidden><summary>检索来源与结果</summary><div id="retrieval-text"></div></details>
   <div id="err" role="alert" hidden></div>
   <div class="body" id="out"></div>
+  <div id="action-status" title="左键开关原文与上下文 · 右键开关执行记录"><span id="backend-info"></span></div>
   <div class="in">
     <textarea id="inp" rows="2" aria-label="追问" aria-description="Enter 发送，Shift+Enter 换行" title="Enter 发送，Shift+Enter 换行" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
     <button id="send" class="icon" title="发送" aria-label="发送" onclick="send()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></button>
@@ -138,8 +140,8 @@
       const status=document.getElementById('status');
       status.textContent=cliAction() ? stateLabels[executionState]||'' : busy?'处理中…':'';
       status.dataset.state=cliAction()?executionState:'';
-      document.getElementById('send').disabled = busy || taskBusy || !sid || !document.getElementById('inp').value.trim();
-      document.getElementById('regen').disabled = busy || taskBusy || !item;
+      document.getElementById('send').disabled = busy || taskBusy || (!sid && !item?.awaitingInput) || !document.getElementById('inp').value.trim();
+      document.getElementById('regen').disabled = busy || taskBusy || !item || (item?.awaitingInput && !sid);
       document.getElementById('copy').disabled = busy || ![...out.querySelectorAll('.assistant')].some(e => e.answerText);
       document.getElementById('stop').hidden = !busy || !(item?.actionContext?.pi || item?.actionContext?.opencode || item?.actionContext?.cli || item?.actionContext?.mcpAnswer);
       document.getElementById('stop').disabled = !piReady;
@@ -169,7 +171,10 @@
       document.getElementById('aid').textContent = item.name || item.actionId;
       document.getElementById('aid').title = item.name || item.actionId;
       document.getElementById('sel').textContent = item.selectedText;
-      document.getElementById('context-panel').hidden = !item.context?.contextText;
+      document.getElementById('src-panel').hidden = true;
+      document.getElementById('src-panel').open = false;
+      document.getElementById('context-panel').hidden = true;
+      document.getElementById('context-panel').open = false;
       document.getElementById('context-source').textContent = item.context?.source || '';
       document.getElementById('context-text').textContent = item.context?.contextText || '';
       document.getElementById('context-text').title = item.context?.url || '';
@@ -177,23 +182,64 @@
       document.getElementById('briefing-panel').hidden=!briefing;
       document.getElementById('briefing-panel').open=false;
       document.getElementById('briefing-text').textContent=briefing;
-      const info=document.getElementById('mcp-info'); info.hidden=!item.actionContext?.pi && !item.actionContext?.opencode && !item.actionContext?.cli && !item.actionContext?.mcpAnswer && !item.actionContext?.mcpServerIds.length;
-      info.textContent=item.actionContext?.cli ? '自定义 CLI · stdin / stdout · 用户配置'
+      const hasMcp=!!(item.actionContext?.pi || item.actionContext?.opencode || item.actionContext?.cli || item.actionContext?.mcpAnswer || item.actionContext?.mcpServerIds.length);
+      document.getElementById('backend-info').textContent=item.actionContext?.cli ? '自定义 CLI · stdin / stdout · 用户配置'
         : item.actionContext?.opencode ? (item.actionContext.opencode.tools?'OpenCode · 工具模式 · 内置工具已启用':'OpenCode · 纯文本 · 工具已禁用')
         : item.actionContext?.pi ? (item.actionContext.pi.research?'Pi RPC · 研究 · 用户工具与扩展已启用':'Pi RPC · 纯文本 · 工具已禁用')
         : item.actionContext?.mcpAnswer ? 'MCP 直接回答 · '+item.actionContext.mcpAnswer.serverId+' / '+item.actionContext.mcpAnswer.toolName
-        : 'MCP：'+(item.mcpSummary||item.actionContext?.mcpServerIds.join('、')||'')+(item.actionContext?.retrieval?' · 先检索再回答':' · 按需调用');
+        : hasMcp ? 'MCP：'+(item.mcpSummary||item.actionContext?.mcpServerIds.join('、')||'')+(item.actionContext?.retrieval?' · 先检索再回答':' · 按需调用')
+        : 'API · '+(appConfig?.aiProviders?.find(p=>p.id===appConfig.defaultProviderId)?.name || '默认接口');
       document.getElementById('inp').value = '';
-      run(item);
+      if (item.awaitingInput) {
+        sid = null;
+        out.replaceChildren();
+        addMessage('user', '> ' + item.selectedText.split('\n').join('\n> '));
+        document.getElementById('inp').placeholder = '输入要执行的指令…';
+        document.getElementById('inp').focus();
+        resetExecution();
+        updateControls();
+      } else {
+        run(item);
+      }
     }
     listen('action-init', (e) => {
       if(taskBusy){pendingAction=e.payload;messageTasks.stop();return;}
       activateAction(e.payload);
     });
+    const statusBar = document.getElementById('action-status');
+    statusBar.addEventListener('click', () => {
+      const src = document.getElementById('src-panel'), ctx = document.getElementById('context-panel');
+      const showing = !src.hidden || !ctx.hidden;
+      src.hidden = showing; src.open = !showing;
+      const hasCtx = !!item?.context?.contextText;
+      ctx.hidden = showing || !hasCtx; ctx.open = !showing && hasCtx;
+    });
+    statusBar.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const exec = document.getElementById('execution-panel');
+      exec.hidden = !exec.hidden; exec.open = !exec.hidden;
+    });
     function regenerate() { if (item && !busy && !taskBusy) run(item); }
     async function send() {
       const inp = document.getElementById('inp'), text = inp.value.trim();
-      if (busy || taskBusy || !sid || !text) return;
+      if (busy || taskBusy || !text) return;
+      if (!sid) {
+        if (!item?.awaitingInput) return;
+        const quoted = '> ' + item.selectedText.split('\n').join('\n> ') + '\n\n' + text;
+        item.message = quoted; item.awaitingInput = false;
+        busy = true; piReady=false; requestId = crypto.randomUUID(); inp.value = ''; showError(); resetExecution(); progressBegin();
+        curAssistant = addMessage('assistant', '');
+        const id = requestId;
+        try {
+          const allocated = await invoke('new_session');
+          if (requestId !== id) return;
+          sid = allocated;
+          await invoke('chat_send', {sessionId:sid, message:quoted, requestId:id, source:'action', actionContext:item.actionContext||null});
+          if(requestId!==id && cliAction()) await invoke('stop_pi',{requestId:id});
+          if(requestId===id){piReady=true;setExecutionState('running')}
+        } catch (error) { if (requestId === id) finish(error); }
+        return;
+      }
       busy = true; piReady=false; requestId = crypto.randomUUID(); inp.value = ''; showError(); resetExecution(); progressBegin();
       addMessage('user', text); curAssistant = addMessage('assistant', '');
       const id = requestId;

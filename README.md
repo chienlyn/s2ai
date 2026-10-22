@@ -64,11 +64,60 @@ see the release notes for the storage-test timeout and remaining acceptance gaps
 See [portable testing instructions](docs/portable.md) for browser context setup and the
 [Hermes Bots guide](docs/bots.md) for dashboard `/api/ws` role bots (alpha.24).
 
+### 0.3.0-alpha.33 — action window status bar, hidden source panels
+
+Current source version: **0.3.0-alpha.33**, local and not tagged or published.
+The latest GitHub prerelease remains **alpha.26**. The action window gains a
+bottom status bar showing the execution backend (Pi/OpenCode/CLI/MCP/API);
+its 原文/上下文 panels are hidden by default — left click on the status bar
+toggles them, right click toggles 执行记录. See
+[local iteration notes](docs/releases/v0.3.0-alpha.33.md).
+
+### 0.3.0-alpha.32 — titlebar thirds, status-bar gestures
+
+Alpha.32 is included in the current tree and was not published.
+The latest GitHub prerelease remains **alpha.26**. The titlebar gesture space
+is now split 1:2 — left third drag-only, right two-thirds holds the history
+click and the Settings right-click **toggle** (Ctrl+, is a toggle too). The
+bottom status bar gains gestures: left click = new session, right click =
+Settings toggle. See [local iteration notes](docs/releases/v0.3.0-alpha.32.md).
+
+### 0.3.0-alpha.31 — split-function titlebar, settings toggle
+
+Alpha.31 is included in the current tree and was not published.
+The latest GitHub prerelease remains **alpha.26**. The titlebar now splits by
+half: left = drag region only, right = left-click history (Ctrl+B) and
+right-click Settings **toggle** (Ctrl+,). The bar moved above both views so
+the toggle works while Settings is open. Right-click on the title text still
+hides chat to the tray. See
+[local iteration notes](docs/releases/v0.3.0-alpha.31.md).
+
+### 0.3.0-alpha.30 — conventional titlebar layout
+
+Alpha.30 is included in the current tree and was not published. The titlebar
+was made conventional: **Select2AI** anchored left (still the drag region),
+the ✕ button removed — right click on the title text hides chat to the tray;
+the blank zones kept left-click = history (Ctrl+B), right-click = Settings
+(Ctrl+,). The history panel opened below the titlebar instead of sharing its
+row. See [local iteration notes](docs/releases/v0.3.0-alpha.30.md).
+
+### 0.3.0-alpha.29 — frameless chat, gesture titlebar, freeform actions
+
+Alpha.29 is included in the current tree and was not published. The chat
+window went frameless with a slim titlebar: center text drags the window,
+left-click on either blank side toggles the history panel (Ctrl+B),
+right-click opens Settings (Ctrl+,), and a slim ✕ hides chat to the tray.
+Ctrl+N starts a new session. Header controls moved to the bottom status row
+or the shortcuts. Action items also gained a 自由指令 (freeform) mode:
+empty-prompt actions can open the action window awaiting a typed instruction,
+with the selection quoted as context. See
+[local iteration notes](docs/releases/v0.3.0-alpha.29.md).
+
 ### 0.3.0-alpha.28 — history panel without a toggle icon
 
-Current source version: **0.3.0-alpha.28**, local and not tagged or published.
-The latest GitHub prerelease remains **alpha.26**. The history toggle icon is
-gone, and **新建会话** and **设置** sit at the normal left edge of the header.
+Alpha.28 is included in the current tree and was not published. The history
+toggle icon is gone, and **新建会话** and **设置** sit at the normal left edge
+of the header.
 Ctrl+B still shows and hides the panel. A left click on the blank header to
 the right of **设置** does the same; a right click there hides the chat window
 to the tray, the same result as its close button. Clicks on the header buttons

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Select2AI",
-  "version": "0.3.0-alpha.28",
+  "version": "0.3.0-alpha.29",
   "identifier": "com.select2ai.app",
   "build": {
     "beforeDevCommand": "npm run build",

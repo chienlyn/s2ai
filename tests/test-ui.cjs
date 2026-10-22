@@ -199,6 +199,7 @@ const server = http.createServer(async (req, res) => {
     actionItems: [
       {id:'search', name:'Search', enabled:true, isBuiltIn:true, searchEngine:'google|https://www.google.com/search?q={{queryString}}'},
       {id:'keep', name:'研报解释', enabled:true, isBuiltIn:false, prompt:'请解释 {{text}}', future:{keep:11}},
+      {id:'freeform', name:'自由指令', enabled:true, isBuiltIn:false, freeform:true},
       {id:'disabled', name:'未启用', enabled:false, isBuiltIn:false, prompt:'Never run'}
     ],
     future: { nested: [1, 7] }, obsidian: { enabled: false, future: { keep: true } }
@@ -254,15 +255,18 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'session history sidebar hidden on startup');
   assert.equal(await chat.evaluate('document.querySelector("#progress-text").textContent'), '就绪', 'persistent status is ready on startup');
   assert.equal(await chat.evaluate('!!document.querySelector(".side .history-icon, .side .head")'),false,'history decoration and empty header removed');
-  assert.equal(await chat.evaluate('!!document.querySelector(".top button[title*=\"侧栏\"], #history-reveal")'), false, 'history toggle icon and filler are removed');
-  assert.equal(await chat.evaluate('document.querySelector(".top").firstElementChild.id'), 'new', 'new session is the first header control');
-  await checkIconControls(chat, {settings:'设置',new:'新建会话',send:'发送',save:'存到 Obsidian'}, '消息');
+  assert.equal(await chat.evaluate('!!document.querySelector("#chat-view .top")'), false, 'header removed for slim titlebar');
+  assert.equal(await chat.evaluate('document.querySelector(".titlebar .tb-gesture")?.id'), 'tb-right', 'only the right half keeps gesture clicks');
+  assert.equal(await chat.evaluate('document.querySelector("#title-text").previousElementSibling'), null, 'title text anchored to the left edge');
+  assert.equal(await chat.evaluate('!!document.querySelector("#tb-close")'), false, 'tray-hide icon removed');
+  assert.equal(await chat.evaluate('document.querySelector(".side").parentElement.className'), 'body', 'history panel sits below the titlebar');
+  await checkIconControls(chat, {send:'发送',save:'存到 Obsidian'}, '消息');
   assertSingleTaskbarEntry();
   await chat.screenshot('parity-startup-chat');
   const startupToolbar = await page('toolbar');
   await main.evaluate(`window.__TAURI__.event.emit('selection', {text:'startup fixture',x:100,y:100})`);
   await until(() => startupToolbar.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'selection event opens menu even with diagnostics hidden');
-  await until(() => startupToolbar.evaluate('document.querySelectorAll("button[data-id]").length === 2'), 'startup toolbar actions loaded');
+  await until(() => startupToolbar.evaluate('document.querySelectorAll("button[data-id]").length === 3'), 'startup toolbar actions loaded');
   await startupToolbar.screenshot('parity-startup-menu');
   await startupToolbar.evaluate('hide()');
   assert.equal(await main.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false);
@@ -274,13 +278,13 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '请验证 Markdown\n第二行', 'Shift+Enter inserts newline');
   await chat.evaluate('document.querySelector("#send").click(); document.querySelector("#inp").value = "下一条草稿"; send()');
   await until(() => chat.evaluate('!!document.querySelector(".assistant h2")'), 'streamed heading');
-  assert.equal(await chat.evaluate('document.querySelector("#send").disabled && document.querySelector(".new").disabled'), true);
+  assert.equal(await chat.evaluate('document.querySelector("#send").disabled && busy'), true);
   assert.equal(await chat.evaluate('document.querySelector("#stop").hidden'), false, 'active generation shows Stop');
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '下一条草稿', 'session allocation must not erase next draft');
   await chat.evaluate(`window.__TAURI__.event.emit('ai-event', {requestId:'foreign',event:{type:'text',text:'MUST NOT APPEAR'}})`);
   await chat.screenshot('parity-chat-streaming');
   assert.equal(await chat.evaluate('!!document.querySelector(".assistant svg")'), false, 'diagram waits for done');
-  await chat.evaluate('document.querySelector("#settings").click()');
+  await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden && document.querySelector("#chat-view").hidden'), 'settings switches inside chat while streaming');
   await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'embedded settings loads via parent IPC');
   assert.equal(await chat.evaluate('document.querySelector("#send").disabled'), true, 'generation still active on settings page');
@@ -289,7 +293,7 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'generation completes while chat hidden');
   await chat.evaluate('document.querySelector("#back-chat").click()');
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), '下一条草稿', 'switching pages preserves draft while stream completes');
-  assert.equal(await chat.evaluate('document.activeElement.id'), 'settings', 'return restores keyboard focus');
+  assert.equal(await chat.evaluate('document.activeElement.id'), 'inp', 'return restores focus to composer');
   assert.equal(await chat.evaluate('document.querySelector(".assistant").textContent.includes("MUST NOT APPEAR")'), false);
   assert.deepEqual(await chat.evaluate(`({ heading: document.querySelector('.assistant h2').textContent,
     bold: document.querySelector('.assistant strong').textContent,
@@ -307,13 +311,13 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate(`!!document.querySelector('.sitem[data-id="${sid}"]')`), 'saved history entry');
   assert.deepEqual(await chat.evaluate(`(() => {
     document.querySelector('.sitem[data-id="${sid}"]').click();
-    return {loading:document.querySelector('.new').disabled, stopHidden:document.querySelector('#stop').hidden};
+    return {loading:busy, stopHidden:document.querySelector('#stop').hidden};
   })()`), {loading:true, stopHidden:true}, 'loading saved history must not flash Stop');
-  await until(() => chat.evaluate('!document.querySelector(".new").disabled'), 'history load finished');
+  await until(() => chat.evaluate('!busy'), 'history load finished');
   await until(() => chat.evaluate('!!document.querySelector(".assistant .diagram svg")'), 'history diagram');
   await chat.screenshot('history-restored-no-stop');
   const scrollBeforeSettings = await chat.evaluate('document.querySelector("#msgs").scrollTop=70; document.querySelector("#msgs").scrollTop');
-  await chat.evaluate('document.querySelector("#settings").click()');
+  await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'open settings after history load');
   await settings.evaluate('const name=document.querySelectorAll("#provs input")[1]; name.value="Unsaved form draft"; name.dispatchEvent(new Event("change")); document.querySelector("#content").scrollTop=100');
   const settingsScroll = await settings.evaluate('document.querySelector("#content").scrollTop');
@@ -321,7 +325,7 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#back-chat").click()');
   assert.equal(await chat.evaluate('document.querySelector("#msgs").scrollTop'), scrollBeforeSettings, 'chat reading position survives settings');
   assert.equal(await chat.evaluate('document.querySelector(".sitem.on").dataset.id'), sid, 'same conversation remains selected');
-  await chat.evaluate('document.querySelector("#settings").click()');
+  await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'reopen embedded settings');
   assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'), 'Unsaved form draft');
   assert.equal(await settings.evaluate('document.querySelector("#content").scrollTop'), settingsScroll, 'unsaved form and its scroll survive page switching');
@@ -358,21 +362,38 @@ const server = http.createServer(async (req, res) => {
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'b',code:'KeyB',modifiers:2,windowsVirtualKeyCode:66});
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'Ctrl+B expands the hidden sidebar');
   await chat.screenshot('parity-chat-sidebar');
-  await chat.evaluate(`document.querySelector('.top').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'left click on blank header hides history');
-  await chat.evaluate(`document.querySelector('.top').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left click on blank header shows history');
-  await chat.evaluate(`document.querySelector('#new').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'header buttons do not toggle history');
-  assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'chat is visible before blank-header close');
-  await chat.evaluate(`document.querySelector('.top').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
-  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'right click on blank header hides chat');
+  await chat.evaluate(`document.querySelector('#tb-left').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left half of the titlebar is drag-only, no gesture');
+  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'left click on right half hides history');
+  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left click on right half shows history');
+  await chat.evaluate(`document.querySelector('#title-text').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'drag title text does not toggle history');
+  assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'chat is visible before gesture-zone settings');
+  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'right click on right half opens settings');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".titlebar")).display'), 'flex', 'titlebar stays visible over settings');
+  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), 'right click on right half toggles settings closed');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'history panel state survives settings round-trip');
+  assert.ok(await chat.evaluate('document.querySelector("#tb-right").getBoundingClientRect().width > document.querySelector("#tb-left").getBoundingClientRect().width * 1.5'), 'titlebar right zone is about twice the left');
+  const sidBeforeStatus = await chat.evaluate('sid');
+  await chat.evaluate(`document.querySelector('#session-status').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  assert.equal(await chat.evaluate('sid'), null, 'left click on status bar starts a new session');
+  if (sidBeforeStatus) await chat.evaluate(`openS(${JSON.stringify(sidBeforeStatus)})`);
+  await chat.evaluate(`document.querySelector('#session-status').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'right click on status bar opens settings');
+  await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:',',code:'Comma',modifiers:2,windowsVirtualKeyCode:188});
+  await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), 'Ctrl+, toggles settings closed');
+  await chat.evaluate(`document.querySelector('#title-text').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'right click on title text hides chat to tray');
   await chat.evaluate('window.__TAURI__.core.invoke("show_chat")');
-  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'chat restores after blank-header close');
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'chat restores after titlebar close');
   await chat.evaluate(`document.querySelector('.side').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'right-click on history panel hides it');
   await chat.evaluate('toggleSide()');
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'sidebar collapses again');
+  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'sidebar toggles back open');
   await chat.screenshot('parity-chat-collapsed');
   // ---------- Hermes Bots: real tests/fixtures/hermes-ws.js, never the SSE port ----------
   {
@@ -392,7 +413,7 @@ const server = http.createServer(async (req, res) => {
       return await until(() => { const m = out.match(/\{"port":(\d+)\}/); return m && Number(m[1]); }, 'hermes fixture ' + flags);
     }
     async function pointHermes(fxPort) {
-      await chat.evaluate('document.querySelector("#settings").click()');
+      await chat.evaluate('showSettings()');
       await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'settings open for bots');
       await until(() => settings.evaluate('!!document.querySelector("#tab-bots")'), 'Bots tab exists');
       await settings.evaluate('document.querySelector("#tab-bots").click()');
@@ -471,7 +492,7 @@ const server = http.createServer(async (req, res) => {
     await until(() => chat.evaluate(`[...document.querySelectorAll('.m.botreq')].filter(d=>d.textContent.includes('拒绝')).every(d=>d.dataset.settled==='1')`), 'deny clicked');
     await chat.evaluate('document.querySelector("#stop").click()');
     await until(() => chat.evaluate(`(document.querySelector('#progress-text').textContent||'').includes('interrupted')`), 'deny turn stopped');
-    await chat.evaluate('document.querySelector("#settings").click()');
+    await chat.evaluate('showSettings()');
     await until(() => settings.evaluate('!!document.querySelector("#tab-bots")'), 'settings for archive');
     await settings.evaluate('document.querySelector("#tab-bots").click()');
     assert.equal(await settings.evaluate(`(() => { const card=[...document.querySelectorAll('#bots details')].find(d=>d.textContent.includes('UIBot')); const btn=card&&[...card.querySelectorAll('button.test')].find(b=>b.textContent==='归档'); return btn ? (btn.click(), true) : false; })()`), true, 'archive button');
@@ -540,7 +561,7 @@ const server = http.createServer(async (req, res) => {
     const rpcAuthRejects = () => counterMax('rpc-auth', 'profilesListAuthRejects');
     const submitDrops = () => counterMax('submit-drop', 'promptSubmitDrops');
     async function saveHermesEndpoint(fxPort) {
-      await chat.evaluate('document.querySelector("#settings").click()');
+      await chat.evaluate('showSettings()');
       await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'settings open');
       await until(() => settings.evaluate('!!document.querySelector("#tab-bots")'), 'Bots tab');
       await settings.evaluate('document.querySelector("#tab-bots").click()');
@@ -564,7 +585,7 @@ const server = http.createServer(async (req, res) => {
     const uncertainControls = await botControls();
     assert.deepEqual({ stopHidden: uncertainControls.stopHidden, sendDisabled: uncertainControls.sendDisabled }, { stopHidden: true, sendDisabled: true }, 'uncertain pending blocks Stop and Send');
     assert.equal(submitCount(), beforeDrop + 1, 'drop-after-submit does not auto-resend');
-    await until(() => chat.evaluate(`!document.querySelector('.new').disabled && invoke('hermes_connection_status').then(s=>s.state==='ready')`), 'submit settled and transport reconnected', 30000);
+    await until(() => chat.evaluate(`!busy && invoke('hermes_connection_status').then(s=>s.state==='ready')`), 'submit settled and transport reconnected', 30000);
     await chat.evaluate(`document.querySelector('#inp').value='blocked-after-drop'; send()`);
     await sleep(300);
     assert.equal(submitCount(), beforeDrop + 1, 'second send still blocked after drop');
@@ -673,7 +694,16 @@ const server = http.createServer(async (req, res) => {
   await action.call('Emulation.clearDeviceMetricsOverride');
   assert.equal(await action.evaluate('document.querySelector("#out").scrollTop = document.querySelector("#out").scrollHeight; document.querySelector("#out").scrollTop > 0'), true, 'action answer scrolls');
   await action.screenshot('parity-action-scrolled');
-  await action.evaluate('document.querySelector(".src").open = true; document.querySelector("#out").scrollTop = 0');
+  await action.evaluate(`document.querySelector('#action-status').dispatchEvent(new MouseEvent('click',{bubbles:true})); document.querySelector("#out").scrollTop = 0`);
+  assert.equal(await action.evaluate('document.querySelector("#src-panel").hidden'), false, 'status bar left click reveals 原文');
+  assert.equal(await action.evaluate('document.querySelector("#src-panel").open'), true, 'revealed 原文 opens expanded');
+  await action.evaluate(`document.querySelector('#action-status').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  assert.equal(await action.evaluate('document.querySelector("#src-panel").hidden && document.querySelector("#context-panel").hidden'), true, 'second left click hides the source panels');
+  await action.evaluate(`document.querySelector('#action-status').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  assert.equal(await action.evaluate('document.querySelector("#execution-panel").hidden'), false, 'right click reveals 执行记录');
+  await action.evaluate(`document.querySelector('#action-status').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
+  assert.equal(await action.evaluate('document.querySelector("#execution-panel").hidden'), true, 'second right click hides 执行记录');
+  await action.evaluate(`document.querySelector('#action-status').dispatchEvent(new MouseEvent('click',{bubbles:true})); document.querySelector("#out").scrollTop = 0`);
   assert.equal(await action.evaluate('document.querySelector("#sel").textContent'), selected);
   assert.equal(await action.evaluate('document.querySelector("#sel").scrollWidth <= document.querySelector("#sel").clientWidth'), true, 'source wraps without horizontal clipping');
   assert.equal(await action.evaluate('document.querySelector("#sel").scrollTop = document.querySelector("#sel").scrollHeight; document.querySelector("#sel").scrollTop > 0'), true, 'full source can be scrolled');
@@ -732,6 +762,8 @@ const server = http.createServer(async (req, res) => {
     await action.evaluate(`document.querySelector('.assistant:last-child').dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}))`);
     await sleep(150);assert.equal(readClipboard(),'alpha17-unchanged','untrusted/unchanged gesture cannot copy');
     await chat.evaluate(`invoke('get_config').then(c=>{c.autoCopyChatSelection=true;c.autoCopyActionSelection=false;return invoke('save_config',{config:c})})`);
+    await chat.evaluate('showChat()');
+    await until(() => chat.evaluate('document.querySelector("#settings-view").hidden && !!document.querySelector(".assistant p")'), 'chat view visible for chat auto-copy');
     const chatPoint=await chat.evaluate(`(()=>{const el=document.querySelector('.assistant p');el.scrollIntoView({block:'center'});window.getSelection().removeAllRanges();const r=el.getBoundingClientRect();return {x:r.left+15,y:r.top+10}})()`);
     await chat.call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:2,...chatPoint});
     await chat.call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:2,...chatPoint});
@@ -790,10 +822,33 @@ const server = http.createServer(async (req, res) => {
   await action.evaluate('togglePin()');await checkActionPin(false);
   await action.evaluate('closeAction()');
   assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'action close hides without ACL error');
+
+  // ---------- Freeform action: no auto-send, first turn is quoted selection + typed instruction ----------
+  {
+    const before = requestCount;
+    const action = await page('action');
+    await action.evaluate(`window.__TAURI__.core.invoke('run_action', {actionId:'freeform', selectedText:'freeform target'})`);
+    await until(() => action.evaluate('typeof item !== "undefined" && !!item && item.awaitingInput === true').catch(() => false), 'freeform init defers to input');
+    assert.equal(requestCount, before, 'freeform init sends no request');
+    assert.equal(await action.evaluate('document.activeElement.id'), 'inp', 'freeform focuses the instruction input');
+    assert.equal(await action.evaluate('document.querySelector("#send").disabled'), true, 'empty instruction keeps send disabled');
+    assert.equal(await action.evaluate('document.querySelector("#regen").disabled'), true, 'regen unavailable before first send');
+    assert.equal(await action.evaluate('!!document.querySelector(".m.user")'), true, 'quoted selection shown as pending context');
+    await action.screenshot('freeform-awaiting-input');
+    await action.evaluate(`document.querySelector('#inp').value='总结这段文字'; updateControls(); send()`);
+    await until(() => action.evaluate('!!document.querySelector(".assistant") && !busy'), 'freeform first turn completes');
+    const reqs = await action.evaluate('window.__TAURI__.core.invoke("get_session",{id:sid}).then(s=>s.messages[0].content)');
+    assert.equal(reqs, '> freeform target\n\n总结这段文字', 'first message is quoted selection plus instruction');
+    await action.evaluate(`document.querySelector('#inp').value='再短一点'; updateControls(); send()`);
+    await until(() => action.evaluate('document.querySelectorAll(".assistant").length === 2 && !busy'), 'freeform follow-up reuses session');
+    await action.evaluate('closeAction()');
+    assert.equal(await action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), false, 'freeform window hides normally');
+    console.log('PASS: freeform action defers first send, quotes selection with typed instruction, reuses session for follow-ups.');
+  }
   const beforeReopen = requestCount;
   const answerBeforeReopen = await action.evaluate('document.querySelector("#out").textContent');
   await until(() => chat.evaluate('!document.querySelector("#action").hidden'), 'return-to-action entry appears after first action');
-  await checkIconControls(chat, {settings:'设置',action:'划词回答',new:'新建会话',send:'发送',save:'存到 Obsidian'}, '消息');
+  await checkIconControls(chat, {action:'划词回答',send:'发送',save:'存到 Obsidian'}, '消息');
   await chat.screenshot('parity-chat-action-entry');
   await chat.evaluate('document.querySelector("#action").click()');
   await until(() => action.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'current answer reopened from chat');
@@ -816,7 +871,7 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await action.evaluate('document.querySelector("#out pre").textContent'), source);
     assert.equal(await action.evaluate('document.body.textContent.includes("Syntax error in text")'), false, 'failed diagrams must not leave visible error layers outside the answer');
   }
-  await chat.evaluate('document.querySelector("#settings").click()');
+  await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'settings accessible in chat');
   await until(() => settings.evaluate('!!document.querySelector("#provs input")'), 'settings form loaded');
   assertSingleTaskbarEntry();
@@ -836,7 +891,7 @@ const server = http.createServer(async (req, res) => {
   await chat.evaluate('document.querySelector("#back-chat").click()');
   const toolbar = await page('toolbar');
   assert.equal(await toolbar.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgba(28, 28, 32, 0.9)', 'toolbar stays dark');
-  assert.deepEqual(await toolbar.evaluate('[...document.querySelectorAll("button[data-id]")].map(b => b.dataset.id)'), ['search','keep']);
+  assert.deepEqual(await toolbar.evaluate('[...document.querySelectorAll("button[data-id]")].map(b => b.dataset.id)'), ['search','keep','freeform']);
   await toolbar.evaluate('window.__TAURI__.core.invoke("show_toolbar", {x:100,y:100})');
   await toolbar.screenshot('parity-toolbar-actions');
   await toolbar.evaluate('hide()');
@@ -860,7 +915,7 @@ const server = http.createServer(async (req, res) => {
   assert.deepEqual(saved.actionItems.map(({mcpServerIds,mcpRetrieval,...a})=>a),config.actionItems);
   assert.ok(saved.actionItems.every(a=>!a.mcpServerIds.length && !a.mcpRetrieval),'legacy actions remain tool-free');
   // Edit through the actual form, save, and verify toolbar hot reload and disk preservation.
-  await chat.evaluate('document.querySelector("#settings").click()');
+  await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'edit integrated form');
   await settings.evaluate('load()');
   await settings.evaluate(`document.querySelector('#tab-actions').click(); addAction();
@@ -870,13 +925,13 @@ const server = http.createServer(async (req, res) => {
     document.querySelector('#actions [data-id="keep"]').open=true; document.querySelector('#actions [data-id="keep"] input[type=checkbox]').click();
     [...card.querySelectorAll('button')].find(b=>b.textContent==='上移').click(); document.querySelector('#actions-heading').scrollIntoView(); save();`);
   await until(() => settings.evaluate('document.querySelector("#msg").textContent === "已保存"'), 'actions saved');
-  await until(() => toolbar.evaluate('!document.querySelector("button[data-id=keep]") && document.querySelectorAll("button[data-id]").length === 2'), 'toolbar hot reload');
+  await until(() => toolbar.evaluate('!document.querySelector("button[data-id=keep]") && document.querySelectorAll("button[data-id]").length === 3'), 'toolbar hot reload');
   const actionConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const added = actionConfig.actionItems.find(a => a.name === '新译法 <safe>');
   assert.ok(added); assert.equal(added.prompt, '请改写 {{text}}');
   assert.equal(actionConfig.actionItems.find(a => a.id === 'keep').enabled, false);
   assert.deepEqual(actionConfig.actionItems.find(a => a.id === 'keep').future, {keep:11});
-  assert.deepEqual(actionConfig.actionItems.map(a => a.id), ['search','keep',added.id,'disabled']);
+  assert.deepEqual(actionConfig.actionItems.map(a => a.id), ['search','keep','freeform',added.id,'disabled']);
   assert.equal(await settings.evaluate('document.querySelectorAll("#actions safe").length'), 0, 'action names are inert text');
   await settings.screenshot('parity-settings-actions');
   await settings.evaluate(`document.querySelector('#actions [data-id="${added.id}"]').scrollIntoView({block:'start'})`);
@@ -897,7 +952,7 @@ const server = http.createServer(async (req, res) => {
   await action.screenshot('parity-action-narrow');
   await action.call('Emulation.clearDeviceMetricsOverride');
   await settings.evaluate(`document.querySelector('#actions [data-id="${added.id}"] .del').click(); save()`);
-  await until(() => toolbar.evaluate('document.querySelectorAll("button[data-id]").length === 1'), 'deleted action removed');
+  await until(() => toolbar.evaluate('document.querySelectorAll("button[data-id]").length === 2'), 'deleted action removed');
   assert.equal(JSON.parse(fs.readFileSync(configPath, 'utf8')).actionItems.some(a => a.id === added.id), false);
   assert.equal(await settings.evaluate('document.querySelector("#actions [data-id=search] .del").disabled'), true);
   if (process.env.TAURI_CONTEXT_APPS === '1') {
@@ -986,6 +1041,7 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await action.evaluate('document.querySelector("#context-source").textContent'), 'chrome-extension');
     assert.equal(await action.evaluate('document.querySelector("#context-text").textContent'), pushed.contextText);
     assert.equal(requests.at(-1).messages[0].content, '> RiverlightChrome选区\n\n请解释 RiverlightChrome选区\n\n上下文（用于理解选中内容）：\n'+pushed.contextText);
+    await action.evaluate('document.querySelector("#context-panel").hidden===false || document.querySelector(\'#action-status\').dispatchEvent(new MouseEvent("click",{bubbles:true}))');
     await action.evaluate('document.querySelector("#context-panel").open=false; document.querySelector("#out").scrollTop=0');
     await action.screenshot('parity-context-default');
     await action.evaluate('document.querySelector("#context-panel").open=true; document.querySelector("#out").scrollTop=0');
@@ -1022,6 +1078,7 @@ const server = http.createServer(async (req, res) => {
       await until(() => action.evaluate('!document.querySelector("#regen").disabled'), 'Word contextual action completed');
       assert.equal(await action.evaluate('document.querySelector("#context-source").textContent'), 'word-paragraph');
       assert.equal(requests.at(-1).messages[0].content, '> RiverlightWord选区\n\n选区：RiverlightWord选区\n语境：RiverlightWord选区 is a tram stop beside the copper bridge.\n请解释。');
+      await action.evaluate('document.querySelector(\'#action-status\').dispatchEvent(new MouseEvent("click",{bubbles:true}))');
       await action.evaluate('document.querySelector("#context-panel").open=true; document.querySelector("#out").scrollTop=0');
       await action.screenshot('parity-context-word');
       await action.evaluate('regenerate()');
@@ -1064,7 +1121,7 @@ const server = http.createServer(async (req, res) => {
   const configBeforeQuick=fs.readFileSync(configPath,'utf8');
   const nameBeforeQuick=await settings.evaluate('document.querySelectorAll("#provs input")[1].value');
   await settings.evaluate('document.querySelectorAll("#provs input")[1].value="Unsaved quick-choice draft";document.querySelectorAll("#provs input")[1].dispatchEvent(new Event("change"))');
-  await chat.evaluate('document.querySelector("#settings").click()');
+  await chat.evaluate('showSettings()');
   await until(()=>chat.evaluate('!document.querySelector("#settings-view").hidden'),'first click opens settings with immediately visible choices');
   assert.equal(await chat.evaluate('document.querySelector("#profile-choices button").getBoundingClientRect().height>0'),true);
   await settings.evaluate('setTab("ai");document.querySelector("#content").scrollTop=0');

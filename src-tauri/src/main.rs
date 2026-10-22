@@ -498,12 +498,18 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         }
     }
     let context_text = captured.as_ref().map(|s| s.context_text.as_str());
-    let mut prompt = ai::render_prompt(item.prompt.as_deref().filter(|s| !s.is_empty()), &text, context_text);
-    if let Some(context) = context_text {
-        if !item.prompt.as_deref().unwrap_or("").contains("{{context}}") {
-            prompt.push_str(&format!("\n\n上下文（用于理解选中内容）：\n{}", context));
+    let freeform = item.freeform;
+    let message = if freeform {
+        String::new()
+    } else {
+        let mut prompt = ai::render_prompt(item.prompt.as_deref().filter(|s| !s.is_empty()), &text, context_text);
+        if let Some(context) = context_text {
+            if !item.prompt.as_deref().unwrap_or("").contains("{{context}}") {
+                prompt.push_str(&format!("\n\n上下文（用于理解选中内容）：\n{}", context));
+            }
         }
-    }
+        format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt)
+    };
     let w = app.get_webview_window("action").ok_or("action window unavailable")?;
     w.unminimize().map_err(|e| e.to_string())?;
     w.show().map_err(|e| e.to_string())?;
@@ -511,9 +517,10 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     app.emit("action-init", serde_json::json!({
         "actionId": item.id, "name": item.name, "selectedText": text,
         "context": captured,
+        "awaitingInput": freeform,
         "actionContext": ai::ActionContext { action_id: Some(item.id.clone()), action_name: Some(item.name.clone()), parent_session_id: None, profile: None, action_snapshot: Some(item.clone()), selected_text: text.clone(), briefing: item.briefing.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), opencode:item.opencode.clone(), cli:item.cli.clone(), mcp_answer:item.mcp_answer.clone() },
         "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
-        "message": format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt),
+        "message": message,
     })).map_err(|e| e.to_string())?;
     state.action_ready.store(true, Ordering::Relaxed);
     Ok(())
@@ -690,7 +697,8 @@ fn build_message_action(cfg: &ai::AppConfig, profile: ai::PromptProfile, session
         opencode: if explicit {item.opencode.clone()} else {profile.opencode.clone()},
         cli: if explicit {item.cli.clone()} else {profile.cli.clone()},
     };
-    Ok(PreparedMessageAction { name: item.name.clone(), message: ai::render_prompt(item.prompt.as_deref(), &selected_text, None), action_context: context })
+    let message = if item.freeform { String::new() } else { ai::render_prompt(item.prompt.as_deref(), &selected_text, None) };
+    Ok(PreparedMessageAction { name: item.name.clone(), message, action_context: context })
 }
 
 /// Chat-window message actions run in the action window, never inline in chat.
@@ -703,6 +711,7 @@ fn message_action_init_payload(cfg: &ai::AppConfig, prepared: PreparedMessageAct
     let summary = context.mcp_server_ids.iter()
         .map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone()))
         .collect::<Vec<_>>().join("、");
+    let awaiting_input = context.action_snapshot.as_ref().map(|a| a.freeform).unwrap_or(false);
     serde_json::json!({
         "actionId": action_id,
         "name": prepared.name,
@@ -710,6 +719,7 @@ fn message_action_init_payload(cfg: &ai::AppConfig, prepared: PreparedMessageAct
         "actionContext": context,
         "mcpSummary": summary,
         "message": prepared.message,
+        "awaitingInput": awaiting_input,
     })
 }
 
@@ -1356,6 +1366,7 @@ fn main() {
             .title("Select2AI Chat")
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(700.0, 540.0)
+            .decorations(false)
             .visible(true)
             .build()?;
             let open = MenuItem::with_id(app, "open-chat", "打开聊天", true, None::<&str>)?;
