@@ -40,6 +40,120 @@ their modules. `scripts/manual-opencode-spike.ps1` is human-only acceptance
 tooling, not an automated test. Historical records retain commands and source
 paths used at the time; use the build/test commands below for the current layout.
 
+## Portable settings import (alpha.36)
+
+A portable build reads only its own `data\Select2AI` beside the EXE. Extracting a
+new version into a new folder therefore starts with a new configuration; it does
+not read an older package or the normal `%APPDATA%\Select2AI` profile.
+
+Open **Settings → 通用 → 导入旧版设置**, choose the old program folder (or its
+`data\Select2AI`), click **检查来源**, review the provider/action/Profile counts,
+then click **导入并备份**. The current `config.json` is copied to
+`config.backup-YYYYMMDD-HHMMSS.json` before replacement. Imported settings include
+providers, actions, Profiles, MCP and Obsidian. Chat history, WebView2 data and
+Hermes DPAPI credentials are not copied. Nothing is merged automatically; a
+detected normal-version config is only offered as a hint. See
+[import details](docs/implementation/config-migration.md).
+
+## Screenshot capture (0.5.1)
+
+The default **Local fast** path is crop → local Tesseract → block/paragraph
+Markdown reconstruction → append. It needs no typesetting provider and makes
+zero model calls for a plain excerpt action. Keep the complete pinned
+`ocr-runtime` folder beside `Select2AI.exe` for local recognition.
+
+1. Enable a vault and create an excerpt action in **Settings → Obsidian**.
+2. In **Settings → 截图 OCR**, choose **本地快速** (default), **视觉还原**, or
+   **兼容模式**, the target action and optional preview, then save.
+3. The default shortcut is **Ctrl+Shift+O**; enablement/hotkey changes apply
+   immediately. The frozen frame paints before the selection window is shown;
+   only the crosshair appears initially, without a black splash/banner or dimming.
+   Drag inside the cursor monitor; Esc/right-click cancels. Tab reveals keyboard controls.
+4. Local fast reconstructs blocks, paragraphs and lists without a model; only
+   quality warnings or explicit preview interrupt automatic saving. Small text
+   may be enlarged once before recognition; recognition is never run twice.
+5. Vision mode sends **only the cropped PNG** to the selected vision-capable
+   OpenAI-compatible provider in one request and receives Markdown directly.
+   It skips local OCR and text typesetting. Choose the Qwen-OCR adapter for
+   dedicated OCR models and explicitly enable image upload; changing the
+   endpoint selection/adapter resets that permission. Remote upload requires HTTPS.
+6. Compatibility mode keeps local OCR with optional text-model typesetting.
+   Existing AI excerpt templates still run as a separate action. An explicit
+   skip-typesetting option is available for local OCR → summary workflows;
+   it changes the action's input layout and is not enabled automatically.
+
+Close hides an active job; **取消识别** cancels pre-dispatch processing. OCR has a
+15-second worker deadline, vision a 30-second deadline, with no automatic cloud
+fallback, provider switching or request replay. Retry keeps cached completed
+stages and the frozen request ID/target. An uncertain write must be checked manually.
+Successful/cancelled tasks release image/editor payloads. Restart restores no
+screenshot job. Cloud model accuracy/latency, physical drag/hotkeys, mixed DPI,
+multiple displays and Obsidian rendering still require separate acceptance.
+
+
+## Obsidian selection capture (alpha.35)
+
+1. **Settings → Obsidian**: enable the integration, choose a vault and a relative
+   note path (default `quotes.md`), then click **＋ 添加摘录动作**.
+2. In **划词动作**, explicitly select **原文直存** (the default, no AI) or
+   **AI 模板整理**, then **保存**. Existing actions are not silently converted.
+3. For AI mode, configure an OpenAI-compatible endpoint, model and that provider's
+   API key in **Settings → AI 端点**; choose that provider or inherit the configured
+   default. Choose a summary/source, outline/source or translation/source preset,
+   or edit the Markdown body directly—no configuration JSON is needed.
+4. Select text in the source application, hold Ctrl for at least 350 ms, and click
+   **摘录到 Obsidian**. AI actions use the provider selected in Settings and run
+   immediately—there is no per-action confirmation dialog. Local mode sends nothing
+   to AI. Capture progress and success stay silent; success hides the toolbar.
+   Failures retain an error and manual retry control. Open the target note in
+   Obsidian when needed.
+
+The existing `quote` format is now **Callout 卡片（原文）**: each excerpt is a
+`[!note]` card. AI actions can set a separate **Callout 内容标题** template such as
+`{{A succinct title for the following content}}`; it shares the body model request
+and overrides the window/source title without changing source metadata. The
+**AI 标题＋原文** preset generates only a title and preserves `{{text}}` locally.
+Without a title template, the source title / **原文** / **AI 整理** fallback remains.
+Per-action **默认折叠** is off by default; enabling it uses `[!note]-`.
+The `plain` format remains exact raw selection only: no card or metadata.
+AI mode always uses a card, regardless of the original-text format. Source-title,
+safe-link and timestamp display follows global toggles; available app/source is
+included and empty fields are omitted. No legacy wrapper headings, tags or hidden
+request ID are added.
+
+A template controls only the card body; for example:
+
+```markdown
+### 摘要
+{{用中文概括原文，不超过60个汉字，保留关键信息，不编造}}
+
+### 原文
+{{text}}
+```
+
+Reserved fields (`{{text}}`, `{{title}}`, `{{url}}`, `{{source}}`, `{{timestamp}}`)
+are filled locally without recursive interpretation. Only selected text and the
+instruction slots go to the model, with a system prompt; no vault, context,
+source metadata or tools are sent. AI uses only the configured
+`/chat/completions` API—not Pi/CLI or a global environment-key fallback.
+
+Manual retries freeze the original text, template, provider, target and source;
+a valid generated body is cached for write retries without further model calls.
+Invalid/truncated results are not written. Memory-only tasks/cache are lost on
+restart; the durable dedup journal does not automatically replay uncertain writes.
+Inspect the note before retrying an uncertain result. External editor buffers and
+Sync can still conflict with local writes. The legacy template save still rejects
+out-of-vault paths and existing filenames; absolute `defaultFolder` settings need
+manual migration. Preview, new session export and vault indexing are not included.
+See [usage, safety and validation](docs/implementation/obsidian-ai-capture.md).
+
+Current source version: **0.5.1**, an unsigned local working-tree iteration.
+It adds a hidden-frame-ready screenshot handshake, silent crosshair selection,
+and independent AI Callout titles sharing the existing action request. No commit,
+tag or GitHub publication is implied. The local delivery target is
+`.amp/in/release-0.5.1/Select2AI-0.5.1-windows-x64-portable.zip`;
+consult its `.sha256` and external `package-verification.json` for actual checks.
+
 ## Download and run without installation
 
 **[v0.3.0-alpha.26 prerelease and downloads](https://github.com/chienlyn/select2ai-tauri/releases/tag/v0.3.0-alpha.26)**
@@ -64,9 +178,63 @@ see the release notes for the storage-test timeout and remaining acceptance gaps
 See [portable testing instructions](docs/portable.md) for browser context setup and the
 [Hermes Bots guide](docs/bots.md) for dashboard `/api/ws` role bots (alpha.24).
 
+### 0.3.0-alpha.38 — automatic settings inheritance, compact toolbar
+
+When a newly extracted portable build has no local config, it now adopts the
+richest valid settings from the current package, sibling package folders, or the
+normal profile. Existing configs are never replaced; history and credentials are
+not copied. The toolbar no longer shows a horizontal scrollbar or icon/star
+prefixes, and remains non-resizable. See
+[alpha.38 notes](docs/releases/v0.3.0-alpha.38.md) and
+[automatic inheritance rules](docs/implementation/config-migration.md#自动继承规则).
+
+### 0.3.0-alpha.37 — immediate actions, fixed toolbar, OCR assessment
+
+Selection and AI actions now run immediately without a per-action confirmation
+dialog; the configured provider/model is still frozen into each request. The
+popup toolbar is no longer user-resizable or maximizable and remains a bar with a
+bounded result area.
+An earlier OCR feasibility study described region capture, Windows.Media.Ocr,
+typesetting and Obsidian image/text saving; alpha.40 now implements text capture
+with a pinned local Tesseract worker. The study remains a historical design record.
+See [alpha.37 notes](docs/releases/v0.3.0-alpha.37.md) and
+[OCR assessment](docs/plans/2026-10-23-ocr-obsidian-feasibility.md).
+
+### 0.3.0-alpha.36 — settings import and toolbar polish
+
+Explicit import of an older portable or normal configuration, with a preview that
+omits key values, an automatic `config.backup-*` copy, and no automatic merge or
+history copy. The selection toolbar now uses system light/dark surfaces, action
+type icons, and blue/green/amber/red status chips for pending, written, uncertain
+and failed results. Unsigned local delivery only. See
+[alpha.36 notes](docs/releases/v0.3.0-alpha.36.md) and
+[import safety](docs/implementation/config-migration.md).
+
+### 0.3.0-alpha.35 — Callout cards and opt-in AI templates
+
+Source version: **0.3.0-alpha.35**. Original-text capture remains opt-in
+and AI-free; `quote` now creates
+Callout cards with per-action collapse, while `plain` stays raw. Explicit AI mode
+fills Markdown instruction slots via one bounded OpenAI-compatible API request,
+keeps source substitution local and caches valid output for write retries.
+Unsigned local delivery only; no commit, tag or GitHub publication. Rust tests
+(**114 passed, 0 failed, 3 ignored**), optimized Release build, frontend checks,
+actual Release Obsidian UI/storage tests and portable-package preflight including
+checksum/extracted-EXE UI acceptance passed. See
+[alpha.35 notes](docs/releases/v0.3.0-alpha.35.md) for artifact verification and
+untested real-provider/Obsidian-rendering/physical-selection boundaries.
+
+### 0.3.0-alpha.34 — local Obsidian selection capture
+
+Current source version: **0.3.0-alpha.34**. Local Windows x64 Release EXE and
+portable ZIP include Obsidian stages 1–2: settings, safe append, opt-in selection
+actions, frozen-request retry and receipt-based opening. No model is called for
+capture. This working-tree build is unsigned, not tagged or uploaded to GitHub.
+See [alpha.34 notes](docs/releases/v0.3.0-alpha.34.md).
+
 ### 0.3.0-alpha.33 — action window status bar, hidden source panels
 
-Current source version: **0.3.0-alpha.33**, local and not tagged or published.
+Alpha.33 is included in the current tree and was not tagged or published.
 The latest GitHub prerelease remains **alpha.26**. The action window gains a
 bottom status bar showing the execution backend (Pi/OpenCode/CLI/MCP/API);
 its 原文/上下文 panels are hidden by default — left click on the status bar
@@ -576,10 +744,22 @@ cargo tauri dev                  # or: cargo tauri build --no-bundle
 Requires Node.js, Rust and the Windows SDK. Tauri CLI builds run the frontend
 build automatically. For direct Cargo builds, run `npm run build` first.
 
+`prepare-ocr-runtime.cjs` downloads only pinned assets at build time and requires
+the matching licensed Visual Studio 2022 CRT redist (14.44.35112). A different
+machine can supply its directory with `--visual-studio-redist <CRT folder>`;
+missing or different DLLs fail rather than substituting another runtime. End
+users of the complete portable folder do not need that developer toolchain.
+
 ```powershell
 npm run build
+node scripts\prepare-ocr-runtime.cjs
 cargo test --manifest-path src-tauri\Cargo.toml
 cargo build --release --manifest-path src-tauri\Cargo.toml
+New-Item -ItemType Directory -Force src-tauri\target\release\ocr-runtime | Out-Null
+Copy-Item .amp\in\ocr-runtime\* src-tauri\target\release\ocr-runtime -Recurse -Force
+$env:TAURI_TEST_EXE=(Resolve-Path src-tauri\target\release\select2ai-tauri.exe).Path
+node tests\test-screenshot-ui.cjs
+Remove-Item Env:TAURI_TEST_EXE
 node tests\test-storage.cjs       # Windows storage/launch acceptance; Node 24
 node tests\test-ui.cjs
 ```
@@ -598,6 +778,17 @@ tool calls, result-dependent answers, unauthorized tools, failures and round lim
 It does not call real AI providers or modify live settings/history. Captures go
 under `.amp/in/artifacts/`; ensure `/.amp/in/` is in the repository-local Git
 exclude file before running.
+
+The screenshot harness creates three known BMP fixtures from WebView2 canvas
+text (Chinese, English, numbers/lists) and sends them through the actual EXE's
+`--ocr-worker`, reporting whitespace-normalized character error rate against a
+2% clear-single-column target. It then finds a fixture-only rectangle in the real
+frozen monitor frame before allowing loopback typesetting or disposable-vault
+writing. Missing fixture pixels fail explicitly. Keep the test chat visible on
+the cursor monitor. `--worker-only` runs just fixture quality and explicitly
+reports that screen IPC was not exercised. Artifacts contain generated fixtures
+and text results, never full-screen captures. The test does not synthesize native
+input; physical hotkey/drag and broad OCR quality acceptance remain manual.
 
 For desktop context verification (close other test runs first):
 
@@ -623,16 +814,21 @@ since the hook deliberately rejects injected Ctrl.
 
 ## Build a portable ZIP
 
-After building the release executable from the desired committed revision:
+After preparing the pinned runtime and building the release executable:
 
 ```powershell
-.\scripts\package-portable.ps1 -OutputDirectory .amp\in\artifacts
+.\scripts\package-portable.ps1 -OutputDirectory .amp\in\release-0.5.1
+node tests\test-portable-package.cjs .amp\in\release-0.5.1\Select2AI-0.5.1-windows-x64-portable.zip --ui
 ```
 
 Use a fresh output directory if that version already exists. The script checks
-the executable's product version and packages only the EXE, portable marker, companion
-extension, instructions and build provenance, then generates a ZIP checksum.
-It never copies your app-data directory.
+the executable version, the source-pinned OCR manifest and every runtime/model/
+license hash before copying only listed assets with the EXE, portable marker,
+companion extension, instructions and build provenance. Missing or changed assets
+stop packaging. It generates a ZIP checksum and never copies app-data. The package
+test verifies runtime hashes and absence of user data; `--ui` runs disposable
+Obsidian and screenshot acceptance against the extracted EXE. Screenshot acceptance
+exercises both local zero-model saving and explicit vision loopback failure/retry.
 
 `.github/workflows/build.yml` currently runs on pushes to the legacy `main` branch
 and manual dispatch, not on the default `master` branch. This release uses the

@@ -14,20 +14,20 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager, State};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
-    VK_CONTROL, VK_C, VK_LCONTROL, VK_RCONTROL,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_C, VK_CONTROL,
+    VK_LCONTROL, VK_RCONTROL,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, KBDLLHOOKSTRUCT,
-    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HC_ACTION, HHOOK,
-    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MBUTTONDOWN, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    CallNextHookEx, DispatchMessageW, GetCursorPos, GetMessageW, SetWindowsHookExW,
+    TranslateMessage, UnhookWindowsHookEx, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT, WH_KEYBOARD_LL,
+    WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEWHEEL,
+    WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
 // ---------- Ctrlkey state machine (ported from selection-service.ts) ----------
@@ -44,17 +44,27 @@ static mut MOUSE_HOOK: HHOOK = HHOOK(std::ptr::null_mut());
 static mut TX: Option<mpsc::Sender<HookEvent>> = None;
 
 // ---------- Shared app state ----------
-mod obsidian;
-mod mcp;
 mod ai;
-mod session;
-mod config;
-mod context;
-mod pi;
-mod opencode;
-mod cli;
 mod artifact;
+mod cli;
+mod config;
+mod config_import;
+mod context;
 mod hermes;
+mod mcp;
+mod obsidian;
+mod obsidian_capture;
+mod obsidian_template;
+mod obsidian_write;
+mod ocr;
+mod ocr_typeset;
+mod ocr_vision;
+mod screen_capture;
+mod screenshot_job;
+mod screenshot_commands;
+mod opencode;
+mod pi;
+mod session;
 mod storage;
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -63,6 +73,7 @@ struct LastSelection {
     x: i32,
     y: i32,
     context: Option<context::Snapshot>,
+    source_metadata: obsidian_write::SourceMetadata,
 }
 
 struct AppState {
@@ -127,7 +138,11 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
                 }
             }
             WM_KEYUP | WM_SYSKEYUP => {
-                if is_ctrl_vk(vk) { Some(HookEvent::CtrlKeyUp { vk }) } else { None }
+                if is_ctrl_vk(vk) {
+                    Some(HookEvent::CtrlKeyUp { vk })
+                } else {
+                    None
+                }
             }
             _ => None,
         };
@@ -170,7 +185,11 @@ fn grab_selection_clipboard() -> Option<String> {
                 ki: KEYBDINPUT {
                     wVk: windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(vk),
                     wScan: 0,
-                    dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() },
+                    dwFlags: if up {
+                        KEYEVENTF_KEYUP
+                    } else {
+                        Default::default()
+                    },
                     time: 0,
                     dwExtraInfo: 0,
                 },
@@ -231,12 +250,19 @@ fn spawn_hook_thread() {
 fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
     thread::spawn(move || {
         while let Ok(ev) = rx.recv() {
+            if screenshot_commands::selection_active() {
+                CTRL_STATE.store(-1, Ordering::SeqCst);
+                REQUEST_ID.fetch_add(1, Ordering::SeqCst);
+                continue;
+            }
             match ev {
                 HookEvent::CtrlKeyDown { vk } => {
                     // Injected input is filtered by the hook. Ignore auto-repeat;
                     // this physical hold has already armed or fired its timer.
                     let state = CTRL_STATE.load(Ordering::SeqCst);
-                    if state == -1 { continue; }
+                    if state == -1 {
+                        continue;
+                    }
                     if state == 0 {
                         CTRL_STATE.store(now_ms(), Ordering::SeqCst);
                         CTRL_KEYCODE.store(vk, Ordering::SeqCst);
@@ -256,7 +282,9 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
                     }
                 }
                 HookEvent::CtrlKeyUp { vk } => {
-                    if vk != CTRL_KEYCODE.load(Ordering::SeqCst) { continue; }
+                    if vk != CTRL_KEYCODE.load(Ordering::SeqCst) {
+                        continue;
+                    }
                     CTRL_STATE.store(0, Ordering::SeqCst);
                     CTRL_KEYCODE.store(0, Ordering::SeqCst);
                 }
@@ -275,23 +303,39 @@ fn spawn_worker(app: AppHandle, rx: mpsc::Receiver<HookEvent>) {
 
 /// Clipboard-fallback grab may miss on first try — retry 3×100ms like Electron.
 fn pull_selection_with_retry(app: &AppHandle, attempt: u32) {
+    if screenshot_commands::selection_active() { return; }
     let (program, title) = context::foreground();
     let req = REQUEST_ID.load(Ordering::SeqCst);
     if let Some(text) = grab_selection_clipboard() {
         dbg_log(&format!("[pull] got selection len={}", text.len()));
         let (x, y) = get_cursor_pos();
         // Snapshot before showing/focusing the toolbar, while the source is still active.
-        let captured = app.state::<AppState>().context.capture(&text, x, y, &program, &title);
-        if req != REQUEST_ID.load(Ordering::SeqCst) {
+        let captured = app
+            .state::<AppState>()
+            .context
+            .capture(&text, x, y, &program, &title);
+        if req != REQUEST_ID.load(Ordering::SeqCst) || screenshot_commands::selection_active() {
             dbg_log("[pull] superseded before menu display");
             return;
         }
         {
             let state = app.state::<AppState>();
-            *state.last_selection.lock().unwrap() =
-                Some(LastSelection { text: text.clone(), x, y, context: captured });
+            *state.last_selection.lock().unwrap() = Some(LastSelection {
+                text: text.clone(),
+                x,
+                y,
+                context: captured,
+                source_metadata: obsidian_write::SourceMetadata {
+                    title: title.clone(),
+                    source: program.clone(),
+                    url: String::new(),
+                },
+            });
         }
-        let _ = app.emit("selection", serde_json::json!({ "text": text, "x": x, "y": y }));
+        let _ = app.emit(
+            "selection",
+            serde_json::json!({ "text": text, "x": x, "y": y }),
+        );
         return;
     }
     if attempt < 3 {
@@ -317,9 +361,13 @@ fn start_hook(app: AppHandle) {
 
 #[tauri::command]
 fn show_toolbar(app: AppHandle, x: i32, y: i32) {
+    if screenshot_commands::selection_active() { return; }
     let _ = app.emit("toolbar-refresh", ());
     if let Some(w) = app.get_webview_window("toolbar") {
-        let _ = w.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y: y + 12 }));
+        let _ = w.set_position(tauri::Position::Physical(tauri::PhysicalPosition {
+            x,
+            y: y + 12,
+        }));
         match w.show() {
             Ok(()) => dbg_log("[toolbar] shown"),
             Err(error) => dbg_log(&format!("[toolbar] show failed: {error}")),
@@ -336,20 +384,35 @@ fn hide_toolbar(app: AppHandle) {
 }
 
 #[tauri::command]
-fn resize_toolbar(app: AppHandle, width: f64) -> Result<(), String> {
-    let w = app.get_webview_window("toolbar").ok_or("toolbar unavailable")?;
-    w.set_size(tauri::Size::Logical(tauri::LogicalSize::new(width.clamp(80.0, 800.0), 44.0))).map_err(|e| e.to_string())
+fn resize_toolbar(app: AppHandle, width: f64, height: Option<f64>) -> Result<(), String> {
+    let height = height.unwrap_or(44.0);
+    if !width.is_finite() || !height.is_finite() {
+        return Err("无效的工具栏尺寸".into());
+    }
+    let w = app
+        .get_webview_window("toolbar")
+        .ok_or("toolbar unavailable")?;
+    w.set_size(tauri::Size::Logical(tauri::LogicalSize::new(
+        width.clamp(80.0, 800.0),
+        height.clamp(44.0, 260.0),
+    )))
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn hide_action(app: AppHandle) -> Result<(), String> {
-    app.get_webview_window("action").ok_or("action unavailable")?.hide().map_err(|e| e.to_string())
+    app.get_webview_window("action")
+        .ok_or("action unavailable")?
+        .hide()
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn set_action_pinned(app: AppHandle, pinned: bool) -> Result<(), String> {
-    app.get_webview_window("action").ok_or("action unavailable")?
-        .set_always_on_top(pinned).map_err(|e| e.to_string())
+    app.get_webview_window("action")
+        .ok_or("action unavailable")?
+        .set_always_on_top(pinned)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -359,7 +422,9 @@ fn toggle_action(app: AppHandle) {
 
 #[tauri::command]
 fn show_action(app: AppHandle) -> Result<(), String> {
-    let window = app.get_webview_window("action").ok_or("action unavailable")?;
+    let window = app
+        .get_webview_window("action")
+        .ok_or("action unavailable")?;
     window.unminimize().map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())
@@ -400,12 +465,80 @@ fn get_storage_info() -> &'static storage::Storage {
     storage::current()
 }
 
+fn normal_config_path() -> std::path::PathBuf {
+    std::env::var_os("APPDATA")
+        .map(|path| std::path::PathBuf::from(path).join("Select2AI/config.json"))
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn config_migration_hint() -> config_import::MigrationHint {
+    config_import::hint(&config_path(), &normal_config_path())
+}
+
+#[tauri::command]
+async fn choose_config_folder() -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        obsidian_write::choose_folder("选择旧版 Select2AI 文件夹")
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn inspect_config_import(folder: String) -> Result<config_import::ConfigSummary, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        config_import::inspect(std::path::Path::new(&folder))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Explicit user action. The source is validated first, the current file is
+/// backed up, and the new settings replace it only after a successful read.
+#[tauri::command]
+async fn import_config(
+    app: AppHandle,
+    folder: String,
+) -> Result<config_import::ImportOutcome, String> {
+    let data = storage::current().data_directory.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        config_import::import(std::path::Path::new(&folder), &data)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    {
+        let state = app.state::<AppState>();
+        state.mcp.update_servers(outcome.config.mcp_servers.clone());
+        *state.config.lock().unwrap() = outcome.config.clone();
+    }
+    let _ = app.emit("config-changed", ());
+    let _ = app.emit("toolbar-refresh", ());
+    Ok(outcome)
+}
+
 #[tauri::command]
 fn open_data_directory() -> Result<(), String> {
-    let wide: Vec<u16> = storage::current().data_directory.as_os_str().to_string_lossy()
-        .encode_utf16().chain(Some(0)).collect();
-    let result = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("open"), windows::core::PCWSTR(wide.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
-    if result.0 as isize <= 32 { return Err("无法打开数据目录".into()); }
+    let wide: Vec<u16> = storage::current()
+        .data_directory
+        .as_os_str()
+        .to_string_lossy()
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
+    let result = unsafe {
+        windows::Win32::UI::Shell::ShellExecuteW(
+            None,
+            windows::core::w!("open"),
+            windows::core::PCWSTR(wide.as_ptr()),
+            None,
+            None,
+            windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize <= 32 {
+        return Err("无法打开数据目录".into());
+    }
     Ok(())
 }
 
@@ -418,9 +551,15 @@ fn list_opencode_mcp(profile_directory: String) -> Result<Vec<serde_json::Value>
 fn get_backend_defaults(state: State<AppState>) -> serde_json::Value {
     let app = config_path().parent().unwrap().to_path_buf();
     let home = std::path::PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
-    let npm = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("npm/node_modules");
-    let node = std::env::var_os("PATH").and_then(|paths|std::env::split_paths(&paths)
-        .map(|p|p.join("node.exe")).find(|p|p.is_absolute() && p.is_file())).unwrap_or_default();
+    let npm = std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default())
+        .join("npm/node_modules");
+    let node = std::env::var_os("PATH")
+        .and_then(|paths| {
+            std::env::split_paths(&paths)
+                .map(|p| p.join("node.exe"))
+                .find(|p| p.is_absolute() && p.is_file())
+        })
+        .unwrap_or_default();
     config::backend_defaults(&state.config.lock().unwrap(), &app, &home, &npm, &node)
 }
 
@@ -430,10 +569,16 @@ fn get_shortcut_error(state: State<AppState>) -> Option<String> {
 }
 
 #[tauri::command]
-fn save_config(app: AppHandle, state: State<AppState>, config: ai::AppConfig) -> Result<(), String> {
+fn save_config(
+    app: AppHandle,
+    state: State<AppState>,
+    config: ai::AppConfig,
+) -> Result<(), String> {
     let mut current = state.config.lock().unwrap();
     let saved = config::save(&config_path(), &config)?;
     state.mcp.update_servers(saved.mcp_servers.clone());
+    let _ = app.state::<Arc<screenshot_job::ScreenshotService>>().check_current(&saved);
+    screenshot_commands::refresh_hotkey(&app, &saved);
     *current = saved;
     let _ = app.emit("config-changed", ());
     Ok(())
@@ -464,37 +609,101 @@ async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> 
     if !api_key.is_empty() {
         req = req.header("Authorization", format!("Bearer {}", api_key));
     }
-    let resp = req.send().await.map_err(|e| format!("request failed: {}", e))?;
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| format!("request failed: {}", e))?;
     if !resp.status().is_success() {
         return Err(format!("HTTP {}", resp.status()));
     }
     let v: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
     Ok(v.get("data")
         .and_then(|d| d.as_array())
-        .map(|a| a.iter().filter_map(|m| m.get("id").and_then(|i| i.as_str()).map(String::from)).take(50).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|m| m.get("id").and_then(|i| i.as_str()).map(String::from))
+                .take(50)
+                .collect()
+        })
         .unwrap_or_default())
 }
 
 /// Initialize a configured action. The action window owns its conversation lifecycle.
 #[tauri::command]
-async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: String, selected_text: Option<String>) -> Result<(), String> {
+async fn run_action(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    action_id: String,
+    selected_text: Option<String>,
+    request_id: Option<String>,
+    allow_ai: Option<bool>,
+    ai_target: Option<obsidian_template::AiTarget>,
+) -> Result<Option<obsidian_write::WriteReceipt>, String> {
     let selection = state.last_selection.lock().unwrap().clone();
-    let text = selected_text.or_else(|| selection.as_ref().map(|s| s.text.clone()))
-        .filter(|s| !s.trim().is_empty()).ok_or("no selection")?;
+    let text = selected_text
+        .or_else(|| selection.as_ref().map(|s| s.text.clone()))
+        .filter(|s| !s.trim().is_empty())
+        .ok_or("no selection")?;
     let cfg = state.config.lock().unwrap().clone();
-    let item = cfg.action_items.iter().find(|a| a.id == action_id && a.enabled).ok_or("action unavailable")?;
+    let item = cfg
+        .action_items
+        .iter()
+        .find(|a| a.id == action_id && a.enabled)
+        .ok_or("action unavailable")?;
+    obsidian_capture::validate_dispatch(item, request_id.is_some())?;
+    if item.obsidian_capture.is_some() {
+        let request_id = request_id.ok_or("摘录动作需要 requestId，不能作为 AI 会话执行")?;
+        let source = selection
+            .as_ref()
+            .map(|s| {
+                obsidian_capture::source_for_text(
+                    &text,
+                    &s.text,
+                    s.context.as_ref(),
+                    &s.source_metadata,
+                )
+            })
+            .unwrap_or_default();
+        let actions = app
+            .state::<Arc<obsidian_capture::CaptureActions>>()
+            .inner()
+            .clone();
+        return actions
+            .execute_async(
+                cfg,
+                action_id,
+                request_id,
+                text,
+                source,
+                allow_ai.unwrap_or(false),
+                ai_target,
+            )
+            .await
+            .map(Some);
+    }
     if item.search_engine.is_some() {
         return Err("请通过工具条的搜索按钮打开搜索链接".into());
     }
-    let mut captured = selection.filter(|s| s.text.trim() == text.trim()).and_then(|s| s.context);
+    let mut captured = selection
+        .filter(|s| s.text.trim() == text.trim())
+        .and_then(|s| s.context);
     // Direct action IPC can originate in the source app, without a toolbar capture.
     if captured.is_none() {
         let (program, title) = context::foreground();
-        if matches!(program.to_ascii_lowercase().as_str(), "winword.exe" | "chrome.exe" | "msedge.exe" | "brave.exe" | "opera.exe" | "vivaldi.exe") {
+        if matches!(
+            program.to_ascii_lowercase().as_str(),
+            "winword.exe" | "chrome.exe" | "msedge.exe" | "brave.exe" | "opera.exe" | "vivaldi.exe"
+        ) {
             let (x, y) = get_cursor_pos();
-            let app2 = app.clone(); let selected = text.clone();
-            captured = tauri::async_runtime::spawn_blocking(move || app2.state::<AppState>().context.capture(&selected, x, y, &program, &title))
-                .await.map_err(|e| e.to_string())?;
+            let app2 = app.clone();
+            let selected = text.clone();
+            captured = tauri::async_runtime::spawn_blocking(move || {
+                app2.state::<AppState>()
+                    .context
+                    .capture(&selected, x, y, &program, &title)
+            })
+            .await
+            .map_err(|e| e.to_string())?;
         }
     }
     let context_text = captured.as_ref().map(|s| s.context_text.as_str());
@@ -502,7 +711,11 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
     let message = if freeform {
         String::new()
     } else {
-        let mut prompt = ai::render_prompt(item.prompt.as_deref().filter(|s| !s.is_empty()), &text, context_text);
+        let mut prompt = ai::render_prompt(
+            item.prompt.as_deref().filter(|s| !s.is_empty()),
+            &text,
+            context_text,
+        );
         if let Some(context) = context_text {
             if !item.prompt.as_deref().unwrap_or("").contains("{{context}}") {
                 prompt.push_str(&format!("\n\n上下文（用于理解选中内容）：\n{}", context));
@@ -510,7 +723,9 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         }
         format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt)
     };
-    let w = app.get_webview_window("action").ok_or("action window unavailable")?;
+    let w = app
+        .get_webview_window("action")
+        .ok_or("action window unavailable")?;
     w.unminimize().map_err(|e| e.to_string())?;
     w.show().map_err(|e| e.to_string())?;
     w.set_focus().map_err(|e| e.to_string())?;
@@ -523,21 +738,66 @@ async fn run_action(app: AppHandle, state: State<'_, AppState>, action_id: Strin
         "message": message,
     })).map_err(|e| e.to_string())?;
     state.action_ready.store(true, Ordering::Relaxed);
+    Ok(None)
+}
+
+#[tauri::command]
+async fn open_obsidian_capture(app: AppHandle, request_id: String) -> Result<(), String> {
+    let actions = app
+        .state::<Arc<obsidian_capture::CaptureActions>>()
+        .inner()
+        .clone();
+    let uri = tauri::async_runtime::spawn_blocking(move || actions.note_uri(&request_id))
+        .await
+        .map_err(|e| e.to_string())??;
+    let wide: Vec<u16> = uri.encode_utf16().chain(Some(0)).collect();
+    let result = unsafe {
+        windows::Win32::UI::Shell::ShellExecuteW(
+            None,
+            windows::core::w!("open"),
+            windows::core::PCWSTR(wide.as_ptr()),
+            None,
+            None,
+            windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize <= 32 {
+        return Err(
+            "无法打开 Obsidian；请确认已安装并注册 obsidian:// 协议。摘录已经保存，不会重新写入"
+                .into(),
+        );
+    }
     Ok(())
 }
 
 #[tauri::command]
 fn write_clipboard(text: String) -> Result<(), String> {
-    arboard::Clipboard::new().map_err(|e| e.to_string())?.set_text(text).map_err(|e| e.to_string())
+    arboard::Clipboard::new()
+        .map_err(|e| e.to_string())?
+        .set_text(text)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn open_search(url: String) -> Result<(), String> {
     let parsed = reqwest::Url::parse(&url).map_err(|e| e.to_string())?;
-    if !matches!(parsed.scheme(), "http" | "https") { return Err("Only HTTP(S) search URLs are supported".into()); }
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("Only HTTP(S) search URLs are supported".into());
+    }
     let wide: Vec<u16> = url.encode_utf16().chain(Some(0)).collect();
-    let result = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("open"), windows::core::PCWSTR(wide.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
-    if result.0 as isize <= 32 { return Err("Cannot open search URL".into()); }
+    let result = unsafe {
+        windows::Win32::UI::Shell::ShellExecuteW(
+            None,
+            windows::core::w!("open"),
+            windows::core::PCWSTR(wide.as_ptr()),
+            None,
+            None,
+            windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize <= 32 {
+        return Err("Cannot open search URL".into());
+    }
     Ok(())
 }
 
@@ -545,7 +805,10 @@ fn open_search(url: String) -> Result<(), String> {
 
 fn emit_ai(app: &AppHandle, request_id: &str, event: ai::StreamEvent) {
     // Broadcast is required by the current window listeners; filter by request.
-    let _ = app.emit("ai-event", serde_json::json!({ "requestId": request_id, "event": event }));
+    let _ = app.emit(
+        "ai-event",
+        serde_json::json!({ "requestId": request_id, "event": event }),
+    );
 }
 
 #[tauri::command]
@@ -573,26 +836,43 @@ fn list_sessions(state: State<AppState>) -> Result<Vec<session::SessionRow>, Str
 }
 
 #[tauri::command]
-fn get_session(state: State<AppState>, id: String) -> Result<Option<session::SessionWithMessages>, String> {
+fn get_session(
+    state: State<AppState>,
+    id: String,
+) -> Result<Option<session::SessionWithMessages>, String> {
     let store = state.sessions.lock().unwrap();
     let store = store.as_ref().ok_or("session store unavailable")?;
     store.get(&id)
 }
 
 #[tauri::command]
-fn list_artifacts(state: State<AppState>, session_id: String) -> Result<Vec<session::ArtifactRow>, String> {
+fn list_artifacts(
+    state: State<AppState>,
+    session_id: String,
+) -> Result<Vec<session::ArtifactRow>, String> {
     let store = state.sessions.lock().unwrap();
-    store.as_ref().ok_or("session store unavailable")?.artifacts(&session_id)
+    store
+        .as_ref()
+        .ok_or("session store unavailable")?
+        .artifacts(&session_id)
 }
 
-fn session_artifact(state: &AppState, session_id: &str, id: i64) -> Result<artifact::Record, String> {
+fn session_artifact(
+    state: &AppState,
+    session_id: &str,
+    id: i64,
+) -> Result<artifact::Record, String> {
     let store = state.sessions.lock().unwrap();
-    store.as_ref().ok_or("session store unavailable")?.artifact(session_id,id)
+    store
+        .as_ref()
+        .ok_or("session store unavailable")?
+        .artifact(session_id, id)
 }
 
 fn artifact_image(record: &artifact::Record) -> Result<String, String> {
     use base64::Engine;
-    let mime = artifact::image_mime(&record.path).ok_or("只允许预览 PNG、JPEG、WebP 和 GIF 图片")?;
+    let mime =
+        artifact::image_mime(&record.path).ok_or("只允许预览 PNG、JPEG、WebP 和 GIF 图片")?;
     let bytes = artifact::read(record)?;
     let valid = match mime {
         "image/png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
@@ -601,22 +881,39 @@ fn artifact_image(record: &artifact::Record) -> Result<String, String> {
         "image/webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
         _ => false,
     };
-    if !valid { return Err("图片格式与文件扩展名不符".into()); }
-    Ok(format!("data:{mime};base64,{}",base64::engine::general_purpose::STANDARD.encode(bytes)))
+    if !valid {
+        return Err("图片格式与文件扩展名不符".into());
+    }
+    Ok(format!(
+        "data:{mime};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
 }
 
 #[tauri::command]
-fn read_artifact(state: State<AppState>, session_id: String, id: i64) -> Result<serde_json::Value, String> {
-    let record = session_artifact(&state,&session_id,id)?;
+fn read_artifact(
+    state: State<AppState>,
+    session_id: String,
+    id: i64,
+) -> Result<serde_json::Value, String> {
+    let record = session_artifact(&state, &session_id, id)?;
     if artifact::image_mime(&record.path).is_some() {
         return Ok(serde_json::json!({"kind":"image","src":artifact_image(&record)?}));
     }
-    let ext = std::path::Path::new(&record.path).extension().and_then(|s|s.to_str()).unwrap_or("").to_ascii_lowercase();
-    if matches!(ext.as_str(),"md"|"markdown"|"txt"|"csv") {
+    let ext = std::path::Path::new(&record.path)
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if matches!(ext.as_str(), "md" | "markdown" | "txt" | "csv") {
         let bytes = artifact::read(&record)?;
-        if bytes.len() > 2*1024*1024 { return Err("文本预览上限为 2 MiB，请用默认应用打开".into()); }
-        let text = String::from_utf8(bytes).map_err(|_|"文件不是 UTF-8 文本，请用默认应用打开")?;
-        Ok(serde_json::json!({"kind":if matches!(ext.as_str(),"md"|"markdown") {"markdown"} else {"text"},"text":text}))
+        if bytes.len() > 2 * 1024 * 1024 {
+            return Err("文本预览上限为 2 MiB，请用默认应用打开".into());
+        }
+        let text = String::from_utf8(bytes).map_err(|_| "文件不是 UTF-8 文本，请用默认应用打开")?;
+        Ok(
+            serde_json::json!({"kind":if matches!(ext.as_str(),"md"|"markdown") {"markdown"} else {"text"},"text":text}),
+        )
     } else {
         artifact::resolve(&record)?;
         Ok(serde_json::json!({"kind":"other"}))
@@ -624,27 +921,64 @@ fn read_artifact(state: State<AppState>, session_id: String, id: i64) -> Result<
 }
 
 #[tauri::command]
-fn read_artifact_image(state: State<AppState>, session_id: String, id: i64, relative: String) -> Result<String, String> {
-    let record = session_artifact(&state,&session_id,id)?;
-    artifact_image(&artifact::relative_image(&record,&relative)?)
+fn read_artifact_image(
+    state: State<AppState>,
+    session_id: String,
+    id: i64,
+    relative: String,
+) -> Result<String, String> {
+    let record = session_artifact(&state, &session_id, id)?;
+    artifact_image(&artifact::relative_image(&record, &relative)?)
 }
 
 #[tauri::command]
-fn open_artifact(state: State<AppState>, session_id: String, id: i64, folder: bool) -> Result<(), String> {
-    let record = session_artifact(&state,&session_id,id)?;
+fn open_artifact(
+    state: State<AppState>,
+    session_id: String,
+    id: i64,
+    folder: bool,
+) -> Result<(), String> {
+    let record = session_artifact(&state, &session_id, id)?;
     let path = artifact::resolve(&record)?;
-    let ext = path.extension().and_then(|s|s.to_str()).unwrap_or("").to_ascii_lowercase();
-    if !folder && artifact::image_mime(&record.path).is_none()
-        && !matches!(ext.as_str(),"md"|"markdown"|"txt"|"csv"|"pdf"|"docx"|"xlsx"|"pptx") {
+    let ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if !folder
+        && artifact::image_mime(&record.path).is_none()
+        && !matches!(
+            ext.as_str(),
+            "md" | "markdown" | "txt" | "csv" | "pdf" | "docx" | "xlsx" | "pptx"
+        )
+    {
         return Err("不允许从产物面板执行此类型文件".into());
     }
-    let path = if folder { path.parent().ok_or("产物目录不可用")? } else { path.as_path() };
+    let path = if folder {
+        path.parent().ok_or("产物目录不可用")?
+    } else {
+        path.as_path()
+    };
     let text = path.to_string_lossy();
-    let text = if let Some(unc) = text.strip_prefix(r"\\?\UNC\") { format!(r"\\{unc}") }
-        else { text.strip_prefix(r"\\?\").unwrap_or(&text).to_string() };
+    let text = if let Some(unc) = text.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{unc}")
+    } else {
+        text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
+    };
     let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
-    let result = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("open"), windows::core::PCWSTR(wide.as_ptr()), None, None, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
-    if result.0 as isize <= 32 { return Err("无法打开产物；请检查默认应用设置".into()); }
+    let result = unsafe {
+        windows::Win32::UI::Shell::ShellExecuteW(
+            None,
+            windows::core::w!("open"),
+            windows::core::PCWSTR(wide.as_ptr()),
+            None,
+            None,
+            windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize <= 32 {
+        return Err("无法打开产物；请检查默认应用设置".into());
+    }
     Ok(())
 }
 
@@ -659,59 +993,168 @@ fn delete_session(state: State<AppState>, id: String) -> Result<(), String> {
 
 fn selected_profile(cfg: &ai::AppConfig, id: Option<&str>) -> Result<ai::PromptProfile, String> {
     match id.or(cfg.default_profile_id.as_deref()) {
-        Some(id) => cfg.prompt_profiles.iter().find(|p|p.id == id).cloned().ok_or("所选 Profile 已删除，请重新选择".into()),
+        Some(id) => cfg
+            .prompt_profiles
+            .iter()
+            .find(|p| p.id == id)
+            .cloned()
+            .ok_or("所选 Profile 已删除，请重新选择".into()),
         None => Ok(cfg.prompt_profiles.first().cloned().unwrap_or_default()),
     }
 }
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct PreparedMessageAction { name: String, message: String, action_context: ai::ActionContext }
+struct PreparedMessageAction {
+    name: String,
+    message: String,
+    action_context: ai::ActionContext,
+}
 
 #[tauri::command]
-fn prepare_message_action(state: State<AppState>, session_id: Option<String>, profile_id: Option<String>, action_id: String, selected_text: String) -> Result<PreparedMessageAction, String> {
+fn prepare_message_action(
+    state: State<AppState>,
+    session_id: Option<String>,
+    profile_id: Option<String>,
+    action_id: String,
+    selected_text: String,
+) -> Result<PreparedMessageAction, String> {
     prepare_message_action_inner(&state, session_id, profile_id, action_id, selected_text)
 }
 
-fn prepare_message_action_inner(state: &AppState, session_id: Option<String>, profile_id: Option<String>, action_id: String, selected_text: String) -> Result<PreparedMessageAction, String> {
+fn prepare_message_action_inner(
+    state: &AppState,
+    session_id: Option<String>,
+    profile_id: Option<String>,
+    action_id: String,
+    selected_text: String,
+) -> Result<PreparedMessageAction, String> {
     let cfg = state.config.lock().unwrap().clone();
     let parent = if let Some(id) = &session_id {
-        Some(state.sessions.lock().unwrap().as_ref().ok_or("session store unavailable")?.get(id)?.ok_or("parent session unavailable")?)
-    } else { None };
-    let profile = parent.as_ref().and_then(|s|s.profile_snapshot.clone())
-        .or_else(||parent.as_ref().and_then(|s|s.action_context.as_ref()).and_then(|a|a.profile.clone()));
-    let profile = match profile { Some(p) => p, None => selected_profile(&cfg, profile_id.as_deref())? };
+        Some(
+            state
+                .sessions
+                .lock()
+                .unwrap()
+                .as_ref()
+                .ok_or("session store unavailable")?
+                .get(id)?
+                .ok_or("parent session unavailable")?,
+        )
+    } else {
+        None
+    };
+    let profile = parent
+        .as_ref()
+        .and_then(|s| s.profile_snapshot.clone())
+        .or_else(|| {
+            parent
+                .as_ref()
+                .and_then(|s| s.action_context.as_ref())
+                .and_then(|a| a.profile.clone())
+        });
+    let profile = match profile {
+        Some(p) => p,
+        None => selected_profile(&cfg, profile_id.as_deref())?,
+    };
     build_message_action(&cfg, profile, session_id, action_id, selected_text)
 }
 
-fn build_message_action(cfg: &ai::AppConfig, profile: ai::PromptProfile, session_id: Option<String>, action_id: String, selected_text: String) -> Result<PreparedMessageAction, String> {
-    let item = cfg.action_items.iter().find(|a|a.id == action_id && a.enabled && a.search_engine.is_none()
-        && profile.action_ids.contains(&a.id)).ok_or("action unavailable for profile")?;
-    let explicit = item.pi.is_some() || item.opencode.is_some() || item.cli.is_some() || item.mcp_answer.is_some();
+fn build_message_action(
+    cfg: &ai::AppConfig,
+    profile: ai::PromptProfile,
+    session_id: Option<String>,
+    action_id: String,
+    selected_text: String,
+) -> Result<PreparedMessageAction, String> {
+    let item = cfg
+        .action_items
+        .iter()
+        .find(|a| {
+            a.id == action_id
+                && a.enabled
+                && a.search_engine.is_none()
+                && a.obsidian_capture.is_none()
+                && profile.action_ids.contains(&a.id)
+        })
+        .ok_or("action unavailable for profile")?;
+    let explicit = item.pi.is_some()
+        || item.opencode.is_some()
+        || item.cli.is_some()
+        || item.mcp_answer.is_some();
     let context = ai::ActionContext {
-        action_id: Some(item.id.clone()), action_name: Some(item.name.clone()), parent_session_id: session_id,
-        profile: Some(profile.clone()), action_snapshot: Some(item.clone()), selected_text: selected_text.clone(),
-        briefing: item.briefing.clone(), retrieval: item.mcp_retrieval.clone(), mcp_answer: item.mcp_answer.clone(),
-        mcp_server_ids: if !explicit && item.mcp_server_ids.is_empty() && item.mcp_retrieval.is_none() { profile.mcp_server_ids.clone() } else { item.mcp_server_ids.clone() },
-        pi: if explicit {item.pi.clone()} else {profile.pi.clone()},
-        opencode: if explicit {item.opencode.clone()} else {profile.opencode.clone()},
-        cli: if explicit {item.cli.clone()} else {profile.cli.clone()},
+        action_id: Some(item.id.clone()),
+        action_name: Some(item.name.clone()),
+        parent_session_id: session_id,
+        profile: Some(profile.clone()),
+        action_snapshot: Some(item.clone()),
+        selected_text: selected_text.clone(),
+        briefing: item.briefing.clone(),
+        retrieval: item.mcp_retrieval.clone(),
+        mcp_answer: item.mcp_answer.clone(),
+        mcp_server_ids: if !explicit
+            && item.mcp_server_ids.is_empty()
+            && item.mcp_retrieval.is_none()
+        {
+            profile.mcp_server_ids.clone()
+        } else {
+            item.mcp_server_ids.clone()
+        },
+        pi: if explicit {
+            item.pi.clone()
+        } else {
+            profile.pi.clone()
+        },
+        opencode: if explicit {
+            item.opencode.clone()
+        } else {
+            profile.opencode.clone()
+        },
+        cli: if explicit {
+            item.cli.clone()
+        } else {
+            profile.cli.clone()
+        },
     };
-    let message = if item.freeform { String::new() } else { ai::render_prompt(item.prompt.as_deref(), &selected_text, None) };
-    Ok(PreparedMessageAction { name: item.name.clone(), message, action_context: context })
+    let message = if item.freeform {
+        String::new()
+    } else {
+        ai::render_prompt(item.prompt.as_deref(), &selected_text, None)
+    };
+    Ok(PreparedMessageAction {
+        name: item.name.clone(),
+        message,
+        action_context: context,
+    })
 }
 
 /// Chat-window message actions run in the action window, never inline in chat.
 /// The window owns request lifecycle and Stop; the child session still links its
 /// parent so reopening the parent restores the result card.
-fn message_action_init_payload(cfg: &ai::AppConfig, prepared: PreparedMessageAction) -> serde_json::Value {
+fn message_action_init_payload(
+    cfg: &ai::AppConfig,
+    prepared: PreparedMessageAction,
+) -> serde_json::Value {
     let context = prepared.action_context;
     let action_id = context.action_id.clone();
     let selected_text = context.selected_text.clone();
-    let summary = context.mcp_server_ids.iter()
-        .map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone()))
-        .collect::<Vec<_>>().join("、");
-    let awaiting_input = context.action_snapshot.as_ref().map(|a| a.freeform).unwrap_or(false);
+    let summary = context
+        .mcp_server_ids
+        .iter()
+        .map(|id| {
+            cfg.mcp_servers
+                .iter()
+                .find(|s| &s.id == id)
+                .map(|s| s.name.clone())
+                .unwrap_or_else(|| id.clone())
+        })
+        .collect::<Vec<_>>()
+        .join("、");
+    let awaiting_input = context
+        .action_snapshot
+        .as_ref()
+        .map(|a| a.freeform)
+        .unwrap_or(false);
     serde_json::json!({
         "actionId": action_id,
         "name": prepared.name,
@@ -724,27 +1167,64 @@ fn message_action_init_payload(cfg: &ai::AppConfig, prepared: PreparedMessageAct
 }
 
 #[tauri::command]
-fn run_message_action(app: AppHandle, state: State<AppState>, session_id: Option<String>, profile_id: Option<String>, action_id: String, selected_text: String) -> Result<(), String> {
-    if selected_text.trim().is_empty() { return Err("no selection".into()); }
-    let prepared = prepare_message_action_inner(&state, session_id, profile_id, action_id, selected_text)?;
+fn run_message_action(
+    app: AppHandle,
+    state: State<AppState>,
+    session_id: Option<String>,
+    profile_id: Option<String>,
+    action_id: String,
+    selected_text: String,
+) -> Result<(), String> {
+    if selected_text.trim().is_empty() {
+        return Err("no selection".into());
+    }
+    let prepared =
+        prepare_message_action_inner(&state, session_id, profile_id, action_id, selected_text)?;
     let cfg = state.config.lock().unwrap().clone();
-    let window = app.get_webview_window("action").ok_or("action window unavailable")?;
+    let window = app
+        .get_webview_window("action")
+        .ok_or("action window unavailable")?;
     window.unminimize().map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())?;
-    app.emit("action-init", message_action_init_payload(&cfg, prepared)).map_err(|e| e.to_string())?;
+    app.emit("action-init", message_action_init_payload(&cfg, prepared))
+        .map_err(|e| e.to_string())?;
     state.action_ready.store(true, Ordering::Relaxed);
     Ok(())
 }
 
 #[tauri::command]
-fn get_message_tasks(state: State<AppState>, session_id: String) -> Result<Vec<session::SessionWithMessages>, String> {
-    state.sessions.lock().unwrap().as_ref().ok_or("session store unavailable")?.message_tasks(&session_id)
+fn get_message_tasks(
+    state: State<AppState>,
+    session_id: String,
+) -> Result<Vec<session::SessionWithMessages>, String> {
+    state
+        .sessions
+        .lock()
+        .unwrap()
+        .as_ref()
+        .ok_or("session store unavailable")?
+        .message_tasks(&session_id)
 }
 
 #[cfg(test)]
 mod message_action_tests {
     use super::*;
+    #[test]
+    fn obsidian_capture_cannot_enter_message_action_conversations() {
+        let mut cfg = ai::AppConfig::default();
+        cfg.action_items = serde_json::from_value(
+            serde_json::json!([{"id":"capture","enabled":true,"obsidianCapture":{}}]),
+        )
+        .unwrap();
+        let profile: ai::PromptProfile =
+            serde_json::from_value(serde_json::json!({"id":"p","actionIds":["capture"]})).unwrap();
+        assert!(
+            build_message_action(&cfg, profile, None, "capture".into(), "private text".into())
+                .is_err()
+        );
+    }
+
     #[test]
     fn linked_actions_render_only_selection_and_explicit_backend_wins() {
         let mut cfg = ai::AppConfig::default();
@@ -752,22 +1232,55 @@ mod message_action_tests {
             "id":"p","systemPrompt":"system","userPromptTemplate":"DO NOT APPLY {{text}}",
             "actionIds":["explain","search"],"mcpServerIds":["profile-tools"],
             "cli":{"launcher":"fixture.exe"}
-        })).unwrap();
-        let inherited=build_message_action(&cfg,profile.clone(),Some("parent".into()),"explain".into(),"literal {{context}}".into()).unwrap();
+        }))
+        .unwrap();
+        let inherited = build_message_action(
+            &cfg,
+            profile.clone(),
+            Some("parent".into()),
+            "explain".into(),
+            "literal {{context}}".into(),
+        )
+        .unwrap();
         assert!(inherited.action_context.cli.is_some());
-        assert_eq!(inherited.action_context.mcp_server_ids,vec!["profile-tools"]);
-        assert_eq!(inherited.action_context.parent_session_id.as_deref(),Some("parent"));
+        assert_eq!(
+            inherited.action_context.mcp_server_ids,
+            vec!["profile-tools"]
+        );
+        assert_eq!(
+            inherited.action_context.parent_session_id.as_deref(),
+            Some("parent")
+        );
         assert!(inherited.message.contains("literal {{context}}"));
         assert!(!inherited.message.contains("DO NOT APPLY"));
-        let direct=build_message_action(&cfg,profile.clone(),None,"search".into(),"only selection".into()).unwrap();
-        assert!(direct.action_context.mcp_answer.is_some()); assert!(direct.action_context.cli.is_none());
+        let direct = build_message_action(
+            &cfg,
+            profile.clone(),
+            None,
+            "search".into(),
+            "only selection".into(),
+        )
+        .unwrap();
+        assert!(direct.action_context.mcp_answer.is_some());
+        assert!(direct.action_context.cli.is_none());
         assert!(direct.action_context.mcp_server_ids.is_empty());
         assert!(direct.action_context.action_snapshot.unwrap().cli.is_none());
-        assert!(build_message_action(&cfg,Default::default(),None,"explain".into(),"x".into()).is_err());
-        cfg.action_items.iter_mut().find(|a|a.id=="explain").unwrap().enabled=false;
-        assert!(build_message_action(&cfg,profile,None,"explain".into(),"x".into()).is_err());
-        let legacy:ai::ActionContext=serde_json::from_value(serde_json::json!({"selectedText":"x","mcpServerIds":[],"retrieval":null})).unwrap();
-        assert!(legacy.profile.is_none()); assert!(legacy.cli.is_none());
+        assert!(
+            build_message_action(&cfg, Default::default(), None, "explain".into(), "x".into())
+                .is_err()
+        );
+        cfg.action_items
+            .iter_mut()
+            .find(|a| a.id == "explain")
+            .unwrap()
+            .enabled = false;
+        assert!(build_message_action(&cfg, profile, None, "explain".into(), "x".into()).is_err());
+        let legacy: ai::ActionContext = serde_json::from_value(
+            serde_json::json!({"selectedText":"x","mcpServerIds":[],"retrieval":null}),
+        )
+        .unwrap();
+        assert!(legacy.profile.is_none());
+        assert!(legacy.cli.is_none());
     }
 
     #[test]
@@ -775,11 +1288,20 @@ mod message_action_tests {
         let mut cfg = ai::AppConfig::default();
         cfg.mcp_servers = vec![serde_json::from_value(serde_json::json!({
             "id":"corpus","name":"本地语料","transport":"http","url":"http://fixture"
-        })).unwrap()];
+        }))
+        .unwrap()];
         let profile: ai::PromptProfile = serde_json::from_value(serde_json::json!({
             "id":"p","actionIds":["explain"],"mcpServerIds":["corpus"]
-        })).unwrap();
-        let prepared = build_message_action(&cfg, profile, Some("parent".into()), "explain".into(), "选中文本".into()).unwrap();
+        }))
+        .unwrap();
+        let prepared = build_message_action(
+            &cfg,
+            profile,
+            Some("parent".into()),
+            "explain".into(),
+            "选中文本".into(),
+        )
+        .unwrap();
         let payload = message_action_init_payload(&cfg, prepared);
         assert_eq!(payload["actionId"], "explain");
         assert_eq!(payload["name"], "Explain");
@@ -814,32 +1336,95 @@ async fn chat_send(
         .cloned();
     let stored = {
         let store = state.sessions.lock().unwrap();
-        store.as_ref().ok_or("session store unavailable")?.get(&session_id)?
+        store
+            .as_ref()
+            .ok_or("session store unavailable")?
+            .get(&session_id)?
     };
-    let is_action = stored.as_ref().map_or(source.as_deref() == Some("action"), |s|s.row.source == "action");
+    let is_action = stored
+        .as_ref()
+        .map_or(source.as_deref() == Some("action"), |s| {
+            s.row.source == "action"
+        });
     let action_context = if is_action {
-        stored.as_ref().and_then(|s| s.action_context.clone()).or(action_context)
-    } else { None };
-    let profile = if is_action { action_context.as_ref().and_then(|a|a.profile.clone()) } else {
-        Some(match stored.as_ref().and_then(|s|s.profile_snapshot.clone()) {
-            Some(p) => p,
-            None => selected_profile(&cfg, stored.as_ref().and_then(|s|s.row.profile_id.as_deref()).or(profile_id.as_deref()))?,
-        })
+        stored
+            .as_ref()
+            .and_then(|s| s.action_context.clone())
+            .or(action_context)
+    } else {
+        None
     };
-    let pi_config = if is_action { action_context.as_ref().and_then(|a|a.pi.clone()) } else { profile.as_ref().and_then(|p|p.pi.clone()) };
-    let opencode_config = if is_action { action_context.as_ref().and_then(|a|a.opencode.clone()) } else { profile.as_ref().and_then(|p|p.opencode.clone()) };
-    let cli_config = if is_action { action_context.as_ref().and_then(|a|a.cli.clone()) } else { profile.as_ref().and_then(|p|p.cli.clone()) };
-    let native_session = stored.as_ref().and_then(|s|s.opencode_session.clone());
-    let direct = action_context.as_ref().and_then(|a|a.mcp_answer.clone());
-    if [pi_config.is_some(),opencode_config.is_some(),cli_config.is_some(),direct.is_some()].iter().filter(|&&v|v).count()>1 {
+    obsidian_capture::validate_chat_context(&cfg, action_context.as_ref())?;
+    let profile = if is_action {
+        action_context.as_ref().and_then(|a| a.profile.clone())
+    } else {
+        Some(
+            match stored.as_ref().and_then(|s| s.profile_snapshot.clone()) {
+                Some(p) => p,
+                None => selected_profile(
+                    &cfg,
+                    stored
+                        .as_ref()
+                        .and_then(|s| s.row.profile_id.as_deref())
+                        .or(profile_id.as_deref()),
+                )?,
+            },
+        )
+    };
+    let pi_config = if is_action {
+        action_context.as_ref().and_then(|a| a.pi.clone())
+    } else {
+        profile.as_ref().and_then(|p| p.pi.clone())
+    };
+    let opencode_config = if is_action {
+        action_context.as_ref().and_then(|a| a.opencode.clone())
+    } else {
+        profile.as_ref().and_then(|p| p.opencode.clone())
+    };
+    let cli_config = if is_action {
+        action_context.as_ref().and_then(|a| a.cli.clone())
+    } else {
+        profile.as_ref().and_then(|p| p.cli.clone())
+    };
+    let native_session = stored.as_ref().and_then(|s| s.opencode_session.clone());
+    let direct = action_context.as_ref().and_then(|a| a.mcp_answer.clone());
+    if [
+        pi_config.is_some(),
+        opencode_config.is_some(),
+        cli_config.is_some(),
+        direct.is_some(),
+    ]
+    .iter()
+    .filter(|&&v| v)
+    .count()
+        > 1
+    {
         return Err("动作只能配置一个执行后端（Pi、OpenCode、自定义 CLI 或 MCP 直接回答）".into());
     }
-    if pi_config.is_none() && opencode_config.is_none() && cli_config.is_none() && direct.is_none() && provider.is_none() { return Err("AI 未配置".into()); }
-    let pi_request = Some(state.pi.reserve(&session_id, &request_id)?);
-    if let Some(model) = profile.as_ref().and_then(|p| p.model_override.as_ref()).filter(|m| !m.is_empty()) {
-        if let Some(provider) = provider.as_mut() { provider.model = model.clone(); }
+    if pi_config.is_none()
+        && opencode_config.is_none()
+        && cli_config.is_none()
+        && direct.is_none()
+        && provider.is_none()
+    {
+        return Err("AI 未配置".into());
     }
-    let message = match profile.as_ref().filter(|_| !is_action).and_then(|p| p.user_prompt_template.as_deref()).filter(|t| !t.is_empty()) {
+    let pi_request = Some(state.pi.reserve(&session_id, &request_id)?);
+    if let Some(model) = profile
+        .as_ref()
+        .and_then(|p| p.model_override.as_ref())
+        .filter(|m| !m.is_empty())
+    {
+        if let Some(provider) = provider.as_mut() {
+            provider.model = model.clone();
+        }
+    }
+    let message = match profile
+        .as_ref()
+        .filter(|_| !is_action)
+        .and_then(|p| p.user_prompt_template.as_deref())
+        .filter(|t| !t.is_empty())
+    {
         Some(template) if template.contains("{{text}}") => template.replace("{{text}}", &message),
         Some(template) => format!("{template}\n\n{message}"),
         None => message,
@@ -847,11 +1432,27 @@ async fn chat_send(
     let history: Vec<session::ChatMessage> = {
         let store = state.sessions.lock().unwrap();
         let store = store.as_ref().ok_or("session store unavailable")?;
-        let user_msg = session::ChatMessage { role: "user".into(), content: message.clone() };
-        store.append(&session_id, if is_action { "action" } else { "chat" }, &[user_msg])?;
-        if let Some(context) = &action_context { store.set_action_context(&session_id, context)?; }
-        if !is_action { if let Some(profile) = &profile { store.set_profile_snapshot(&session_id, profile)?; } }
-        store.get(&session_id)?.map(|s| s.messages).unwrap_or_default()
+        let user_msg = session::ChatMessage {
+            role: "user".into(),
+            content: message.clone(),
+        };
+        store.append(
+            &session_id,
+            if is_action { "action" } else { "chat" },
+            &[user_msg],
+        )?;
+        if let Some(context) = &action_context {
+            store.set_action_context(&session_id, context)?;
+        }
+        if !is_action {
+            if let Some(profile) = &profile {
+                store.set_profile_snapshot(&session_id, profile)?;
+            }
+        }
+        store
+            .get(&session_id)?
+            .map(|s| s.messages)
+            .unwrap_or_default()
     };
 
     let mut msgs: Vec<serde_json::Value> = history
@@ -861,20 +1462,47 @@ async fn chat_send(
 
     let app2 = app.clone();
     let sid = session_id.clone();
-    dbg_log(if pi_config.is_some() { "[chat_send] Pi RPC" } else if opencode_config.is_some() { "[chat_send] OpenCode" } else if cli_config.is_some() { "[chat_send] CLI" } else if direct.is_some() { "[chat_send] MCP answer" } else { "[chat_send] API" });
+    dbg_log(if pi_config.is_some() {
+        "[chat_send] Pi RPC"
+    } else if opencode_config.is_some() {
+        "[chat_send] OpenCode"
+    } else if cli_config.is_some() {
+        "[chat_send] CLI"
+    } else if direct.is_some() {
+        "[chat_send] MCP answer"
+    } else {
+        "[chat_send] API"
+    });
     tauri::async_runtime::spawn(async move {
         let emit = |ev: ai::StreamEvent| {
-            if !matches!(ev, ai::StreamEvent::Done) { emit_ai(&app2, &request_id, ev); }
+            if !matches!(ev, ai::StreamEvent::Done) {
+                emit_ai(&app2, &request_id, ev);
+            }
         };
         // A request owns its server snapshot, so editing settings cannot reroute a
         // tool call to a different URL halfway through generation.
         let mcp = mcp::McpManager::new(cfg.mcp_servers);
         let mut completed_native = None;
         let mut native_history = history.clone();
-        let system = profile.as_ref().map(|p|p.system_prompt.as_str()).filter(|s|!s.is_empty());
-        if let Some(system) = system { native_history.insert(0, session::ChatMessage { role: "system".into(), content: system.into() }); }
+        let system = profile
+            .as_ref()
+            .map(|p| p.system_prompt.as_str())
+            .filter(|s| !s.is_empty());
+        if let Some(system) = system {
+            native_history.insert(
+                0,
+                session::ChatMessage {
+                    role: "system".into(),
+                    content: system.into(),
+                },
+            );
+        }
         let mut native_session = native_session;
-        if system.is_some() { if let Some(native) = &mut native_session { native.synced_messages += 1; } }
+        if system.is_some() {
+            if let Some(native) = &mut native_session {
+                native.synced_messages += 1;
+            }
+        }
         let result = async {
             if let (Some(config), Some(request)) = (&opencode_config, &pi_request) {
                 let root = config_path().parent().unwrap().join("opencode-work");
@@ -915,11 +1543,17 @@ async fn chat_send(
             let artifact_result = request.finish_artifacts().and_then(|records| {
                 let state = app2.state::<AppState>();
                 let store = state.sessions.lock().unwrap();
-                store.as_ref().ok_or("session store unavailable")?.record_artifacts(&sid,&records)
+                store
+                    .as_ref()
+                    .ok_or("session store unavailable")?
+                    .record_artifacts(&sid, &records)
             });
-            let _ = app2.emit("artifacts-changed",serde_json::json!({
-                "sessionId":sid,"error":artifact_result.err()
-            }));
+            let _ = app2.emit(
+                "artifacts-changed",
+                serde_json::json!({
+                    "sessionId":sid,"error":artifact_result.err()
+                }),
+            );
         }
         match result {
             Ok(full) => {
@@ -927,12 +1561,19 @@ async fn chat_send(
                 let saved = {
                     let state2 = app2.state::<AppState>();
                     let store = state2.sessions.lock().unwrap();
-                    store.as_ref().ok_or_else(|| "session store unavailable".to_string())
+                    store
+                        .as_ref()
+                        .ok_or_else(|| "session store unavailable".to_string())
                         .and_then(|store| match completed_native {
-                            Some(native) => store.complete_opencode(&sid,full,&native),
-                            None => store.append(&sid, "chat", &[
-                                session::ChatMessage { role: "assistant".into(), content: full }
-                            ]),
+                            Some(native) => store.complete_opencode(&sid, full, &native),
+                            None => store.append(
+                                &sid,
+                                "chat",
+                                &[session::ChatMessage {
+                                    role: "assistant".into(),
+                                    content: full,
+                                }],
+                            ),
                         })
                 };
                 match saved {
@@ -941,8 +1582,15 @@ async fn chat_send(
                 }
             }
             Err(e) => {
-                if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() || direct.is_some() { dbg_log("[chat_send] backend failed; details shown in window"); }
-                else { dbg_log(&format!("[chat_send] stream error: {}", e)); }
+                if pi_config.is_some()
+                    || opencode_config.is_some()
+                    || cli_config.is_some()
+                    || direct.is_some()
+                {
+                    dbg_log("[chat_send] backend failed; details shown in window");
+                } else {
+                    dbg_log(&format!("[chat_send] stream error: {}", e));
+                }
                 emit_ai(&app2, &request_id, ai::StreamEvent::Error { error: e });
             }
         }
@@ -961,7 +1609,10 @@ fn stop_pi(state: State<AppState>, request_id: String) {
 // ---------- MCP ----------
 
 #[tauri::command]
-async fn list_mcp_tools(state: State<'_, AppState>, server_id: String) -> Result<Vec<mcp::McpTool>, String> {
+async fn list_mcp_tools(
+    state: State<'_, AppState>,
+    server_id: String,
+) -> Result<Vec<mcp::McpTool>, String> {
     state.mcp.get_tools(&server_id).await
 }
 
@@ -1004,7 +1655,9 @@ async fn hermes_reconnect(
 }
 
 #[tauri::command]
-async fn list_bots(mgr: State<'_, hermes::HermesManager>) -> Result<Vec<hermes::BotRow>, hermes::BotError> {
+async fn list_bots(
+    mgr: State<'_, hermes::HermesManager>,
+) -> Result<Vec<hermes::BotRow>, hermes::BotError> {
     mgr.clone().list_bots().await
 }
 
@@ -1097,7 +1750,9 @@ async fn open_bot_conversation(
     bot_id: String,
     conv_id: Option<String>,
 ) -> Result<hermes::BotConversationOpen, hermes::BotError> {
-    mgr.clone().open_conversation(&bot_id, conv_id.as_deref()).await
+    mgr.clone()
+        .open_conversation(&bot_id, conv_id.as_deref())
+        .await
 }
 
 #[tauri::command]
@@ -1151,7 +1806,9 @@ async fn bot_approval_respond(
     conv_id: String,
     choice: String,
 ) -> Result<(), hermes::BotError> {
-    mgr.clone().answer_approval(&hermes_request_id, &conv_id, &choice).await
+    mgr.clone()
+        .answer_approval(&hermes_request_id, &conv_id, &choice)
+        .await
 }
 
 #[tauri::command]
@@ -1161,7 +1818,9 @@ async fn bot_clarify_respond(
     conv_id: String,
     answers: std::collections::HashMap<String, Option<String>>,
 ) -> Result<(), hermes::BotError> {
-    mgr.clone().answer_clarify(&hermes_request_id, &conv_id, answers).await
+    mgr.clone()
+        .answer_clarify(&hermes_request_id, &conv_id, answers)
+        .await
 }
 
 /// Probe an MCP server (connect + listTools, not pooled) — mirrors McpManager.testServer.
@@ -1178,11 +1837,63 @@ async fn test_mcp_server(cfg: mcp::McpServerConfig) -> Result<usize, String> {
 /// pre-evaluated by the caller for now ({{"..."}} AI blocks and {{related}} alias
 /// index are wired in render_template but the callers resolve them).
 #[tauri::command]
-fn save_to_obsidian(state: State<AppState>, payload: obsidian::SavePayload) -> Result<String, String> {
-    let cfg = state.config.lock().unwrap().clone();
-    let ob = cfg.obsidian.ok_or("obsidian not configured")?;
-    let path = obsidian::save(&ob, &payload, &[], &[])?;
-    Ok(path.to_string_lossy().to_string())
+async fn save_to_obsidian(
+    state: State<'_, AppState>,
+    payload: obsidian::SavePayload,
+) -> Result<String, String> {
+    let ob = state
+        .config
+        .lock()
+        .unwrap()
+        .obsidian
+        .clone()
+        .ok_or("obsidian not configured")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        obsidian::save(&ob, &payload, &[], &[]).map(|p| p.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn choose_obsidian_vault() -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(obsidian_write::choose_vault)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn check_obsidian_config(
+    config: obsidian::ObsidianConfig,
+) -> Result<obsidian_write::ConfigCheck, String> {
+    tauri::async_runtime::spawn_blocking(move || obsidian_write::check_config(&config))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Explicit settings test only: never uses the clipboard, a model, or live session.
+#[tauri::command]
+async fn test_obsidian_capture(
+    config: obsidian::ObsidianConfig,
+    request_id: String,
+    expected_absolute_path: String,
+) -> Result<obsidian_write::WriteReceipt, String> {
+    let journal = storage::current()
+        .data_directory
+        .join("obsidian-writes.sqlite");
+    tauri::async_runtime::spawn_blocking(move || {
+        let request = obsidian_write::CaptureRequest {
+            request_id,
+            text: "Select2AI Obsidian 测试摘录 / Test capture\n这是一条由设置页明确确认的本地测试写入。".into(),
+            expected_absolute_path: Some(expected_absolute_path.into()),
+            source_metadata: obsidian_write::SourceMetadata { source: "Select2AI 设置测试".into(), ..Default::default() },
+            callout_collapsed: false,
+            captured_at: None,
+            callout_label: None,
+            callout_title: None,
+        };
+        obsidian_write::CaptureWriter::new(journal).append_capture(&config, &request)
+    }).await.map_err(|e| e.to_string())?
 }
 
 fn log_path() -> std::path::PathBuf {
@@ -1207,20 +1918,59 @@ fn dbg_log(msg: &str) {
 }
 
 fn main() {
+    if std::env::args().any(|arg| arg == "--ocr-worker") {
+        if let Err(error) = ocr::worker_main() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let mut context = tauri::generate_context!();
     if let Err(error) = storage::initialize(&context.config().identifier) {
         let wide: Vec<u16> = error.encode_utf16().chain(Some(0)).collect();
-        unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None,
-            windows::core::PCWSTR(wide.as_ptr()), windows::core::w!("Select2AI 启动失败"),
-            windows::Win32::UI::WindowsAndMessaging::MB_OK | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR); }
+        unsafe {
+            windows::Win32::UI::WindowsAndMessaging::MessageBoxW(
+                None,
+                windows::core::PCWSTR(wide.as_ptr()),
+                windows::core::w!("Select2AI 启动失败"),
+                windows::Win32::UI::WindowsAndMessaging::MB_OK
+                    | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR,
+            );
+        }
         return;
     }
     // Create the configured diagnostics window ourselves so it cannot open a
     // default WebView profile before portable storage has been applied.
-    let main_window = context.config_mut().app.windows.iter_mut().find(|window| window.label == "main").unwrap();
+    let main_window = context
+        .config_mut()
+        .app
+        .windows
+        .iter_mut()
+        .find(|window| window.label == "main")
+        .unwrap();
     main_window.create = false;
     let main_window = main_window.clone();
     let sessions = session::SessionStore::open().ok();
+    // A newly extracted portable build should continue the previous settings
+    // instead of starting from defaults. Never touch an existing config.
+    if storage::current().portable {
+        if let Ok(exe) = std::env::current_exe() {
+            match config_import::auto_inherit(
+                &storage::current().data_directory,
+                &exe,
+                &normal_config_path(),
+            ) {
+                Ok(Some(outcome)) => dbg_log(&format!(
+                    "[config] inherited settings from {} ({} endpoints, {} actions)",
+                    outcome.summary.source_path,
+                    outcome.summary.providers.len(),
+                    outcome.summary.action_count
+                )),
+                Ok(None) => {}
+                Err(error) => dbg_log(&format!("[config] inheritance skipped: {error}")),
+            }
+        }
+    }
     let config = load_config();
     let mcp = mcp::McpManager::new(config.mcp_servers.clone());
     let state = AppState {
@@ -1231,13 +1981,35 @@ fn main() {
         sessions: Arc::new(Mutex::new(sessions)),
         mcp,
         pi: pi::PiManager::default(),
-        context: context::ContextBridge::start(std::env::var("SELECT2AI_CONTEXT_PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(9527)),
+        context: context::ContextBridge::start(
+            std::env::var("SELECT2AI_CONTEXT_PORT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(9527),
+        ),
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(state)
+        .manage(Arc::new(screenshot_job::ScreenshotService::new()))
+        .manage(Arc::new(obsidian_capture::CaptureActions::new(
+            storage::current()
+                .data_directory
+                .join("obsidian-writes.sqlite"),
+        )))
         .invoke_handler(tauri::generate_handler![
             start_hook,
+            screenshot_commands::start_screenshot,
+            screenshot_commands::screenshot_get,
+            screenshot_commands::screenshot_image,
+            screenshot_commands::screenshot_ready,
+            screenshot_commands::screenshot_select,
+            screenshot_commands::screenshot_retry,
+            screenshot_commands::screenshot_save,
+            screenshot_commands::screenshot_cancel,
+            screenshot_commands::screenshot_hide,
+            screenshot_commands::screenshot_show,
+            screenshot_commands::screenshot_runtime_status,
             show_toolbar,
             hide_toolbar,
             resize_toolbar,
@@ -1249,6 +2021,10 @@ fn main() {
             get_context_status,
             get_config,
             get_storage_info,
+            config_migration_hint,
+            choose_config_folder,
+            inspect_config_import,
+            import_config,
             open_data_directory,
             get_backend_defaults,
             list_opencode_mcp,
@@ -1277,6 +2053,10 @@ fn main() {
             call_mcp_tool,
             test_mcp_server,
             save_to_obsidian,
+            choose_obsidian_vault,
+            check_obsidian_config,
+            test_obsidian_capture,
+            open_obsidian_capture,
             hermes_configure,
             hermes_connection_status,
             hermes_reconnect,
@@ -1305,12 +2085,22 @@ fn main() {
                 .build()?;
             let config = app.state::<AppState>().config.lock().unwrap().clone();
             let mut errors = Vec::new();
-            for (label, name, hotkey) in [("chat", "主窗口", config.chat_hotkey), ("action", "Action 窗口", config.action_hotkey)] {
+            for (label, name, hotkey) in [
+                ("chat", "主窗口", config.chat_hotkey),
+                ("action", "Action 窗口", config.action_hotkey),
+            ] {
                 if !hotkey.trim().is_empty() {
-                    if let Err(error) = app.global_shortcut().on_shortcut(hotkey.as_str(), move |app, _, event| {
-                        if event.state == ShortcutState::Pressed { toggle_window(app, label); }
-                    }) {
-                        let message = format!("{name}快捷键 {hotkey} 注册失败（可能无效或已被占用）：{error}");
+                    if let Err(error) =
+                        app.global_shortcut()
+                            .on_shortcut(hotkey.as_str(), move |app, _, event| {
+                                if event.state == ShortcutState::Pressed {
+                                    toggle_window(app, label);
+                                }
+                            })
+                    {
+                        let message = format!(
+                            "{name}快捷键 {hotkey} 注册失败（可能无效或已被占用）：{error}"
+                        );
                         dbg_log(&message);
                         errors.push(message);
                     }
@@ -1324,13 +2114,15 @@ fn main() {
             // a second DB handle is never opened (design §3 / T1 report).
             let sessions = app.state::<AppState>().sessions.clone();
             match hermes::HermesManager::<tauri::Wry>::new(app.handle().clone(), sessions) {
-                Ok(manager) => { app.manage(manager); }
+                Ok(manager) => {
+                    app.manage(manager);
+                }
                 Err(error) => {
                     let message = format!("Hermes bot 模块初始化失败：{error}");
                     dbg_log(&message);
                     errors.push(message.clone());
-                    *app.state::<AppState>().shortcut_error.lock().unwrap() = Some(
-                        errors.join("\n"));
+                    *app.state::<AppState>().shortcut_error.lock().unwrap() =
+                        Some(errors.join("\n"));
                 }
             }
             tauri::WebviewWindowBuilder::new(
@@ -1342,6 +2134,9 @@ fn main() {
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(280.0, 44.0)
             .decorations(false)
+            .resizable(false)
+            .maximizable(false)
+            .minimizable(false)
             .always_on_top(true)
             .skip_taskbar(true)
             .visible(false)
@@ -1369,12 +2164,17 @@ fn main() {
             .decorations(false)
             .visible(true)
             .build()?;
+            screenshot_commands::setup(app)?;
             let open = MenuItem::with_id(app, "open-chat", "打开聊天", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "open-settings", "设置", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "退出", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &settings, &exit])?;
             TrayIconBuilder::with_id("select2ai")
-                .icon(app.default_window_icon().cloned().ok_or("tray icon unavailable")?)
+                .icon(
+                    app.default_window_icon()
+                        .cloned()
+                        .ok_or("tray icon unavailable")?,
+                )
                 .tooltip("Select2AI")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -1385,7 +2185,14 @@ fn main() {
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
-                    if matches!(event, TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. }) {
+                    if matches!(
+                        event,
+                        TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        }
+                    ) {
                         show_chat(tray.app_handle().clone());
                     }
                 })
@@ -1454,22 +2261,46 @@ mod hook_tests {
                 $window.Add_ContentRendered({$timer.Start()});$window.ShowDialog()|Out-Null
             } finally {if($old){[Windows.Forms.Clipboard]::SetDataObject($saved,$true)}else{[Windows.Forms.Clipboard]::Clear()}}
         "#;
-        let mut child = Command::new("powershell.exe").args(["-NoProfile", "-STA", "-Command", script])
-            .creation_flags(0x08000000).stdout(Stdio::piped()).spawn().unwrap();
+        let mut child = Command::new("powershell.exe")
+            .args(["-NoProfile", "-STA", "-Command", script])
+            .creation_flags(0x08000000)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
         let stdout = child.stdout.take().unwrap();
         let (tx, rx) = mpsc::channel();
-        thread::spawn(move || { for line in BufReader::new(stdout).lines() { if let Ok(line) = line { let _ = tx.send(line); } } });
+        thread::spawn(move || {
+            for line in BufReader::new(stdout).lines() {
+                if let Ok(line) = line {
+                    let _ = tx.send(line);
+                }
+            }
+        });
         let result = std::panic::catch_unwind(|| {
-            for (stage, expected) in [None, Some("Same selection"), None, Some("Different")].into_iter().enumerate() {
-                let line = rx.recv_timeout(Duration::from_secs(15)).expect("source fixture ready");
-                assert_eq!(line.trim_start_matches('\u{feff}').trim(), stage.to_string());
+            for (stage, expected) in [None, Some("Same selection"), None, Some("Different")]
+                .into_iter()
+                .enumerate()
+            {
+                let line = rx
+                    .recv_timeout(Duration::from_secs(15))
+                    .expect("source fixture ready");
+                assert_eq!(
+                    line.trim_start_matches('\u{feff}').trim(),
+                    stage.to_string()
+                );
                 eprintln!("stage {stage}, foreground {:?}", context::foreground());
-                assert_eq!(grab_selection_clipboard().as_deref(), expected, "selection stage {stage}");
+                assert_eq!(
+                    grab_selection_clipboard().as_deref(),
+                    expected,
+                    "selection stage {stage}"
+                );
             }
         });
         // Let the fixture restore all clipboard formats, including on assertion failure.
         assert!(child.wait().unwrap().success(), "clipboard fixture failed");
-        if let Err(error) = result { std::panic::resume_unwind(error); }
+        if let Err(error) = result {
+            std::panic::resume_unwind(error);
+        }
     }
 
     #[test]
@@ -1482,15 +2313,33 @@ mod hook_tests {
             flags: KBDLLHOOKSTRUCT_FLAGS(0x10),
             ..Default::default()
         };
-        unsafe { keyboard_hook(HC_ACTION as i32, WPARAM(WM_KEYUP as usize), LPARAM(&key as *const _ as isize)); }
+        unsafe {
+            keyboard_hook(
+                HC_ACTION as i32,
+                WPARAM(WM_KEYUP as usize),
+                LPARAM(&key as *const _ as isize),
+            );
+        }
         let synthetic = rx.try_recv();
         key.flags = KBDLLHOOKSTRUCT_FLAGS(0);
-        unsafe { keyboard_hook(HC_ACTION as i32, WPARAM(WM_KEYUP as usize), LPARAM(&key as *const _ as isize)); }
+        unsafe {
+            keyboard_hook(
+                HC_ACTION as i32,
+                WPARAM(WM_KEYUP as usize),
+                LPARAM(&key as *const _ as isize),
+            );
+        }
         let physical = rx.try_recv();
-        unsafe { *std::ptr::addr_of_mut!(TX) = previous; }
-        assert!(matches!(synthetic, Err(mpsc::TryRecvError::Empty)),
-            "injected Ctrl+C release must never reset the physical hold state");
-        assert!(matches!(physical, Ok(HookEvent::CtrlKeyUp { vk }) if vk == VK_LCONTROL.0 as u64),
-            "real Ctrl release must still reset the hold");
+        unsafe {
+            *std::ptr::addr_of_mut!(TX) = previous;
+        }
+        assert!(
+            matches!(synthetic, Err(mpsc::TryRecvError::Empty)),
+            "injected Ctrl+C release must never reset the physical hold state"
+        );
+        assert!(
+            matches!(physical, Ok(HookEvent::CtrlKeyUp { vk }) if vk == VK_LCONTROL.0 as u64),
+            "real Ctrl release must still reset the hold"
+        );
     }
 }

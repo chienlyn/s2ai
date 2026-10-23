@@ -33,7 +33,29 @@
     .bar { display:flex; gap:10px; padding:12px 20px; border-top:1px solid #eee; align-items:center; flex:none; }
     .bar .msg { min-width:0; overflow-wrap:anywhere; }
     .del { float:right; background:none; border:none; color:#cf1322; cursor:pointer; font-size:12px; }
-    @media(max-width:560px) { .workspace { flex-direction:column; } .nav { width:auto; padding:8px; flex-direction:row; border-right:0; border-bottom:1px solid #eee; } .nav button { flex:1; text-align:center; padding:8px 4px; } #content { padding:16px; } }
+    #panel-obsidian .row { flex-wrap:wrap; }
+    #panel-obsidian .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
+    #panel-obsidian button:disabled { cursor:wait; opacity:.55; }
+    :root { --accent:#4f6bed; --ink:#1b1d24; --muted:#6f7480; --line:#e4e7ef; --card:#fff; }
+    body { background:linear-gradient(180deg,#f8f9fc,#f3f5fa); }
+    .nav { background:rgba(255,255,255,.86); border-right:1px solid var(--line); }
+    .nav button { border-radius:10px; transition:background .15s ease,color .15s ease,box-shadow .15s ease; }
+    .nav button[aria-selected=true] { background:linear-gradient(135deg,#e8edff,#f1eaff); color:#2c3d8f; box-shadow:inset 0 0 0 1px rgba(79,107,237,.14); }
+    #content { padding:24px 28px; }
+    h3 { letter-spacing:.01em; }
+    .prov { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 22px -20px rgba(16,24,40,.45); }
+    .prov input, .prov select, .prov textarea { border-color:#dfe3ec; border-radius:9px; transition:border-color .15s ease,box-shadow .15s ease; }
+    .prov input:focus, .prov select:focus, .prov textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,107,237,.14); }
+    button { background:linear-gradient(180deg,#2a2e38,#171a21); border-radius:9px; box-shadow:0 1px 2px rgba(16,24,40,.18); transition:transform .12s ease,filter .12s ease; }
+    button:hover { filter:brightness(1.08); opacity:1; }
+    button:active { transform:translateY(1px); }
+    button.ghost, button.test { background:#eef0f6; box-shadow:none; }
+    .import-hint { border-left:3px solid var(--accent); background:#f1f4ff; border-radius:9px; padding:10px 12px; margin:2px 0 10px; color:#2c3d8f; }
+    .import-hint[hidden] { display:none; }
+    .import-hint p { color:#3d4a78; margin:0 0 8px; }
+    .import-summary { white-space:pre-wrap; overflow-wrap:anywhere; background:#f6f7fb; border:1px solid #e7e9f1; border-radius:9px; padding:11px 12px; margin:8px 0; font-size:12px; color:#3b4050; }
+    .import-summary[hidden] { display:none; }
+    @media(max-width:560px) { .workspace { flex-direction:column; } .nav { width:auto; padding:8px; flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid #eee; } .nav button { flex:1 1 100px; text-align:center; padding:8px 4px; } #content { padding:16px; } }
   </style>
 </head>
 <body>
@@ -44,6 +66,8 @@
     <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
     <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
     <button id="tab-bots" role="tab" aria-controls="panel-bots" aria-selected="false" tabindex="-1" onclick="setTab('bots')">Bots</button>
+    <button id="tab-obsidian" role="tab" aria-controls="panel-obsidian" aria-selected="false" tabindex="-1" onclick="setTab('obsidian')">Obsidian</button>
+    <button id="tab-screenshot" role="tab" aria-controls="panel-screenshot" aria-selected="false" tabindex="-1" onclick="setTab('screenshot'); renderScreenshot()">截图 OCR</button>
     <button id="tab-general" role="tab" aria-controls="panel-general" aria-selected="false" tabindex="-1" onclick="setTab('general')">通用</button>
   </nav>
   <main id="content">
@@ -87,6 +111,74 @@
     <div id="bots"></div>
     <button class="ghost" onclick="addBot()">+ 新建 Bot</button>
   </section>
+  <section id="panel-obsidian" role="tabpanel" aria-labelledby="tab-obsidian" hidden>
+    <h3>Obsidian</h3>
+    <div class="prov">
+      <label><input id="obsidian-enabled" type="checkbox"/> 启用 Obsidian</label>
+      <label for="obsidian-vaultPath">Vault 文件夹（绝对路径）</label>
+      <div class="row">
+        <input id="obsidian-vaultPath" type="text"/>
+        <button class="test" id="obsidian-choose" onclick="chooseObsidianVault()">选择 vault</button>
+      </div>
+      <label for="obsidian-captureNotePath">摘录笔记路径（相对 vault）</label>
+      <input id="obsidian-captureNotePath" type="text"/>
+      <label for="obsidian-captureFormat">摘录格式</label>
+      <select id="obsidian-captureFormat"><option value="quote">Callout 卡片（原文）</option><option value="plain">仅原文（纯文本）</option></select>
+      <label><input id="obsidian-createIfMissing" type="checkbox"/> 笔记不存在时创建</label>
+      <label><input id="obsidian-createParentFolders" type="checkbox"/> 创建缺失的父文件夹</label>
+      <label><input id="obsidian-includeSourceTitle" type="checkbox"/> 包含来源标题</label>
+      <label><input id="obsidian-includeSourceLink" type="checkbox"/> 包含来源链接</label>
+      <label><input id="obsidian-includeTimestamp" type="checkbox"/> 包含时间戳</label>
+      <label for="obsidian-sessionFolder">会话文件夹（相对 vault）</label>
+      <input id="obsidian-sessionFolder" type="text" aria-describedby="obsidian-session-help"/>
+      <p id="obsidian-session-help">sessionFolder 仅供阶段 3 的会话导出使用，本阶段不生效。</p>
+      <label for="obsidian-defaultFolder">旧模板输出文件夹 defaultFolder（相对 vault）</label>
+      <input id="obsidian-defaultFolder" type="text" aria-describedby="obsidian-legacy-help obsidian-migration"/>
+      <p id="obsidian-legacy-help">默认 Clippings/AI，供旧模板保存使用，不是本次摘录目标。旧值不会自动迁移或重定向。</p>
+      <p id="obsidian-migration" role="status" hidden></p>
+      <div class="row">
+        <button class="test" id="obsidian-check" onclick="checkObsidianConfig()">检查配置（不写文件）</button>
+        <button class="test" id="obsidian-test" onclick="testObsidianCapture()">测试写入（会修改文件）</button>
+      </div>
+      <div id="obsidian-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="obsidian-write-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+      <p>检查不能确保 ACL 权限下实际可写。测试使用当前未保存的草稿，测试文字由后端生成，不会保存配置；写入前会确认实际绝对目标。</p>
+      <p>外部编辑器或 Obsidian Sync 并发修改存在冲突风险，检查不是锁或写入保证；测试期间请暂停同步和外部编辑。</p>
+      <p>摘录动作可显式选择 AI 模板整理；新动作默认原文直存。related 索引尚未实现，现有聊天导出仍是旧功能。</p>
+      <button class="ghost" id="obsidian-add-action" onclick="addObsidianAction()">+ 添加摘录动作</button>
+      <p>仅主动添加本地摘录动作，不会改写现有动作。请在底部点击“保存”后生效；覆盖项在“划词动作”中编辑。阶段 2 不提供消息收藏或 Profile 关联。</p>
+    </div>
+  </section>
+  <section id="panel-screenshot" role="tabpanel" aria-labelledby="tab-screenshot" hidden>
+    <h3>截图 OCR → Obsidian</h3>
+    <div class="prov">
+      <label><input id="screenshot-enabled" type="checkbox"/> 启用截图 OCR</label>
+      <label for="screenshot-hotkey">截图热键（保存后立即生效，可留空）</label>
+      <input id="screenshot-hotkey" type="text"/>
+      <label for="screenshot-mode">处理方式</label>
+      <select id="screenshot-mode">
+        <option value="local">本地快速：OCR＋本地排版，零云调用</option>
+        <option value="vision">视觉还原：一次看图识别＋Markdown 排版</option>
+        <option value="textAi">兼容模式：本地 OCR，必要时 AI 文字排版</option>
+      </select>
+      <label for="screenshot-language">本地 OCR 语言</label>
+      <select id="screenshot-language"><option value="chi_sim+eng">简体中文＋英文</option><option value="chi_sim">简体中文</option><option value="eng">英文</option></select>
+      <label for="screenshot-providerId">视觉 / 文字排版提供商（本地模式不需要）</label>
+      <select id="screenshot-providerId"></select>
+      <label for="screenshot-visionAdapter">视觉接口类型</label>
+      <select id="screenshot-visionAdapter"><option value="general">通用 OpenAI 兼容视觉模型</option><option value="qwenOcr">Qwen-OCR 专用模型（不发送 System Message）</option></select>
+      <label><input id="screenshot-allowImageUpload" type="checkbox"/> 我允许将框选后的裁剪图发送至上面所选提供商；不会发送整屏或 vault 内容</label>
+      <label for="screenshot-actionId">Obsidian 摘录动作</label>
+      <select id="screenshot-actionId"></select>
+      <label><input id="screenshot-previewBeforeSave" type="checkbox"/> 保存前预览并编辑</label>
+      <label><input id="screenshot-skipTypesettingForAi" type="checkbox"/> 本地 OCR 后直接执行 AI 摘录动作，跳过全文精排（适合只做摘要；会改变该动作收到的输入排版）</label>
+      <p id="screenshot-mode-help">默认本地快速模式不上传截图、不调用排版模型。复杂表格、多栏可明确切换视觉还原；一次请求直接返回 Markdown。识别可能出错，关键数字建议开启预览。</p>
+      <p>先点击底部“保存”，再使用已保存的配置开始截图。未启用预览时，排版完成后自动保存。</p>
+      <button class="test" id="screenshot-start" onclick="startScreenshot()">按已保存设置开始截图</button>
+      <button class="ghost" id="screenshot-reopen" onclick="reopenScreenshot()">查看进行中 / 待处理截图</button>
+      <div id="screenshot-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </section>
   <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
     <h3>窗口交互</h3>
     <div class="prov">
@@ -99,6 +191,25 @@
       <label>WebView2 目录<p id="storage-webview"></p></label>
       <button class="test" id="open-data" onclick="openDataDirectory()" disabled>打开数据目录</button>
       <p>统一双击 Select2AI.exe 启动。有 portable.ini 时使用 EXE 旁的 data；否则使用 Windows 用户目录。不会自动搬移或合并数据。更改标记须先完全退出程序；请先备份所需数据。Hermes 加密凭据仍绑定本机 Windows 用户。</p>
+    </div>
+    <h3>导入旧版设置</h3>
+    <div class="prov">
+      <div id="migration-hint" class="import-hint" role="status" aria-live="polite" hidden>
+        <p id="migration-hint-text"></p>
+        <button class="test" id="migration-use-normal" onclick="useNormalMigration()" hidden>检查普通版设置</button>
+      </div>
+      <p>新版便携包只读取自己目录下的 data，不会自动读取旧版或其他文件夹的配置。选择旧版程序文件夹（含 portable.ini）或它的 data\Select2AI 目录，先检查来源，再确认导入。</p>
+      <div class="row">
+        <input id="migration-folder" type="text" placeholder="旧版文件夹或 data\Select2AI"/>
+        <button class="test" id="migration-choose" onclick="chooseMigrationFolder()">选择文件夹</button>
+      </div>
+      <div class="row">
+        <button class="test" id="migration-check" onclick="checkMigration()">检查来源</button>
+        <button class="test" id="migration-apply" onclick="applyMigration()" disabled>导入并备份</button>
+      </div>
+      <div id="migration-summary" class="import-summary" role="status" aria-live="polite" hidden></div>
+      <p id="migration-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p>只替换设置：AI 提供商、划词动作、Profile、MCP 与 Obsidian。聊天历史、WebView2 缓存和 Hermes 加密凭据不复制；当前配置会先备份为同目录的 config.backup-时间.json。导入后请核对密钥、路径和动作，再点击保存。</p>
     </div>
     <h3>文字选择</h3>
     <div class="prov">
@@ -116,24 +227,27 @@
   <script>
     const { invoke } = window.parent.__TAURI__.core;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     let tab = 'ai';
-    const positions = {ai:0, actions:0, mcp:0, profiles:0, bots:0, general:0};
+    const tabIds = ['ai', 'actions', 'mcp', 'profiles', 'bots', 'obsidian', 'screenshot', 'general'];
+    const positions = Object.fromEntries(tabIds.map(id => [id, 0]));
     function setTab(next) {
       positions[tab] = document.getElementById('content').scrollTop;
       tab = next;
-      for (const id of ['ai', 'actions', 'mcp', 'profiles', 'bots', 'general']) {
+      for (const id of tabIds) {
         document.getElementById('panel-'+id).hidden = id !== next;
         const button = document.getElementById('tab-'+id);
         button.setAttribute('aria-selected', String(id === next));
         button.tabIndex = id === next ? 0 : -1;
       }
       document.getElementById('content').scrollTop = positions[next];
+      if (next === 'screenshot') renderScreenshot();
     }
     document.querySelector('.nav').addEventListener('keydown', event => {
-      const ids = ['ai', 'actions', 'mcp', 'profiles', 'bots', 'general'];
       const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
-      if (!step) return;
-      event.preventDefault(); setTab(ids[(ids.indexOf(tab)+step+ids.length)%ids.length]); document.getElementById('tab-'+tab).focus();
+      if (!step && event.key !== 'Home' && event.key !== 'End') return;
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabIds.length-1 : (tabIds.indexOf(tab)+step+tabIds.length)%tabIds.length;
+      event.preventDefault(); setTab(tabIds[index]); document.getElementById('tab-'+tab).focus();
     });
 
     async function load() {
@@ -144,6 +258,207 @@
       renderMcp();
       renderActions();
       renderProfiles();
+      renderObsidian();
+      renderScreenshot();
+    }
+
+    // Defaults are display-only; untouched legacy/null configuration stays opaque.
+    const screenshotDefaults = Object.freeze({enabled:false, hotkey:'CommandOrControl+Shift+O', language:'chi_sim+eng', providerId:null, actionId:'', previewBeforeSave:false, mode:'local', visionAdapter:'general', allowImageUpload:false, skipTypesettingForAi:false});
+    let screenshotSettingsBusy = false;
+    function screenshotDraft() { return {...screenshotDefaults, ...cfg.screenshot}; }
+    function editScreenshot(key, value) {
+      cfg.screenshot = {...(cfg.screenshot || {}), [key]:value};
+      if (['mode','providerId','visionAdapter'].includes(key)) {
+        cfg.screenshot.allowImageUpload = false;
+        renderScreenshot();
+      }
+    }
+    function renderScreenshot() {
+      const draft = screenshotDraft();
+      for (const key of ['enabled','hotkey','language','previewBeforeSave','mode','visionAdapter','allowImageUpload','skipTypesettingForAi']) {
+        const field = document.getElementById('screenshot-'+key), checkbox = typeof screenshotDefaults[key] === 'boolean';
+        if (checkbox) field.checked = !!draft[key]; else field.value = draft[key] ?? '';
+        field[checkbox ? 'onchange' : 'oninput'] = () => editScreenshot(key, checkbox ? field.checked : field.value);
+      }
+      for (const [key, entries, placeholder] of [
+        ['providerId', cfg.aiProviders || [], '默认 AI 提供商'],
+        ['actionId', (cfg.actionItems || []).filter(a => a.enabled && a.obsidianCapture != null), '请选择 Obsidian 摘录动作']
+      ]) {
+        const field = document.getElementById('screenshot-'+key), selected = draft[key] ?? '';
+        field.replaceChildren(); field.add(new Option(placeholder, ''));
+        for (const entry of entries) field.add(new Option(entry.name || entry.id, entry.id));
+        if (selected && !entries.some(entry => entry.id === selected)) field.add(new Option('不可用（已删除或停用）：'+selected, selected));
+        field.value = selected;
+        field.onchange = () => editScreenshot(key, key === 'providerId' && !field.value ? null : field.value);
+      }
+      const vision = draft.mode === 'vision';
+      document.getElementById('screenshot-language').disabled = vision;
+      document.getElementById('screenshot-providerId').disabled = draft.mode === 'local';
+      document.getElementById('screenshot-visionAdapter').disabled = !vision;
+      document.getElementById('screenshot-allowImageUpload').disabled = !vision;
+      document.getElementById('screenshot-skipTypesettingForAi').disabled = vision;
+      document.getElementById('screenshot-mode-help').textContent = vision
+        ? '仅上传框选裁剪图。请为所选端点配置真正支持图像输入的模型（如 Qwen-OCR / Flash-Lite）；不自动下载、切换提供商或重复识别。若动作另有 AI 模板，仍会执行该动作。'
+        : draft.mode === 'local' ? '本地识别和排版，零排版模型调用。复杂版面或低置信度会提示核对，不会自动上传。AI 摘录动作仍按其配置发送文字。'
+        : '本地识别；能本地排版时直接完成，否则仅发送 OCR 文字和行坐标，不发送原图。';
+    }
+    async function screenshotSettingsCommand(command) {
+      if (screenshotSettingsBusy) return;
+      screenshotSettingsBusy = true;
+      document.getElementById('screenshot-start').disabled = true;
+      document.getElementById('screenshot-reopen').disabled = true;
+      const status = document.getElementById('screenshot-result');
+      status.textContent = '正在打开截图任务…';
+      try {
+        await invoke(command);
+        status.textContent = '截图窗口已打开；关闭窗口后可从此处重新打开待处理任务。';
+      } catch (error) { status.textContent = '无法打开截图任务：'+error; }
+      finally {
+        screenshotSettingsBusy = false;
+        document.getElementById('screenshot-start').disabled = false;
+        document.getElementById('screenshot-reopen').disabled = false;
+      }
+    }
+    function startScreenshot() { return screenshotSettingsCommand('start_screenshot'); }
+    function reopenScreenshot() { return screenshotSettingsCommand('screenshot_show'); }
+    window.parent.__TAURI__.event?.listen('screenshot-start-error', event => {
+      document.getElementById('screenshot-result').textContent = '截图启动失败：'+String(event.payload)+'。请核对已保存的热键、OCR 语言、AI 提供商和摘录动作后重试。';
+    });
+
+    // Defaults are a view only: saving an untouched null/missing object must retain it.
+    const obsidianDefaults = Object.freeze({
+      enabled:false, vaultPath:'', captureNotePath:'quotes.md', captureFormat:'quote',
+      createIfMissing:true, createParentFolders:false, includeSourceTitle:true,
+      includeSourceLink:true, includeTimestamp:true, sessionFolder:'AI/Sessions',
+      defaultFolder:'Clippings/AI'
+    });
+    let obsidianRevision = 0;
+    let obsidianBusy = false;
+    let obsidianRequestSequence = 0;
+    function obsidianDraft() {
+      const draft = {...obsidianDefaults, ...cfg.obsidian};
+      for (const [key, fallback] of Object.entries(obsidianDefaults)) {
+        if (typeof draft[key] !== typeof fallback) draft[key] = fallback;
+      }
+      if (!['quote', 'plain'].includes(draft.captureFormat)) draft.captureFormat = 'quote';
+      return JSON.parse(JSON.stringify(draft));
+    }
+    function obsidianMessage(text, kind = '') {
+      const el = document.getElementById('obsidian-result');
+      el.textContent = text;
+      el.className = 'msg' + (kind ? ' '+kind : '');
+    }
+    function obsidianMigration() {
+      const folder = obsidianDraft().defaultFolder;
+      const unsafe = /^[a-z]:|^[\\/\\\\]|^[~]/i.test(folder) || folder.split(/[\\/\\\\]/).includes('..');
+      const el = document.getElementById('obsidian-migration');
+      el.hidden = !unsafe;
+      el.textContent = unsafe ? '迁移提示：旧 defaultFolder 是绝对路径或包含越界路径段。请核对并手动改为 vault 内的相对路径；不会静默重定向，旧值仍予保留。' : '';
+    }
+    function editObsidian(key, value) {
+      if (!Object.hasOwn(obsidianDefaults, key) || typeof value !== typeof obsidianDefaults[key]) return;
+      if (key === 'captureFormat' && !['quote', 'plain'].includes(value)) return;
+      if (!cfg.obsidian) cfg.obsidian = {};
+      cfg.obsidian[key] = value;
+      obsidianRevision++;
+      obsidianMessage('');
+      obsidianMigration();
+    }
+    function renderObsidian() {
+      const draft = obsidianDraft();
+      for (const [key, fallback] of Object.entries(obsidianDefaults)) {
+        const field = document.getElementById('obsidian-'+key);
+        const checkbox = typeof fallback === 'boolean';
+        if (checkbox) field.checked = draft[key]; else field.value = draft[key];
+        field[checkbox || key === 'captureFormat' ? 'onchange' : 'oninput'] = () => editObsidian(key, checkbox ? field.checked : field.value);
+      }
+      obsidianRevision++;
+      obsidianMessage('');
+      obsidianMigration();
+    }
+    function setObsidianBusy(busy) {
+      obsidianBusy = busy;
+      for (const id of ['choose', 'check', 'test']) document.getElementById('obsidian-'+id).disabled = busy;
+    }
+    async function chooseObsidianVault() {
+      if (obsidianBusy) return;
+      setObsidianBusy(true);
+      const revision = obsidianRevision;
+      try {
+        const path = await invoke('choose_obsidian_vault');
+        if (revision !== obsidianRevision) return;
+        if (typeof path === 'string') {
+          document.getElementById('obsidian-vaultPath').value = path;
+          editObsidian('vaultPath', path);
+        }
+      } catch (error) { obsidianMessage('选择 vault 失败：'+error, 'err'); }
+      finally { setObsidianBusy(false); }
+    }
+    function obsidianCheckText(result) {
+      return 'Vault：'+result.vaultPath+'\n相对目标：'+result.relativePath+'\n实际绝对目标：'+result.absolutePath+
+        '\n文件存在：'+(result.exists ? '是' : '否')+'；父文件夹存在：'+(result.parentExists ? '是' : '否')+
+        (result.warnings.length ? '\n警告：'+result.warnings.join('\n') : '')+'\n检查不写文件，不能确保 ACL 权限下实际可写。';
+    }
+    function isObsidianAbsolutePath(path) {
+      return typeof path === 'string' && !/[\u0000-\u001f\u007f]/.test(path) && /^(?:[a-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+(?:[\\/]|$)|\/)/i.test(path);
+    }
+    function obsidianWriteMessage(text, kind, expectedAbsolutePath) {
+      // Write receipts are independent of draft/check state, including later edits.
+      const el = document.getElementById('obsidian-write-result');
+      el.textContent = '原草稿/原目标的操作结果，不代表当前设置已检查。\n原确认目标：'+expectedAbsolutePath+'\n'+text;
+      el.className = 'msg '+kind;
+    }
+    async function runObsidianCheck(snapshot) {
+      const result = await invoke('check_obsidian_config', {config:snapshot});
+      // Never offer a write without the backend's resolved absolute target.
+      if (!result || !isObsidianAbsolutePath(result.absolutePath) || !Array.isArray(result.warnings)) throw Error('后端未返回有效的绝对目标和检查结果');
+      return result;
+    }
+    async function checkObsidianConfig() {
+      if (obsidianBusy) return;
+      setObsidianBusy(true);
+      const revision = obsidianRevision;
+      obsidianMessage('正在检查（不写文件）…');
+      try {
+        const result = await runObsidianCheck(obsidianDraft());
+        if (revision === obsidianRevision) obsidianMessage(obsidianCheckText(result));
+      } catch (error) { if (revision === obsidianRevision) obsidianMessage('检查失败：'+error, 'err'); }
+      finally { setObsidianBusy(false); }
+    }
+    async function testObsidianCapture() {
+      if (obsidianBusy) return;
+      setObsidianBusy(true);
+      const revision = obsidianRevision;
+      const snapshot = obsidianDraft();
+      let writeStarted = false;
+      let expectedAbsolutePath;
+      obsidianMessage('正在检查测试写入目标…');
+      try {
+        const checked = await runObsidianCheck(snapshot);
+        if (revision !== obsidianRevision) return;
+        obsidianMessage(obsidianCheckText(checked));
+        if (!window.confirm('测试写入会修改文件（可能创建或追加），测试文字由后端生成。\n实际绝对目标：\n'+checked.absolutePath+'\n\n'+obsidianCheckText(checked)+'\n外部编辑 / Sync 可能产生冲突。是否继续？')) {
+          obsidianMessage('已取消测试写入；未写入文件。');
+          return;
+        }
+        if (revision !== obsidianRevision) return;
+        const requestId = typeof window.crypto?.randomUUID === 'function' ? window.crypto.randomUUID() : 'obsidian-'+Date.now()+'-'+(++obsidianRequestSequence)+'-'+Math.random().toString(36).slice(2);
+        expectedAbsolutePath = checked.absolutePath;
+        writeStarted = true;
+        const result = await invoke('test_obsidian_capture', {config:snapshot, requestId, expectedAbsolutePath});
+        // Once issued, an operation must report its outcome even if the draft changed.
+        if (!result || result.requestId !== requestId || !['written', 'alreadyWritten', 'uncertain'].includes(result.status)) throw Error('写入回执无效，不能确认文件状态');
+        if (!isObsidianAbsolutePath(result.absolutePath)) throw Error('写入回执缺少有效绝对路径，不能确认文件状态');
+        if (result.absolutePath !== expectedAbsolutePath) throw Error('写入回执目标与确认目标不一致，不能确认文件状态。\n回执绝对目标：'+result.absolutePath);
+        if (result.status === 'uncertain') {
+          obsidianWriteMessage('测试写入结果不确定（uncertain），不能视为成功。请检查实际文件，勿直接重试，以免重复写入。\n回执绝对目标：'+result.absolutePath, 'err', expectedAbsolutePath);
+        } else {
+          obsidianWriteMessage((result.status === 'alreadyWritten' ? '此请求此前已写入（alreadyWritten）' : '测试写入成功（written）')+'\n实际绝对目标：'+result.absolutePath+'\n相对路径：'+result.relativePath+'\n操作：'+result.operation+'；字节数：'+result.bytesWritten+'\n仅测试草稿，未保存配置。', 'ok', expectedAbsolutePath);
+        }
+      } catch (error) {
+        if (writeStarted) obsidianWriteMessage('测试写入失败或回执不能确认，文件状态可能不确定；请检查实际文件，勿直接重试，以免重复写入：'+error, 'err', expectedAbsolutePath);
+        else if (revision === obsidianRevision) obsidianMessage('测试前检查失败，未写入文件：'+error, 'err');
+      } finally { setObsidianBusy(false); }
     }
 
     async function loadStorage() {
@@ -156,6 +471,121 @@
       } catch (error) {
         document.getElementById('storage-mode').textContent = '无法读取存储位置：' + error;
       }
+      loadMigrationHint();
+    }
+    let migrationHint = null;
+    let migrationChecked = null;
+    let migrationBusy = false;
+    function migrationMessage(text, kind = '') {
+      const element = document.getElementById('migration-result');
+      element.textContent = text;
+      element.className = 'msg' + (kind ? ' ' + kind : '');
+    }
+    function migrationSummaryText(summary) {
+      const providers = summary.providers.length
+        ? '\n' + summary.providers.map(p => '· ' + (p.name || p.id) + ' | ' + p.model + ' | ' + p.baseUrl + (p.hasKey ? ' | 已配置密钥' : ' | 未配置密钥')).join('\n')
+        : '';
+      return '来源：' + summary.sourcePath +
+        '\n类型：' + (summary.sourceKind === 'portable' ? '便携版 data 目录' : '设置文件夹') +
+        '\n修改时间：' + (summary.modifiedMs ? new Date(summary.modifiedMs).toLocaleString() : '未知') +
+        '\nAI 端点：' + summary.providers.length + providers +
+        '\n动作：' + summary.actionCount + ' 个，启用 ' + summary.enabledActions + ' 个' +
+        '\nProfile：' + summary.profileCount + ' 个；MCP：' + summary.mcpCount + ' 个' +
+        '\nObsidian：' + (summary.obsidianEnabled ? '已启用' : '未启用或未配置');
+    }
+    async function loadMigrationHint() {
+      const hint = document.getElementById('migration-hint');
+      const normal = document.getElementById('migration-use-normal');
+      try {
+        migrationHint = await invoke('config_migration_hint');
+        const normalSummary = migrationHint.normalSummary;
+        const current = migrationHint.currentSummary;
+        const missing = normalSummary && (!current ||
+          normalSummary.providers.some(p => !current.providers.some(c => c.id === p.id)) ||
+          normalSummary.actionCount > current.actionCount ||
+          normalSummary.profileCount > current.profileCount ||
+          normalSummary.mcpCount > current.mcpCount);
+        if (!missing) { hint.hidden = true; normal.hidden = true; return; }
+        document.getElementById('migration-hint-text').textContent =
+          '检测到普通版设置：' + normalSummary.providers.length + ' 个 AI 端点、' + normalSummary.actionCount +
+          ' 个动作、' + normalSummary.profileCount + ' 个 Profile。当前配置缺少其中部分内容；便携版不会自动读取。';
+        hint.hidden = false;
+        normal.hidden = false;
+      } catch (error) {
+        hint.hidden = true;
+        normal.hidden = true;
+      }
+    }
+    function useNormalMigration() {
+      if (!migrationHint?.normalSummary) return;
+      const folder = migrationHint.normalConfigPath.replace(/[\\/]config\.json$/i, '');
+      document.getElementById('migration-folder').value = folder;
+      checkMigration();
+    }
+    function setMigrationBusy(busy) {
+      migrationBusy = busy;
+      for (const id of ['migration-choose', 'migration-check']) document.getElementById(id).disabled = busy;
+      document.getElementById('migration-apply').disabled = busy || !migrationChecked;
+      document.getElementById('migration-use-normal').disabled = busy;
+    }
+    async function chooseMigrationFolder() {
+      if (migrationBusy) return;
+      try {
+        const folder = await invoke('choose_config_folder');
+        if (typeof folder !== 'string') return;
+        document.getElementById('migration-folder').value = folder;
+        migrationChecked = null;
+        document.getElementById('migration-summary').hidden = true;
+        document.getElementById('migration-apply').disabled = true;
+        migrationMessage('');
+      } catch (error) { migrationMessage('选择文件夹失败：' + error, 'err'); }
+    }
+    async function checkMigration() {
+      if (migrationBusy) return;
+      const folder = document.getElementById('migration-folder').value.trim();
+      if (!folder) { migrationMessage('请先选择或填写旧版文件夹', 'err'); return; }
+      setMigrationBusy(true);
+      migrationChecked = null;
+      document.getElementById('migration-summary').hidden = true;
+      document.getElementById('migration-apply').disabled = true;
+      migrationMessage('正在检查来源（不写入）…');
+      try {
+        const summary = await invoke('inspect_config_import', { folder });
+        if (document.getElementById('migration-folder').value.trim() !== folder) return;
+        migrationChecked = folder;
+        const element = document.getElementById('migration-summary');
+        element.textContent = migrationSummaryText(summary);
+        element.hidden = false;
+        migrationMessage('来源检查通过。导入会替换当前设置，并先备份当前 config.json。', 'ok');
+      } catch (error) {
+        migrationMessage('检查失败：' + error, 'err');
+      } finally { setMigrationBusy(false); }
+    }
+    async function applyMigration() {
+      if (migrationBusy) return;
+      const folder = document.getElementById('migration-folder').value.trim();
+      if (!folder || folder !== migrationChecked) { migrationMessage('来源已改变，请重新点击“检查来源”', 'err'); migrationChecked = null; document.getElementById('migration-apply').disabled = true; return; }
+      if (!window.confirm('导入会替换当前设置，并先备份现有 config.json。\n\n聊天历史、WebView2 缓存和 Hermes 凭据不会复制。当前页面上未保存的修改会丢失。\n\n来源：' + folder + '\n\n是否继续？')) return;
+      setMigrationBusy(true);
+      migrationMessage('正在导入…');
+      try {
+        const outcome = await invoke('import_config', { folder });
+        cfg = outcome.config;
+        document.getElementById('auto-copy-chat').checked = !!cfg.autoCopyChatSelection;
+        document.getElementById('auto-copy-action').checked = !!cfg.autoCopyActionSelection;
+        render(); renderMcp(); renderActions(); renderProfiles(); renderObsidian(); renderScreenshot();
+        migrationChecked = null;
+        const imported = outcome.summary;
+        migrationMessage('已导入：' + imported.providers.length + ' 个 AI 端点、' + imported.actionCount +
+          ' 个动作、' + imported.profileCount + ' 个 Profile、' + imported.mcpCount + ' 个 MCP。' +
+          (imported.providers.length ? '' : '\n注意：来源没有 AI 端点；如果预期存在，请改用普通版地址或包含完整配置的旧版文件夹重新检查。') +
+          (outcome.backupPath ? '\n原配置备份：' + outcome.backupPath : '\n此前没有配置文件，未创建备份。') +
+          '\n请核对密钥、vault 路径与动作后点击保存。', 'ok');
+        document.getElementById('msg').textContent = '已导入设置';
+        document.getElementById('msg').className = 'msg ok';
+      } catch (error) {
+        migrationMessage('导入失败，当前配置未被替换：' + error, 'err');
+      } finally { setMigrationBusy(false); loadStorage(); }
     }
 
     async function openDataDirectory() {
@@ -204,11 +634,13 @@
         const actionList=document.createElement('div');actionsGroup.append(actionList);
         function fillActions() {
           actionList.replaceChildren();p.actionIds=p.actionIds||[];
-          const ids=[...p.actionIds,...cfg.actionItems.filter(a=>!a.searchEngine && !p.actionIds.includes(a.id)).map(a=>a.id)];
+          const ids=[...p.actionIds,...cfg.actionItems.filter(a=>!a.searchEngine && a.obsidianCapture == null && !p.actionIds.includes(a.id)).map(a=>a.id)];
           for(const id of ids) {
             const action=cfg.actionItems.find(a=>a.id===id), row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.dataset.action=id;box.checked=p.actionIds.includes(id);
-            box.onchange=()=>{p.actionIds=p.actionIds.filter(a=>a!==id);if(box.checked)p.actionIds.push(id);fillActions()};
-            label.append(box,' '+(action?.name||id)+(action?.enabled?'':'（不可用）'));row.append(label);
+            const local = action?.obsidianCapture != null;
+            box.disabled = local && !box.checked;
+            box.onchange=()=>{p.actionIds=p.actionIds.filter(a=>a!==id);if(box.checked && !local)p.actionIds.push(id);fillActions()};
+            label.append(box,' '+(action?.name||id)+(local?'（不可用：本地摘录不支持消息动作，可取消关联）':action?.enabled?'':'（不可用）'));row.append(label);
             if(box.checked)for(const [text,step] of [['上移',-1],['下移',1]]) {
               const b=document.createElement('button'), index=p.actionIds.indexOf(id);b.className='ghost';b.textContent=text;b.disabled=index+step<0||index+step>=p.actionIds.length;
               b.onclick=()=>{p.actionIds.splice(index,1);p.actionIds.splice(index+step,0,id);fillActions()};row.append(b,' ');
@@ -236,7 +668,8 @@
         const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; }; card.append(name);
         const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
         enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
-        {
+        if (action.obsidianCapture != null) renderObsidianAction(action, card);
+        else {
           const label = document.createElement('label'), field = document.createElement(action.searchEngine ? 'input' : 'textarea');
           const search = field.tagName === 'INPUT'; label.textContent = search ? '搜索引擎（name|https://…{{queryString}}）' : '提示词（支持 {{text}}、{{context}}）';
           if (!search) field.rows = 4;
@@ -262,12 +695,12 @@
                   action.prompt = action.freeformPromptBackup; delete action.freeformPromptBackup; field.value = action.prompt;
                 }
               };
-              ffLabel.append(ff, ' 自由指令（打开后直接输入指令，选区作为引用）');
+              ffLabel.append(ff, ' 自由指令（打开后直接输入指令，附上选区原文）');
               card.append(ffLabel);
             }
           }
         }
-        if (!action.searchEngine) {
+        if (action.obsidianCapture == null && !action.searchEngine) {
           const label=document.createElement('label');label.textContent='任务说明（可选，仅展示预期流程，不发送给模型）';
           const field=document.createElement('textarea');field.dataset.field='briefing';field.rows=3;field.maxLength=2000;field.value=action.briefing||'';
           field.oninput=()=>action.briefing=field.value.trim()?field.value:null;
@@ -279,6 +712,119 @@
         }
         list.append(card);
       });
+    }
+    function addObsidianAction() {
+      const id = typeof window.crypto?.randomUUID === 'function' ? window.crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2);
+      cfg.actionItems.push({id:'obsidian-'+id, enabled:true, isBuiltIn:false, name:'摘录到 Obsidian', obsidianCapture:{}});
+      renderActions(); renderProfiles(); setTab('actions');
+      document.getElementById('actions').lastElementChild.open = true;
+      document.getElementById('msg').textContent = '已添加摘录动作；请点击底部“保存”后生效。';
+    }
+    function renderObsidianAction(action, card) {
+      const capture = action.obsidianCapture;
+      const badge = document.createElement('p'); badge.textContent = capture.ai != null ? 'AI 模板 · Obsidian 摘录' : '本地动作 · Obsidian 摘录（不调用模型）'; card.append(badge);
+      const modeLabel = document.createElement('label'); modeLabel.textContent = '摘录模式';
+      const mode = document.createElement('select'); mode.dataset.field = 'obsidian-mode';
+      mode.add(new Option('原文直存', 'local')); mode.add(new Option('AI 模板整理', 'ai'));
+      mode.value = capture.ai != null ? 'ai' : 'local';
+      mode.onchange = () => {
+        if (mode.value === 'ai' && capture.ai == null) capture.ai = {template:obsidianAiPresets.summary};
+        else if (mode.value === 'local') delete capture.ai;
+        renderActions();
+      };
+      modeLabel.append(mode); card.append(modeLabel);
+      if (capture.ai != null) renderObsidianAi(capture.ai, card);
+      const label = document.createElement('label'); label.textContent = '笔记路径覆盖（相对 vault；留空删除字段，继承全局）';
+      const path = document.createElement('input'); path.dataset.field = 'obsidian-notePath'; path.value = capture.notePath ?? '';
+      path.oninput = () => { if (path.value.trim()) capture.notePath = path.value; else delete capture.notePath; };
+      label.append(path); card.append(label);
+      for (const [key, title, choices] of [
+        ['format', '原文直存格式覆盖', [['', '继承全局'], ['quote', '原文卡片（callout）'], ['plain', '仅原文（纯文本）']]],
+        ['createIfMissing', '创建策略覆盖', [['', '继承全局'], ['true', '笔记不存在时创建'], ['false', '笔记不存在时报错']]]
+      ]) {
+        if (key === 'format' && capture.ai != null) continue;
+        const label = document.createElement('label'); label.textContent = title;
+        const field = document.createElement('select'); field.dataset.field = 'obsidian-'+key;
+        for (const [value, text] of choices) field.add(new Option(text, value));
+        field.value = capture[key] === undefined ? '' : String(capture[key]);
+        field.onchange = () => { if (field.value === '') delete capture[key]; else capture[key] = key === 'createIfMissing' ? field.value === 'true' : field.value; };
+        label.append(field); card.append(label);
+      }
+      const foldedLabel = document.createElement('label'), folded = document.createElement('input');
+      folded.type = 'checkbox'; folded.dataset.field = 'obsidian-collapsed'; folded.checked = capture.collapsed === true;
+      folded.onchange = () => capture.collapsed = folded.checked;
+      foldedLabel.append(folded, ' Callout 卡片默认折叠（未勾选则展开；纯文本不适用）'); card.append(foldedLabel);
+      const help = document.createElement('p');
+      help.textContent = '原文卡片及 AI 整理均自动包裹为 Callout；AI 模式始终使用卡片。可在 AI 设置中单独配置内容标题，标题与正文指令合并为一次 AI 请求；不配置时沿用来源标题。元数据页脚按全局来源标题、链接和时间戳开关自动附加。';
+      card.append(help);
+    }
+    const obsidianAiPresets = Object.freeze({
+      summary:'### 摘要\n\n{{用中文概括原文，不超过60个汉字，保留关键信息，不编造}}\n\n### 原文\n\n{{text}}',
+      outline:'### 要点\n\n{{用中文以 Markdown 列表整理原文要点，保留关键事实和限定条件，不编造}}\n\n### 原文\n\n{{text}}',
+      translation:'### 译文\n\n{{将中文原文译为自然准确的美式英语；若原文为英文则译为简体中文，保留事实、数字和语气，只输出译文}}\n\n### 原文\n\n{{text}}'
+    });
+    function validateObsidianAi(ai) {
+      if (!ai || typeof ai !== 'object' || Array.isArray(ai)) throw Error('AI 模板配置必须是对象');
+      if (ai.providerId !== undefined && (typeof ai.providerId !== 'string' || !ai.providerId.trim())) throw Error('AI providerId 不允许为空，请选择默认提供商');
+      if (ai.providerId !== undefined && !cfg.aiProviders.some(p => p.id === ai.providerId)) throw Error('AI 提供商不存在，请重新选择');
+
+      if (typeof ai.template !== 'string' || !ai.template.trim() || new TextEncoder().encode(ai.template).length > 32768) throw Error('AI 模板必须是非空字符串且不超过 32768 字节（UTF-8）');
+      if (ai.titleTemplate !== undefined && (typeof ai.titleTemplate !== 'string' || !ai.titleTemplate.trim() || new TextEncoder().encode(ai.titleTemplate).length > 2048)) throw Error('Callout 标题模板必须非空且不超过 2048 UTF-8 字节');
+      let instructions = 0;
+      const scan = text => {
+        let position = 0;
+        while (position < text.length) {
+          const start = text.indexOf('{{', position), stray = text.indexOf('}}', position);
+          if (stray !== -1 && (start === -1 || stray < start)) throw Error('模板占位符未闭合或嵌套');
+          if (start === -1) break;
+          const end = text.indexOf('}}', start + 2);
+          if (end === -1 || text.slice(start + 2, end).includes('{{')) throw Error('模板占位符未闭合或嵌套');
+          const slot = text.slice(start + 2, end).trim();
+          if (!slot) throw Error('模板占位符不能为空');
+          if (!['text','title','url','source','timestamp'].includes(slot)) instructions++;
+          position = end + 2;
+        }
+      };
+      scan(ai.template);
+      if (ai.titleTemplate !== undefined) scan(ai.titleTemplate);
+      if (instructions < 1 || instructions > 32) throw Error('AI 指令占位符必须为 1–32 个（保留字段不计入）');
+    }
+    function renderObsidianAi(ai, card) {
+      const panel = document.createElement('fieldset');
+      const legend = document.createElement('legend'); legend.textContent = 'AI 模板整理'; panel.append(legend);
+      const providerLabel = document.createElement('label'); providerLabel.textContent = 'AI 提供商';
+      const provider = document.createElement('select'); provider.dataset.field = 'obsidian-ai-providerId';
+      provider.add(new Option('继承默认提供商', ''));
+      for (const p of cfg.aiProviders) provider.add(new Option(p.name || p.id, p.id));
+      if (ai.providerId && !cfg.aiProviders.some(p => p.id === ai.providerId)) provider.add(new Option('未找到：'+ai.providerId, ai.providerId));
+      provider.value = ai.providerId ?? '';
+      provider.onchange = () => { if (provider.value) ai.providerId = provider.value; else delete ai.providerId; };
+      providerLabel.append(provider); panel.append(providerLabel);
+
+      const titleLabel = document.createElement('label'); titleLabel.textContent = 'Callout 内容标题（可选；支持 {{AI 指令}}；与正文共用一次请求）';
+      const title = document.createElement('input'); title.dataset.field = 'obsidian-ai-titleTemplate';
+      title.placeholder = '{{A succinct title for the following content}}'; title.value = ai.titleTemplate ?? '';
+      title.oninput = () => { if (title.value.trim()) ai.titleTemplate = title.value; else delete ai.titleTemplate; };
+      titleLabel.append(title); panel.append(titleLabel);
+      const titleOnly = document.createElement('button'); titleOnly.className = 'ghost'; titleOnly.textContent = '预设：AI 标题＋原文';
+      titleOnly.onclick = () => {
+        ai.titleTemplate = '{{A succinct title for the following content}}'; title.value = ai.titleTemplate;
+        ai.template = '{{text}}'; template.value = ai.template;
+      };
+      panel.append(titleOnly);
+
+      const templateLabel = document.createElement('label'); templateLabel.textContent = '模板（最多 32768 UTF-8 字节）';
+      const template = document.createElement('textarea'); template.dataset.field = 'obsidian-ai-template'; template.rows = 8; template.placeholder = '### 摘要\n{{用中文概括原文}}\n\n### 原文\n{{text}}'; template.value = ai.template ?? '';
+      template.oninput = () => ai.template = template.value; templateLabel.append(template); panel.append(templateLabel);
+      for (const [kind, title] of [['summary','预设：摘要＋原文'], ['outline','预设：要点＋原文'], ['translation','预设：翻译＋原文']]) {
+        const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title;
+        button.onclick = () => { ai.template = obsidianAiPresets[kind]; template.value = ai.template; };
+        panel.append(button);
+      }
+      const help = document.createElement('p');
+      help.textContent = '{{text}} 原样填入所选原文；{{title}} 填入来源标题；{{url}} 填入来源 URL；{{source}} 填入来源标识；{{timestamp}} 填入摘录时的时间戳。这些保留字段由程序确定性填入。其他任意非空 {{中文指令}}（标题和正文合计 1–32 个）由一次 AI 请求生成。独立标题字段支持 {{A succinct title for the following content}}，生成单行内容标题替代浏览器窗口名；留空沿用来源标题。正文模板只控制卡片内部，不要写 > [!note]，外层 Callout 和元数据页脚自动添加。摘要预设不保证模型严格遵守字数。保存时基本检查，最终校验以后端为准。';
+      const privacy = document.createElement('p'); privacy.textContent = '网络与隐私：所选文本和模板中的用户指令会发送至所选 AI 提供商的配置端点和模型；输入原文仅限当前所选文本，不发送 vault 内容、上下文或工具数据，不调用工具、不创建聊天。来源字段仅本地填入。点击摘录动作后即执行。原文直存不联网。';
+      panel.append(help, privacy); card.append(panel);
     }
     function renderActionBackend(action, card, profile = false, onChange = () => {}) {
       const label=document.createElement('label'); label.textContent='执行后端';
@@ -477,20 +1023,33 @@
           <summary></summary>
           <button class="del" onclick="delProv(${i})">删除</button>
           <div class="row">
-            <input placeholder="id" value="${p.id}" onchange="u(${i},'id',this.value)"/>
-            <input placeholder="名称" value="${p.name}" onchange="u(${i},'name',this.value)"/>
+            <input placeholder="id" value="${escapeHtml(p.id)}" onchange="u(${i},'id',this.value)"/>
+            <input placeholder="名称" value="${escapeHtml(p.name)}" onchange="u(${i},'name',this.value)"/>
           </div>
-          <label>Base URL<input value="${p.baseUrl}" onchange="u(${i},'baseUrl',this.value)" placeholder="https://api.openai.com/v1"/></label>
-          <label>API Key<input type="password" value="${p.apiKey||''}" onchange="u(${i},'apiKey',this.value)"/></label>
-          <label>模型<input value="${p.model}" onchange="u(${i},'model',this.value)"/></label>
-          <label><input type="radio" name="def" ${cfg.defaultProviderId===p.id?'checked':''} onchange="setDefault('${p.id}')"/> 默认</label>
+          <label>Base URL<input value="${escapeHtml(p.baseUrl)}" onchange="u(${i},'baseUrl',this.value)" placeholder="https://api.openai.com/v1"/></label>
+          <label>API Key<input type="password" value="${escapeHtml(p.apiKey)}" onchange="u(${i},'apiKey',this.value)"/></label>
+          <label>模型<input value="${escapeHtml(p.model)}" onchange="u(${i},'model',this.value)"/></label>
+          <label><input type="radio" name="def" ${cfg.defaultProviderId===p.id?'checked':''} onchange="setDefault(cfg.aiProviders[${i}].id)"/> 默认</label>
           <button class="test" onclick="test(${i})">测试连接</button>
           <div class="models" id="models-${i}"></div>
         </details>`).join('');
       document.querySelectorAll('#provs summary').forEach((s,i) => s.textContent = cfg.aiProviders[i].name || cfg.aiProviders[i].id);
     }
-    function u(i, k, v) { cfg.aiProviders[i][k] = v; document.querySelectorAll('#provs summary')[i].textContent = cfg.aiProviders[i].name || cfg.aiProviders[i].id; }
-    function setDefault(id) { cfg.defaultProviderId = id; }
+    function u(i, k, v) {
+      const provider = cfg.aiProviders[i];
+      if (provider[k] !== v && ['baseUrl','model'].includes(k) && cfg.screenshot?.allowImageUpload
+          && (cfg.screenshot.providerId || cfg.defaultProviderId) === provider.id) {
+        cfg.screenshot.allowImageUpload = false; renderScreenshot();
+      }
+      provider[k] = v;
+      document.querySelectorAll('#provs summary')[i].textContent = provider.name || provider.id;
+    }
+    function setDefault(id) {
+      if (cfg.defaultProviderId !== id && cfg.screenshot?.allowImageUpload && !cfg.screenshot.providerId) {
+        cfg.screenshot.allowImageUpload = false; renderScreenshot();
+      }
+      cfg.defaultProviderId = id;
+    }
     function addProv() {
       cfg.aiProviders.push({ id: 'prov'+Date.now(), name: '', baseUrl: '', apiKey: '', model: '' });
       render();
@@ -508,6 +1067,16 @@
     async function save() {
       try {
         for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
+        for (const action of cfg.actionItems) if (action.obsidianCapture != null) {
+          const capture = action.obsidianCapture;
+          if (!capture || typeof capture !== 'object' || Array.isArray(capture)) throw Error('Obsidian 摘录配置必须是对象');
+          if (['prompt','searchEngine','freeform','pi','opencode','cli','mcpAnswer','mcpRetrieval'].some(key => action[key] != null) || (action.mcpServerIds || []).length) throw Error('Obsidian 摘录动作不能同时配置普通 AI 动作、搜索或 MCP 字段，请删除冲突字段');
+          if (Object.hasOwn(capture, 'notePath') && (typeof capture.notePath !== 'string' || !capture.notePath.trim())) throw Error('摘录 notePath 不允许空字符串，请删除字段表示继承');
+          if (capture.format !== undefined && !['quote','plain'].includes(capture.format)) throw Error('摘录格式必须为 quote 或 plain');
+          if (capture.createIfMissing !== undefined && typeof capture.createIfMissing !== 'boolean') throw Error('摘录创建策略必须为布尔值');
+          if (capture.collapsed !== undefined && typeof capture.collapsed !== 'boolean') throw Error('摘录 collapsed 必须为布尔值');
+                    if (capture.ai != null) validateObsidianAi(capture.ai);
+        }
         for(const action of [...cfg.actionItems,...cfg.promptProfiles]) {
           if(action.pi && !action.pi.launcher.trim()) throw Error('请为“'+action.name+'”填写 Pi 启动文件');
           if(action.opencode) {
@@ -520,6 +1089,9 @@
           if(!action.pi && !action.opencode && !action.cli && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
         }
         const saved = JSON.parse(JSON.stringify(cfg, (k, v) => k === 'freeformPromptBackup' ? undefined : v));
+        // The action-only backup filter must not strip opaque Obsidian fields.
+        if (Object.hasOwn(saved, 'obsidian')) saved.obsidian = JSON.parse(JSON.stringify(cfg.obsidian));
+        if (Object.hasOwn(saved, 'screenshot')) saved.screenshot = JSON.parse(JSON.stringify(cfg.screenshot));
         await invoke('save_config', { config: saved });
         document.getElementById('msg').textContent = '已保存';
         document.getElementById('msg').className = 'msg ok';
@@ -536,8 +1108,8 @@
           <summary></summary>
           <button class="del" onclick="delMcp(${i})">删除</button>
           <div class="row">
-            <input placeholder="id" value="${s.id}" onchange="um(${i},'id',this.value)"/>
-            <input placeholder="名称" value="${s.name}" onchange="um(${i},'name',this.value)"/>
+            <input placeholder="id" value="${escapeHtml(s.id)}" onchange="um(${i},'id',this.value)"/>
+            <input placeholder="名称" value="${escapeHtml(s.name)}" onchange="um(${i},'name',this.value)"/>
           </div>
           <label>Transport
             <select onchange="um(${i},'transport',this.value)">
@@ -546,7 +1118,7 @@
               <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio</option>
             </select>
           </label>
-          <label>URL<input value="${s.url||''}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
+          <label>URL<input value="${escapeHtml(s.url)}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
           <label><input type="checkbox" ${s.enabled?'checked':''} onchange="um(${i},'enabled',this.checked)"/> 启用</label>
           <button class="test" onclick="testMcp(${i})">测试连接</button>
           <div class="models" id="mtest-${i}"></div>

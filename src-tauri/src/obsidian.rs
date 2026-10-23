@@ -6,7 +6,28 @@
 // are connected.
 
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CaptureFormat {
+    Plain,
+    #[default]
+    Quote,
+}
+
+fn default_legacy_folder() -> String {
+    "Clippings/AI".into()
+}
+fn default_capture_note() -> String {
+    "quotes.md".into()
+}
+fn default_session_folder() -> String {
+    "AI/Sessions".into()
+}
+fn yes() -> bool {
+    true
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,7 +36,7 @@ pub struct ObsidianConfig {
     pub enabled: bool,
     #[serde(default)]
     pub vault_path: String,
-    #[serde(default)]
+    #[serde(default = "default_legacy_folder")]
     pub default_folder: String,
     #[serde(default)]
     pub template: String,
@@ -27,6 +48,22 @@ pub struct ObsidianConfig {
     pub exclude_folders: Vec<String>,
     #[serde(default)]
     pub alias_keys: Vec<String>,
+    #[serde(default = "default_capture_note")]
+    pub capture_note_path: String,
+    #[serde(default)]
+    pub capture_format: CaptureFormat,
+    #[serde(default = "yes")]
+    pub create_if_missing: bool,
+    #[serde(default)]
+    pub create_parent_folders: bool,
+    #[serde(default = "yes")]
+    pub include_source_title: bool,
+    #[serde(default = "yes")]
+    pub include_source_link: bool,
+    #[serde(default = "yes")]
+    pub include_timestamp: bool,
+    #[serde(default = "default_session_folder")]
+    pub session_folder: String,
 }
 
 impl Default for ObsidianConfig {
@@ -34,12 +71,20 @@ impl Default for ObsidianConfig {
         Self {
             enabled: false,
             vault_path: String::new(),
-            default_folder: "Clippings/AI".into(),
+            default_folder: default_legacy_folder(),
             template: String::new(),
             auto_suggest_tags: true,
             index_folders: vec![],
             exclude_folders: vec![],
             alias_keys: vec!["aliases".into()],
+            capture_note_path: default_capture_note(),
+            capture_format: CaptureFormat::Quote,
+            create_if_missing: true,
+            create_parent_folders: false,
+            include_source_title: true,
+            include_source_link: true,
+            include_timestamp: true,
+            session_folder: default_session_folder(),
         }
     }
 }
@@ -183,16 +228,10 @@ pub fn save(
     if cfg.vault_path.is_empty() {
         return Err("Obsidian vaultPath not configured".into());
     }
-    let vault = Path::new(&cfg.vault_path);
-    if !vault.exists() {
-        return Err(format!("Vault path does not exist: {}", cfg.vault_path));
-    }
-    let dir = if Path::new(&cfg.default_folder).is_absolute() {
-        PathBuf::from(&cfg.default_folder)
-    } else {
-        vault.join(&cfg.default_folder)
-    };
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Legacy templates keep their rendering, but no longer bypass confinement or
+    // overwrite a same-title note. Absolute folders require an explicit migration.
+    crate::obsidian_write::validate_relative(&cfg.default_folder, false)
+        .map_err(|e| format!("旧 defaultFolder 需要改为 vault 内相对路径：{e}"))?;
 
     let date = chrono_lite_today();
     let rendered = render_template(&cfg.template, payload, &date, ai_results, related);
@@ -228,28 +267,15 @@ pub fn save(
         format!("# {}\n\n{}", final_title, rendered)
     };
 
-    let file_path = dir.join(format!("{}.md", safe_title));
-    std::fs::write(&file_path, body).map_err(|e| e.to_string())?;
-    Ok(file_path)
+    let relative = format!(
+        "{}/{}.md",
+        cfg.default_folder.replace('\\', "/"),
+        safe_title
+    );
+    crate::obsidian_write::create_note(cfg, &relative, body.as_bytes())
 }
 
-/// Local-date YYYY-MM-DD without pulling chrono.
+/// Local calendar date, shared with capture timestamps.
 fn chrono_lite_today() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    // civil-from-days algorithm
-    let days = (secs / 86400) as i64;
-    let z = days + 719468;
-    let era = z.div_euclid(146097);
-    let doe = z.rem_euclid(146097);
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
-    format!("{:04}-{:02}-{:02}", y, m, d)
+    chrono::Local::now().format("%Y-%m-%d").to_string()
 }

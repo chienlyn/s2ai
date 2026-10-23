@@ -26,7 +26,8 @@ async function until(fn, description) {
 function seed(directory, mode) {
   fs.mkdirSync(directory, {recursive:true});
   fs.writeFileSync(path.join(directory, 'config.json'), JSON.stringify({
-    aiProviders:[],mcpServers:[],promptProfiles:[{id:mode,name:mode}],actionItems:[],chatHotkey:'',actionHotkey:'',future:{mode}
+    aiProviders:mode==='normal'?[{id:'normal-provider',name:'Normal endpoint',baseUrl:'https://normal.example/v1',apiKey:'fixture-key',model:'normal-model'}]:[],
+    mcpServers:[],promptProfiles:[{id:mode,name:mode}],actionItems:[],chatHotkey:'',actionHotkey:'',autoCopyChatSelection:true,future:{mode}
   }));
   const db = new DatabaseSync(path.join(directory, 'sessions.db'));
   db.exec(`CREATE TABLE sessions(id TEXT PRIMARY KEY,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,title TEXT NOT NULL DEFAULT '',profile_id TEXT,model TEXT,source TEXT NOT NULL DEFAULT 'chat',messages TEXT NOT NULL DEFAULT '[]')`);
@@ -111,6 +112,30 @@ async function run(mode) {
     assert.equal(await settings('document.documentElement.scrollWidth<=innerWidth'),true,'narrow settings must not overflow horizontally');
     assert.equal(await settings(`(()=>{const c=document.querySelector('#content');c.scrollTop=c.scrollHeight;const r=document.querySelector('#auto-copy-action').getBoundingClientRect(),v=c.getBoundingClientRect();return c.scrollTop>0&&r.top>=v.top&&r.bottom<=v.bottom})()`),true,'existing lower settings remain reachable by scrolling');
     await settings(`document.querySelector('#content').scrollTop=0`);
+    const hint=await page.evaluate(`invoke('config_migration_hint')`);
+    assert.equal(hint.currentExists,true);
+    assert.equal(hint.currentSummary.providers.length,0);
+    assert.equal(hint.normalSummary.providers.length,1,'Missing endpoints are detected in the normal config');
+    assert.equal(await settings(`document.querySelector('#migration-hint').hidden`),false,'Settings offers the normal config without importing');
+    await settings(`document.querySelector('#migration-folder').value=${JSON.stringify(normalData)};checkMigration()`);
+    assert.match(await settings(`document.querySelector('#migration-summary').textContent`),/Profile：1 个/);
+    await page.call('Emulation.setDeviceMetricsOverride',{width:700,height:760,deviceScaleFactor:1,mobile:false});
+    await settings(`document.querySelector('#migration-summary').scrollIntoView({block:'center'})`);
+    await sleep(120);await page.screenshot('storage-portable-import');
+    await settings('window.confirm=()=>false;applyMigration()');
+    assert.deepEqual(await page.evaluate(`invoke('get_config').then(c=>c.promptProfiles.map(p=>p.id))`),['portable'],'Cancelled import keeps current settings');
+    await settings('window.confirm=()=>true;applyMigration()');
+    assert.deepEqual(await page.evaluate(`invoke('get_config').then(c=>c.promptProfiles.map(p=>p.id))`),['normal'],'Confirmed import replaces settings');
+    const imported=await page.evaluate(`invoke('get_config')`);
+    assert.equal(imported.aiProviders.length,1,'AI endpoints are imported');
+    assert.equal(imported.aiProviders[0].id,'normal-provider');
+    assert.equal(imported.aiProviders[0].baseUrl,'https://normal.example/v1');
+    assert.equal(imported.aiProviders[0].model,'normal-model');
+    assert.equal(imported.defaultProviderId,null,'Missing optional fields keep their parsed defaults');
+    assert.equal(await settings(`cfg.aiProviders[0].id`),'normal-provider','Imported endpoint is visible in the settings draft');
+    assert.equal(fs.readdirSync(portableData).filter(name=>name.startsWith('config.backup-')).length,1,'Import backs up the previous portable config');
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(normalData,'config.json'),'utf8')).future,{mode:'normal'},'Import source is not modified');
+    assert.deepEqual(await page.evaluate(`invoke('list_sessions').then(rows=>rows.map(r=>r.id))`),[mode+'-session'],'Import does not copy chat history');
   }
   await settings(`document.querySelector('#open-data').click()`);
   const opened=powershell(`$shell=New-Object -ComObject Shell.Application;for($i=0;$i -lt 50;$i++){$found=@($shell.Windows()|Where-Object {$_.Document.Folder.Self.Path -eq '${storage.dataDirectory.replaceAll("'","''")}'});if($found.Count){$found|ForEach-Object {$_.Quit()};'opened';break};Start-Sleep -Milliseconds 100}`);
@@ -118,6 +143,30 @@ async function run(mode) {
   await stop();
   assert.equal(JSON.parse(fs.readFileSync(path.join(storage.dataDirectory,'config.json'),'utf8')).autoCopyChatSelection,true);
   assert.ok(fs.existsSync(storage.webviewDirectory));
+  return storage;
+}
+async function inheritPrevious() {
+  const inheritedPackage=path.join(temp,'inherited-package');
+  fs.mkdirSync(inheritedPackage,{recursive:true});
+  fs.copyFileSync(exe,path.join(inheritedPackage,'Select2AI.exe'));
+  fs.writeFileSync(path.join(inheritedPackage,'portable.ini'),'[portable]\n');
+  const reservation=http.createServer();
+  await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));
+  const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
+  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
+  delete env.WEBVIEW2_USER_DATA_FOLDER;
+  child=spawn(path.join(inheritedPackage,'Select2AI.exe'),[],{cwd:inheritedPackage,env,stdio:'ignore'});
+  page=await connect(port);
+  await until(()=>page.evaluate('typeof showSettings === "function"'),'inherited chat scripts ready');
+  const storage=await page.evaluate(`invoke('get_storage_info')`);
+  assert.equal(path.resolve(storage.dataDirectory),path.join(inheritedPackage,'data/Select2AI'),'new package uses its own data directory');
+  const config=await page.evaluate(`invoke('get_config')`);
+  assert.equal(config.aiProviders.length,1,'first run inherits previous AI endpoints');
+  assert.equal(config.aiProviders[0].id,'normal-provider');
+  assert.deepEqual(config.promptProfiles.map(p=>p.id),['normal'],'first run inherits previous settings');
+  assert.ok(fs.existsSync(path.join(storage.dataDirectory,'config.json')));
+  await stop();
   return storage;
 }
 async function rejectUnwritableRoot() {
@@ -135,8 +184,11 @@ async function rejectUnwritableRoot() {
       if($dialog){
         $found=$dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
         $elements=@(for($j=0;$j -lt $found.Count;$j++){$found.Item($j)})
-        ($elements|ForEach-Object {$_.Current.Name}) -join ' '
-        [Dialog]::PostMessage([IntPtr]$dialog.Current.NativeWindowHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null;break
+        $text=($elements|ForEach-Object {$_.Current.Name}) -join ' '
+        if($text -match '无法写入数据目录' -and $text -match '未切换到其他数据目录'){
+          $text
+          [Dialog]::PostMessage([IntPtr]$dialog.Current.NativeWindowHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null;break
+        }
       };Start-Sleep -Milliseconds 100
     }`);
   assert.match(text,/无法写入数据目录/,'unusable portable root shows a native startup error');
@@ -160,11 +212,12 @@ async function rejectUnwritableRoot() {
   assert.deepEqual(manifest(normalData),normalAfter,'portable EXE leaves roaming data untouched');
   assert.deepEqual(manifest(normal.webviewDirectory),normalBrowser,'portable EXE leaves normal WebView2 profile untouched');
   const portableManifest=manifest(portableData);
+  const inherited=await inheritPrevious();
   await rejectUnwritableRoot();
   assert.deepEqual(manifest(normalData),normalAfter,'startup failure must not fall back to roaming storage');
-  const report={passed:true,normal,portable,normalManifest:normalAfter,portableManifest,folderOpenPassed:true,npmDiscoveryPreserved:true,unwritableRootRejected:true};
+  const report={passed:true,normal,portable,inherited,normalManifest:normalAfter,portableManifest,folderOpenPassed:true,npmDiscoveryPreserved:true,unwritableRootRejected:true};
   fs.writeFileSync(path.join(artifacts,'acceptance.json'),JSON.stringify(report,null,2));
-  console.log('PASS: same EXE / marker selection, legacy data retained, mutual non-writes, browser isolation, real folder open, settings wide/narrow and native npm discovery.');
+  console.log('PASS: same EXE / marker selection, automatic first-run config inheritance, legacy data retained, mutual non-writes, browser isolation, explicit settings import with backup, real folder open, settings wide/narrow and native npm discovery.');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   if(page)page.close();
   if(child){child.kill();await sleep(3000);}

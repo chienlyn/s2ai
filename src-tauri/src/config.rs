@@ -64,7 +64,7 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
                     if let Some(mut merged) = existing.as_object().cloned() {
                         if key == "actionItems" || key == "promptProfiles" {
                             let owned_fields: &[&str] = if key == "promptProfiles" { &["pi", "opencode", "cli"] }
-                                else { &["pi", "opencode", "cli", "mcpAnswer", "searchEngine", "prompt", "briefing"] };
+                                else { &["pi", "opencode", "cli", "mcpAnswer", "searchEngine", "prompt", "briefing", "obsidianCapture"] };
                             for &owned in owned_fields {
                                 if entry.get(owned).is_none() { merged.remove(owned); }
                             }
@@ -77,8 +77,37 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
         }
         current[key] = value;
     }
+    // Obsidian UI owns only these fields. Preserve legacy templates, indexes and
+    // unknown fields, including disk-side edits made while settings were open.
+    if let Some(obsidian) = &updated.obsidian {
+        crate::obsidian_write::validate_settings(obsidian)?;
+        let mut merged = current["obsidian"].as_object().cloned().unwrap_or_default();
+        for key in [
+            "enabled",
+            "vaultPath",
+            "defaultFolder",
+            "captureNotePath",
+            "captureFormat",
+            "createIfMissing",
+            "createParentFolders",
+            "includeSourceTitle",
+            "includeSourceLink",
+            "includeTimestamp",
+            "sessionFolder",
+        ] {
+            merged.insert(key.into(), updates["obsidian"][key].clone());
+        }
+        current["obsidian"] = Value::Object(merged);
+    }
+    if let Some(screenshot) = &updated.screenshot {
+        let mut merged = current["screenshot"].as_object().cloned().unwrap_or_default();
+        merged.extend(serde_json::to_value(screenshot).map_err(|e| e.to_string())?.as_object().unwrap().clone());
+        current["screenshot"] = Value::Object(merged);
+    }
     // Validate before writing; retain disk-side changes to unowned settings.
-    let saved = serde_json::from_value(current.clone()).map_err(|e| e.to_string())?;
+    let saved: AppConfig = serde_json::from_value(current.clone()).map_err(|e| e.to_string())?;
+    for action in &saved.action_items { crate::obsidian_capture::validate_action(action)?; }
+    crate::screenshot_job::validate_settings(&saved)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -91,6 +120,118 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn screenshot_roundtrip_defaults_validation_and_unknown_fields() {
+        let dir = std::env::temp_dir().join(format!("select2ai-screenshot-config-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let original = json!({"screenshot":{"enabled":false,"future":9},"unowned":{"keep":true}});
+        fs::write(&path, original.to_string()).unwrap();
+        let mut cfg: AppConfig = serde_json::from_value(original).unwrap();
+        let shot = cfg.screenshot.as_ref().unwrap();
+        assert_eq!(shot.hotkey, "CommandOrControl+Shift+O");
+        assert_eq!(shot.language, "chi_sim+eng");
+        assert!(!shot.preview_before_save);
+        assert_eq!(shot.mode, crate::ai::ScreenshotMode::Local);
+        assert!(!shot.allow_image_upload);
+        save(&path, &cfg).unwrap();
+        let disk: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(disk["screenshot"]["future"], 9);
+        assert_eq!(disk["unowned"]["keep"], true);
+        cfg.screenshot.as_mut().unwrap().enabled = true;
+        let before = fs::read(&path).unwrap();
+        assert!(save(&path, &cfg).is_err());
+        assert_eq!(before, fs::read(&path).unwrap());
+        cfg.ai_providers = serde_json::from_value(json!([{"id":"p","name":"test","baseUrl":"http://127.0.0.1:9/v1","model":"mock"}])).unwrap();
+        cfg.default_provider_id = Some("p".into());
+        cfg.action_items = serde_json::from_value(json!([{"id":"capture","enabled":true,"obsidianCapture":{}}])).unwrap();
+        cfg.obsidian = Some(crate::obsidian::ObsidianConfig { enabled: true, vault_path: "offline-vault".into(), ..Default::default() });
+        cfg.screenshot.as_mut().unwrap().action_id = "capture".into();
+        assert!(save(&path, &cfg).unwrap().screenshot.unwrap().enabled);
+        cfg.screenshot.as_mut().unwrap().provider_id = Some("missing".into());
+        assert!(save(&path, &cfg).is_ok(), "local mode does not require a provider");
+        cfg.screenshot.as_mut().unwrap().mode = crate::ai::ScreenshotMode::Vision;
+        assert!(save(&path, &cfg).is_err());
+        cfg.screenshot.as_mut().unwrap().provider_id = None;
+        assert!(save(&path, &cfg).is_err(), "vision needs explicit image upload permission");
+        cfg.screenshot.as_mut().unwrap().allow_image_upload = true;
+        assert!(save(&path, &cfg).is_ok());
+        cfg.screenshot.as_mut().unwrap().mode = crate::ai::ScreenshotMode::Local;
+        cfg.action_items[0].enabled = false;
+        assert!(save(&path, &cfg).is_err());
+        cfg.action_items[0].enabled = true;
+        cfg.screenshot.as_mut().unwrap().language = "../../eng".into();
+        assert!(save(&path, &cfg).is_err());
+        cfg.screenshot.as_mut().unwrap().language = "eng".into();
+        cfg.screenshot.as_mut().unwrap().hotkey = "definitely-invalid-key".into();
+        assert!(save(&path, &cfg).is_err());
+        assert!(serde_json::from_str::<AppConfig>("{}").unwrap().screenshot.is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn obsidian_action_validation_and_clearing_do_not_resurrect_disk_fields() {
+        let dir =
+            std::env::temp_dir().join(format!("select2ai-obsidian-actions-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let original = serde_json::json!({"actionItems":[{"id":"capture","enabled":true,"obsidianCapture":{},"future":7}]});
+        fs::write(&path, original.to_string()).unwrap();
+        let mut edits: AppConfig = serde_json::from_value(original).unwrap();
+        edits.action_items[0].prompt = Some("conflicting prompt".into());
+        let before = fs::read(&path).unwrap();
+        assert!(save(&path, &edits).is_err());
+        assert_eq!(fs::read(&path).unwrap(), before);
+        edits.action_items[0].obsidian_capture = None;
+        let saved = save(&path, &edits).unwrap();
+        assert!(saved.action_items[0].obsidian_capture.is_none());
+        let disk: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert!(disk["actionItems"][0].get("obsidianCapture").is_none());
+        assert_eq!(disk["actionItems"][0]["future"], 7);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn obsidian_first_edit_defaults_round_trip_and_legacy_fields_survive() {
+        let dir =
+            std::env::temp_dir().join(format!("select2ai-obsidian-config-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let initial = serde_json::json!({"obsidian": null, "future": {"keep": true}});
+        fs::write(&path, initial.to_string()).unwrap();
+        let untouched: AppConfig = serde_json::from_value(initial).unwrap();
+        assert!(save(&path, &untouched).unwrap().obsidian.is_none());
+        let mut edits = untouched;
+        // The UI creates only edited fields; missing defaults must match its view.
+        edits.obsidian = Some(
+            serde_json::from_value(
+                serde_json::json!({"enabled":true,"vaultPath":"C:\\offline-vault"}),
+            )
+            .unwrap(),
+        );
+        let saved = save(&path, &edits).unwrap().obsidian.unwrap();
+        assert_eq!(saved.default_folder, "Clippings/AI");
+        assert_eq!(saved.capture_note_path, "quotes.md");
+        assert_eq!(saved.session_folder, "AI/Sessions");
+        let mut disk: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        disk["obsidian"]["template"] = serde_json::json!("DISK TEMPLATE");
+        disk["obsidian"]["indexFolders"] = serde_json::json!(["Research"]);
+        disk["obsidian"]["future"] = serde_json::json!({"keep":7});
+        fs::write(&path, disk.to_string()).unwrap();
+        edits.obsidian.as_mut().unwrap().capture_note_path = "Reading/quotes.md".into();
+        let result = save(&path, &edits).unwrap().obsidian.unwrap();
+        assert_eq!(result.capture_note_path, "Reading/quotes.md");
+        assert_eq!(result.template, "DISK TEMPLATE");
+        assert_eq!(result.index_folders, vec!["Research"]);
+        let bytes = fs::read(&path).unwrap();
+        let disk: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(disk["obsidian"]["future"], serde_json::json!({"keep":7}));
+        edits.obsidian.as_mut().unwrap().capture_note_path = "../escape.md".into();
+        assert!(save(&path, &edits).is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn backend_discovery_is_local_allowlisted_and_does_not_guess_models() {
@@ -167,7 +308,7 @@ mod tests {
         fs::write(&path, latest.to_string()).unwrap();
         let saved = save(&path, &edits).unwrap();
         let result: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        for key in ["triggerMode", "chatHotkey", "actionHotkey", "future", "obsidian"] {
+        for key in ["triggerMode", "chatHotkey", "actionHotkey", "future"] {
             assert_eq!(result[key], latest[key], "changed {key}");
         }
         assert_eq!(saved.chat_hotkey, "Control+Alt+F11");
@@ -191,7 +332,9 @@ mod tests {
         assert!(result["actionItems"][0].get("cli").is_none(),"clearing CLI must not resurrect its old config");
         assert!(result["actionItems"][0].get("briefing").is_none(),"clearing the display-only briefing must not resurrect old text");
         assert!(result["actionItems"][0].get("mcpAnswer").is_none());
-        assert_eq!(saved.obsidian.unwrap().vault_path, "new-vault");
+        assert_eq!(saved.obsidian.unwrap().vault_path, "vault");
+        assert_eq!(result["obsidian"]["future"], json!({"keep": 7}));
+        assert_eq!(result["obsidian"]["captureNotePath"], "quotes.md");
 
         // Removing all entries must not resurrect disk-side entries.
         edits.ai_providers.clear();

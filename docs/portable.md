@@ -1,11 +1,101 @@
 # Select2AI portable preview — Windows x64
 
-Source version **0.3.0-alpha.28** (unsigned local preview, not tagged or
-published). The latest GitHub prerelease is alpha.26; repository access is
-required.
+Current source version: **0.5.1**, an unsigned local iteration.
+No commit, tag or GitHub publication is implied. Verification details are recorded
+in the external package-verification report and this delivery's summary.
 Exit the previous version from its tray before starting this one. Keep existing
-configuration/history backed up; no data is bundled with the download. See the
-[local iteration notes](releases/v0.3.0-alpha.27.md) for verification and limits.
+configuration/history backed up; no data is bundled with the download.
+
+## 截图识别与摘录（0.5.1）
+
+完整解压后，请保留 `Select2AI.exe` 同级的 **`ocr-runtime`**，供默认本地识别使用。运行库、模型和许可证均固定哈希，不依赖 PATH 或用户安装的 OCR。
+
+1. **设置 → Obsidian**：启用 vault，创建并保存摘录动作。
+2. **设置 → 截图 OCR**：默认选择“本地快速”，不需要排版 AI 提供商；识别一次后按文本块、段落和列表本地还原 Markdown。简单截图不再强制预览，低置信度等质量警告仍需核对。
+3. 复杂版面可选择“视觉还原”，配置支持图像输入的 OpenAI 兼容模型；专用 Qwen-OCR 选择对应适配器。明确勾选允许上传后，仅将框选裁剪 PNG 发送给该端点，一次完成识别与 Markdown 排版，不先跑本地 OCR。远程端点必须使用 HTTPS。
+4. “兼容模式”保留本地 OCR＋必要时文字 AI 排版。若目标动作含 AI 模板，仍执行该动作；只做摘要时可明确开启“跳过全文精排”，不会自动改变既有模板输入语义。
+5. 保存后热键和启用状态立即生效，默认 **Ctrl+Shift+O**。冻结画面绘制完成后才显示框选层，默认只见十字光标，不先显示黑底、提示条或全屏变暗；拖动后显示选区遮罩。Esc/右键取消，Tab 可唤出键盘坐标控件。按需开启保存前预览；识别与数字可能有错。
+6. 关闭窗口只隐藏任务；“取消识别”可取消提交前处理。本地 OCR 15 秒超时并回收 worker，视觉请求 30 秒超时；不自动重发或切换提供商。结果不确定时先核对笔记，不盲目追加。
+
+成功或取消后释放图片和编辑框正文；未解决任务及缓存只在内存，重启不恢复、不重发。更换模式、提供商选择或适配器会清除上传许可。首版仅单显示器内框选，不承诺复杂表格、多栏、低质或竖排中文的准确还原。
+
+自动测试包含协议/worker 超时取消、零云本地保存、专用 OCR 视觉 HTTP 契约、无效响应不写入、显式重试和缓存保存。真实云模型速度/准确率、物理热键拖选、混合 DPI 和 Obsidian 渲染仍需单独验收，不能以 loopback 通过替代。
+
+## 静默摘录工具栏（alpha.39）
+
+点击摘录动作后，进行中与成功状态不展开工具栏结果区、不显示忙碌文案，也不打开动作窗口；成功后静默收起。失败仍显示原因与手动重试入口。重复点击同一进行中或已成功的摘录不会重复写入；失败重试保留原请求与目标。
+
+## 自动继承上次设置（alpha.38）
+
+新便携包首次启动且本地没有 `config.json` 时，会自动寻找当前包、同级/上一级目录中的其他 Select2AI 包，以及普通版 `%APPDATA%\Select2AI`，选择最完整的一份复制到当前 `data\Select2AI`。已有配置永不替换；不复制聊天历史、WebView2 缓存或 Hermes 凭据。
+
+如果自动选择不符合预期，仍可在 **设置 → 通用 → 导入旧版设置** 中手动检查并导入；手动导入会先备份当前配置。
+
+## 紧凑工具栏（alpha.38）
+
+动作条不再显示横向滚动条，动作名称前的星星/图标已移除；按钮更紧凑。工具栏仍不可缩放，结果区只在限定高度内展开。
+
+## 无确认执行（alpha.37）
+
+划词动作点击后立即执行，不再弹出确认框。AI 动作仍使用设置中选定的提供商，并把本次端点/模型冻结到请求中。工具栏是固定条形，不能拖动缩放、最大化或最小化；结果区只在限定高度内展开。
+
+alpha.37 的 [可行性评估](plans/2026-10-23-ocr-obsidian-feasibility.md) 保留为历史设计；alpha.40 已加入本地 Tesseract 文字识别链，实际验证以本次记录为准。
+
+## 升级：导入旧版设置（alpha.36）
+
+便携版只读取 **EXE 同级 `data\Select2AI`**。把新版解压到新文件夹后不会看到旧版或普通版配置；旧文件仍在原目录，没有被删除。
+
+1. 完全退出旧版，并备份旧版文件夹。
+2. 打开 **设置 → 通用 → 导入旧版设置**，选择旧版程序文件夹（含 `portable.ini`）或它的 `data\Select2AI`。
+3. 点击 **检查来源**，核对 AI 提供商、动作、Profile、MCP 与 Obsidian 摘要；密钥值不会显示。
+4. 点击 **导入并备份** 并确认。当前配置会先保存为 `config.backup-YYYYMMDD-HHMMSS.json`。
+5. 核对密钥、vault 路径与动作后保存。
+
+设置导入包含提供商、动作、Profile、MCP、Obsidian 和热键；**不复制聊天历史、WebView2 缓存或 Hermes 加密凭据**。不会自动合并两个配置；当前配置缺少普通版中的 AI 端点/动作/Profile/MCP 时会显示提示，必须手动检查并确认。导入结果会列出实际数量；来源没有 AI 端点时会提醒改用普通版地址。
+
+## Obsidian 摘录（alpha.35）
+
+### 简单使用
+
+1. **设置 → Obsidian**：勾选启用，选择 vault，目标默认 `quotes.md`（vault 内相对 `.md` 路径）。
+2. 点击 **＋ 添加摘录动作**，在「划词动作」选择 **原文直存** 或 **AI 模板整理**，按需覆盖路径、原文格式和创建策略。新增动作默认原文直存，不改写已有动作。
+3. 原文直存无需模型或密钥，不调用 AI。需要 AI 时，先在 **设置 → AI 端点** 配置 OpenAI 兼容端点、模型及该提供商自己的 API key，再在动作中选择提供商或「继承默认提供商」。只支持 `/chat/completions` API，不使用 Pi/CLI，也不回退读取全局环境变量密钥。
+4. AI 模式直接选择「摘要＋原文」「要点＋原文」「翻译＋原文」预设，或编辑 Markdown 模板正文，无需配置 JSON。默认摘要要求不超过 60 个汉字，但不保证模型严格遵守字数。
+5. 点击底部 **保存**。返回来源应用选中文字，按住 Ctrl 至少 350 毫秒，点击 **摘录到 Obsidian**。动作立即执行，不再弹出确认框；AI 目标由设置中的提供商决定并冻结到本次请求。
+6. 成功后工具栏静默收起，不显示「打开笔记」入口。文件写入不需要插件或 Obsidian 运行；需要查看时自行在 Obsidian 中打开目标笔记。
+
+### 格式与模板
+
+- 原 `quote` 配置值不变，每次摘录一个 `[!note]` 卡片。AI 动作可设置独立的 **Callout 内容标题**，例如 `{{A succinct title for the following content}}`，与正文共用一次模型请求，替代浏览器窗口名；来源链接/标题仍按全局开关留在页脚。可点“预设：AI 标题＋原文”，只生成标题，正文为本地原样填入的 `{{text}}`。未配置标题字段时保留原来源标题及「原文」/「AI 整理」回退，不改写旧动作。
+- 动作的「Callout 卡片默认折叠」默认未勾选；勾选后输出 `[!note]-`。原文 `plain` 始终仅写所选原文，不包卡片、不附元数据、不补代码围栏。
+- **AI 模式始终包 Callout**，不受原文格式覆盖影响。外层卡片和页脚由程序生成；来源标题、安全链接、时间戳按全局开关显示，应用/文档来源有值时附加，空字段省略。
+- 模板只写卡片内部正文，不要写外层 `> [!note]`。例如：
+
+```markdown
+### 摘要
+{{用中文概括原文，不超过60个汉字，保留关键信息，不编造}}
+
+### 原文
+{{text}}
+```
+
+`{{text}}`、`{{title}}`、`{{url}}`、`{{source}}`、`{{timestamp}}` 由本地填入，不递归解释原文或生成文本中的占位符。其他非空 `{{指令}}` 或 `{{"指令"}}` 为 AI 槽位，1–32 个槽位在一次有界请求中生成。固定 Markdown 结构留在本地。`{{text}}` 不由模型改写；卡片内规范化换行，原文或模型片段若缺少代码围栏结束符，会在后续模板段落或页脚前补齐结构性结束符；纯原文不变。
+
+### 隐私、重试与验证边界
+
+AI 仅发送当前 `selectedText`、槽位任务和系统提示词，不发送 vault 内容、上下文、来源元数据或固定模板结构，不调用工具、不创建聊天。模板最多 32 KiB、源文沿用 512 KiB、输出最多 512 KiB、HTTP 响应最多 2 MiB，超时 120 秒。
+
+失败保留同一请求；原文、模板、提供商、写入目标和来源冻结。模型报错、槽位无效或输出截断时不写入；尚无有效结果时，手动重试会重新生成。生成成功后只重试缓存正文的写入，不再调用模型。缓存与任务快照只在内存，重启丢失且不恢复任务；独立持久化 journal 继续用于去重，但不自动重放不确定写入。结果不确定时先检查笔记；「放弃本次」和重启都不会撤销已经发生的写入。
+
+便携版数据独立，新包首次启动时的设置继承规则见前文；已有配置不会替换。外部编辑器未保存缓冲区和 Sync 仍可能覆盖文件；不承诺崩溃时 exactly-once。旧保存同名笔记会报错而非覆盖，旧绝对 `defaultFolder` 仍需手动迁移。截图预览属于截图链，现有选文摘录不增加通用 Preview、新会话导出、向量/embeddings 或 vault 索引。
+
+### 0.5.1 本地包与验证边界
+
+交付路径：`.amp/in/release-0.5.1/Select2AI-0.5.1-windows-x64-portable.zip`。精确校验值与实际验证结果以随附 `.sha256`、包外的 `package-verification.json` 及交付总结为准。打包仅复制固定 OCR 清单中的运行库、模型和许可证，不包含配置、历史或密钥。
+
+真实提供商的速度与识别质量、Obsidian 内 Callout 渲染、物理截图热键拖选和多显示器混合 DPI 仍需单独验收；自动测试的云端部分使用隔离 loopback 夹具，不上传用户画面。
+
+详见 [AI 摘录](implementation/obsidian-ai-capture.md)、[设置迁移](implementation/config-migration.md) 和 [OCR 可行性](plans/2026-10-23-ocr-obsidian-feasibility.md)。
 
 ## One launch entry point (alpha.26)
 
@@ -532,6 +622,7 @@ to selected text.
 
 - Windows x64 with Microsoft Edge WebView2 Runtime (normally present on Windows
   10/11). WebView2 is not bundled; machines without it need that prerequisite.
+- 截图 OCR 需要完整的 EXE 同级 `ocr-runtime`；英文和简体中文模型随完整便携包提供，不依赖 Windows OCR 语言包。清单固定第三方版本与来源；许可证和再分发条件见 `ocr-runtime/THIRD-PARTY-NOTICES.txt` 及 `licenses`。
 - No Rust or Tauri CLI is needed. HTTP API/MCP use does not need Node.js;
   stdio servers need their configured runtimes. Pi needs a compatible Pi/Node installation.
 - This is an unsigned prerelease, not a production installer.
@@ -546,7 +637,7 @@ to selected text.
   Word/Chrome context integration was tested in alpha.10, not revalidated in this
   iteration. Real Pi/Perplexity calls and physical Ctrl-hold still need manual testing.
 
-See `BUILD.txt` for the source revision, version and executable SHA256.
+See `BUILD.txt` for the source revision, version, executable SHA256 and pinned OCR manifest SHA256.
 
 If the Ctrl-hold menu does not appear, close other Select2AI/Praxis instances and
 test selected text in a normal, non-elevated source window. Inspect

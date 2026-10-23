@@ -38,7 +38,7 @@
       const config = o.getConfig() || {};
       const profile = o.getProfile() || config.promptProfiles?.find(p => p.id === config.defaultProfileId);
       return (profile?.actionIds || []).map(id => config.actionItems?.find(a => a.id === id))
-        .filter(a => a && a.enabled !== false && !a.searchEngine && a.type !== 'browser');
+        .filter(a => a && a.enabled !== false && a.obsidianCapture == null && !a.searchEngine && a.type !== 'browser');
     }
     function backend(ctx) {
       return ctx?.backendName || (ctx?.cli ? '自定义 CLI' : ctx?.opencode ? 'OpenCode' : ctx?.pi ? 'Pi RPC' : ctx?.mcpAnswer ? 'MCP · ' + ctx.mcpAnswer.serverId + ' / ' + ctx.mcpAnswer.toolName : 'API');
@@ -93,6 +93,13 @@
     // Avoid an unhandled rejection when no task is ever started.
     ready.catch(() => {});
     async function run(action, selectedText) {
+      // Recheck the current config too: an already-open menu can outlive a config refresh.
+      const current = o.getConfig()?.actionItems?.find(a => a.id === action.id);
+      if (action.obsidianCapture != null || current?.obsidianCapture != null) {
+        closeMenu();
+        try { o.onError?.('本地 Obsidian 摘录不支持消息动作'); } catch (_) { console.warn('MessageActions error callback failed'); }
+        return;
+      }
       if (active || !o.canRun()) return;
       ++epoch;
       // Chat-window actions dispatch to the action window; its responses never

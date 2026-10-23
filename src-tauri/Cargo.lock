@@ -3219,17 +3219,20 @@ dependencies = [
 
 [[package]]
 name = "select2ai-tauri"
-version = "0.3.0-alpha.33"
+version = "0.5.1"
 dependencies = [
  "arboard",
  "base64 0.22.1",
  "bytes",
+ "chrono",
  "futures-util",
+ "png 0.17.16",
  "regex",
  "reqwest 0.12.28",
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",

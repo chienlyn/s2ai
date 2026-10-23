@@ -39,11 +39,63 @@ pub struct AppConfig {
     pub auto_copy_action_selection: bool,
     #[serde(default)]
     pub obsidian: Option<crate::obsidian::ObsidianConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot: Option<ScreenshotConfig>,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), action_hotkey: default_action_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, auto_copy_chat_selection: false, auto_copy_action_selection: false, obsidian: None }
+        Self { action_items: default_actions(), chat_hotkey: default_chat_hotkey(), action_hotkey: default_action_hotkey(), ai_providers: vec![], default_provider_id: None, mcp_servers: vec![], prompt_profiles: vec![], default_profile_id: None, auto_copy_chat_selection: false, auto_copy_action_selection: false, obsidian: None, screenshot: None }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenshotMode {
+    #[default]
+    Local,
+    Vision,
+    TextAi,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VisionAdapter {
+    #[default]
+    General,
+    QwenOcr,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ScreenshotConfig {
+    pub enabled: bool,
+    pub hotkey: String,
+    pub language: String,
+    pub provider_id: Option<String>,
+    pub action_id: String,
+    pub preview_before_save: bool,
+    pub mode: ScreenshotMode,
+    pub vision_adapter: VisionAdapter,
+    pub allow_image_upload: bool,
+    /// Explicit opt-in: existing custom templates keep receiving typeset text.
+    pub skip_typesetting_for_ai: bool,
+}
+
+impl Default for ScreenshotConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            hotkey: "CommandOrControl+Shift+O".into(),
+            language: "chi_sim+eng".into(),
+            provider_id: None,
+            action_id: String::new(),
+            preview_before_save: false,
+            mode: ScreenshotMode::Local,
+            vision_adapter: VisionAdapter::General,
+            allow_image_upload: false,
+            skip_typesetting_for_ai: false,
+        }
     }
 }
 
@@ -102,6 +154,8 @@ pub struct ActionItem {
     pub cli: Option<crate::cli::CliConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub obsidian_capture: Option<crate::obsidian_capture::CaptureAction>,
 
     /// Freeform actions carry no prompt template; the first turn is the user's
     /// typed instruction with the selection quoted as a reference block.
