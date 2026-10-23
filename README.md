@@ -1,9 +1,101 @@
 # Select2AI — native Windows AI desktop assistant
 
 Windows x64 desktop assistant built with Rust, Tauri v2 and system WebView2.
-Select text for contextual AI actions, chat through API/Pi/OpenCode/custom CLI
-Profiles, preview session artifacts, and connect persistent Hermes role Bots.
-This unsigned alpha retains the Praxis reading view and local conversation history.
+The public core provides selection actions, editable prompts, ordinary API chat,
+Profiles, local history and browser/native context. Advanced workflows are built
+by the separate local `hupomnema-pro` assembly; the core does not include their implementations.
+Both remain unsigned local builds, not a newly published release.
+
+## Core and Pro builds
+
+The public core is Apache-2.0 and builds independently of private sources:
+
+```powershell
+npm ci
+cargo test --manifest-path src-tauri/Cargo.toml --lib -- --test-threads=1
+cargo build --release --manifest-path src-tauri/Cargo.toml
+node tests/test-modules-ui.cjs
+$env:TAURI_TEST_MODE='core'
+$env:TAURI_TEST_EXE=(Resolve-Path src-tauri/target/release/select2ai-tauri.exe).Path
+node tests/test-core-pro-ui.cjs
+```
+
+Cargo rebuilds the matching embedded frontend automatically. Pro owns MCP,
+local CLI/Pi/OpenCode, independent Hermes Bots, and Obsidian/screenshot OCR.
+Those Rust implementations and frontend slots live in the adjacent private
+repository; the public app exposes the `HostExtension` assembly contract.
+Pro supplies its own Tauri context/assets and an Ed25519 verification public key.
+No signing private key is read or packaged by either application build.
+
+Installing Pro normally uses the same `Select2AI` data root and first creates
+a SQLite-aware upgrade backup. Module enablement, license entitlement and
+compiled availability remain separate. Release Pro requires a valid license;
+importing one does not enable all modules. Only explicit debug `development`
+builds retain development authorization. Expiry preserves preferences/data.
+Unavailable historical backends are read-only, never silently replaced by API.
+
+For different portable directories, General settings can inspect and stage
+settings plus local history for replacement on restart. Existing files are
+backed up first; missing source databases leave the corresponding current data
+untouched. License files, module preferences, environment/DPAPI credentials,
+WebView data and external vaults are not imported. Do not run Core and Pro
+against the same data root simultaneously.
+
+The feature-preview and release-history sections below include historical
+Pro-capable builds, not features included in the public Core package. Current
+edition boundaries and validation limits are in [the modularization plan](docs/plans/2026-10-23-core-pro-modularization.md).
+
+### Core updates and edition alignment
+
+The maintenance target is **one core, two assemblies**: implement shared behavior
+once in the public core, then rebuild and validate both editions against the same
+reviewed core snapshot. Already installed binaries do not gain a fix until rebuilt
+and delivered. This is not automatic two-edition release synchronization.
+
+The alignment mechanisms now live in code:
+- Pro directly depends on `select2ai_core`; Core has no reverse private dependency.
+- Shared frontend JavaScript is identical in both assemblies. Core owns ordinary
+  toolbar dispatch, search, close/refresh/busy, action creation and API labels.
+  Pro registers capabilities; builds reject nonempty slot fallbacks and detected
+  core-handler redeclarations/monkeypatches using AST ownership checks.
+- Both Cargo build scripts capture versioned source identities; Pro validates its
+  explicitly approved Core pin even for direct Cargo calls. All-file source hashes
+  include docs/tools; the obsolete generated `build-provenance.json` is excluded.
+- EXEs embed Core/assembly/contract/version/frontend identities and return them via
+  `--build-info` before data access. Post-Cargo verification, receipts and packaging
+  compare that actual EXE with current inputs; a new sidecar cannot bless an old EXE.
+- Private `node scripts/verify-release.cjs` builds both editions, runs required
+  library/frontend/source-negative/paired real-EXE scenarios, and checks common
+  Core hash, contract hash and version. It writes `passed.json` only after every
+  required step and final source/EXE check; failures write `failure.json` instead.
+
+After reviewing intended source changes, explicitly accept the new Core snapshot
+with the private `node scripts/pin-core.cjs --record`, then run the private gate.
+It requires Windows/WebView2, Node 22.13+, prepared pinned OCR resources and an
+explicit `TAURI_TEST_SIGNING_KEY` path used only by isolated license tests.
+It never auto-pins or offers a skip-tests success path. Independent Core build:
+
+```powershell
+cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+node scripts/source-provenance.cjs verify --edition core --profile release --exe src-tauri/target/release/select2ai-tauri.exe
+```
+
+Scope limits remain: `build.rs` checks resource preparation, not completion of
+rustc/linking; post-Cargo/current-input verification is mandatory for release
+evidence. These checks prevent accidental stale/mixed trusted local builds, not
+malicious source/toolchain patches or changes reverted between samples. AST
+ownership is not a JavaScript sandbox or exhaustive semantic equivalence proof.
+The local paired gate is not remote dual-repository CI or automatic publishing;
+public CI still covers Core only. Detailed implementation and test scope are in
+[the alignment plan](docs/plans/2026-10-23-core-pro-modularization.md#七持续对齐三项约束实施本轮).
+Existing binaries do not gain fixes until rebuilt and delivered. Do not describe
+an unrun/failed local gate or an older artifact as a verified current pair.
+
+Recorded local baseline: `alignment-20261024-03` passed all 20 required steps
+for 0.5.1 release Core/Pro, with matching Core/contract identities and post-run
+receipt checks. This is evidence for that recorded snapshot, not subsequent edits.
+The cleanup follow-up and its required fresh verification are tracked in the plan.
+
 
 ## Project structure
 
@@ -741,28 +833,25 @@ npm ci                          # local Markdown/Mermaid build dependencies
 cargo tauri dev                  # or: cargo tauri build --no-bundle
 ```
 
-Requires Node.js, Rust and the Windows SDK. Tauri CLI builds run the frontend
-build automatically. For direct Cargo builds, run `npm run build` first.
+Requires Node.js, Rust and the Windows SDK. Both direct Cargo and Tauri builds
+generate the edition-matched frontend automatically.
 
-`prepare-ocr-runtime.cjs` downloads only pinned assets at build time and requires
-the matching licensed Visual Studio 2022 CRT redist (14.44.35112). A different
-machine can supply its directory with `--visual-studio-redist <CRT folder>`;
-missing or different DLLs fail rather than substituting another runtime. End
-users of the complete portable folder do not need that developer toolchain.
+Core does not use an OCR runtime. Use the independent Core commands above for
+Core builds and base UI acceptance. The legacy broad `test-ui.cjs` is not the
+current two-edition release gate; it includes historical advanced workflows.
+
+For Pro OCR, prepare resources in the public checkout:
 
 ```powershell
-npm run build
 node scripts\prepare-ocr-runtime.cjs
-cargo test --manifest-path src-tauri\Cargo.toml
-cargo build --release --manifest-path src-tauri\Cargo.toml
-New-Item -ItemType Directory -Force src-tauri\target\release\ocr-runtime | Out-Null
-Copy-Item .amp\in\ocr-runtime\* src-tauri\target\release\ocr-runtime -Recurse -Force
-$env:TAURI_TEST_EXE=(Resolve-Path src-tauri\target\release\select2ai-tauri.exe).Path
-node tests\test-screenshot-ui.cjs
-Remove-Item Env:TAURI_TEST_EXE
-node tests\test-storage.cjs       # Windows storage/launch acceptance; Node 24
-node tests\test-ui.cjs
 ```
+
+The preparation tool downloads pinned assets and requires the matching licensed
+Visual Studio 2022 CRT redist (14.44.35112). A different machine may supply
+`--visual-studio-redist <CRT folder>`; missing/different DLLs fail closed.
+Then use the adjacent [Pro README](../hupomnema-pro/README.md#core-update-alignment-one-core-two-locally-verified-assemblies)
+for explicit pin approval and the complete local gate. Its OCR step targets the
+Pro EXE and is worker-only; it does not certify native screenshot interaction.
 
 The storage acceptance starts the same EXE with and without a portable marker,
 uses only disposable seeded data, verifies directory isolation and the real
@@ -814,27 +903,26 @@ since the hook deliberately rejects injected Ctrl.
 
 ## Build a portable ZIP
 
-After preparing the pinned runtime and building the release executable:
+After building and verifying the current Core release executable:
 
 ```powershell
-.\scripts\package-portable.ps1 -OutputDirectory .amp\in\release-0.5.1
-node tests\test-portable-package.cjs .amp\in\release-0.5.1\Select2AI-0.5.1-windows-x64-portable.zip --ui
+.\scripts\package-portable.ps1 -Edition core -OutputDirectory .amp\in\release-0.5.1-core
+node tests\test-portable-package.cjs .amp\in\release-0.5.1-core\Select2AI-0.5.1-core-windows-x64-portable.zip
 ```
 
-Use a fresh output directory if that version already exists. The script checks
-the executable version, the source-pinned OCR manifest and every runtime/model/
-license hash before copying only listed assets with the EXE, portable marker,
-companion extension, instructions and build provenance. Missing or changed assets
-stop packaging. It generates a ZIP checksum and never copies app-data. The package
-test verifies runtime hashes and absence of user data; `--ui` runs disposable
-Obsidian and screenshot acceptance against the extracted EXE. Screenshot acceptance
-exercises both local zero-model saving and explicit vision loopback failure/retry.
+Use a fresh output directory. Core packaging does not require OCR resources and
+the Core package test must not use `--ui` (that option runs advanced Pro scenarios).
+Pro packaging must explicitly set `-Edition pro`, `-ProSourceDirectory`, the Pro
+`-ExePath` and `-OcrRuntimeDirectory`; see the adjacent Pro checkout and
+[portable documentation](docs/portable.md). No new ZIP is implied by these examples.
 
-`.github/workflows/build.yml` currently runs on pushes to the legacy `main` branch
-and manual dispatch, not on the default `master` branch. This release uses the
-local Windows build; no CI run is implied by a `master` push or version tag. CI
-builds the frontend, runs noninteractive Rust tests, builds the release executable
-and uploads the portable ZIP plus checksum as `Select2AI-windows-x64-portable`.
-Interactive Word/UIA and Chrome/WebView2 verification must run on a Windows
-desktop as described above; CI does not substitute for those tests. GitHub
-Releases are published separately after desktop verification.
+Packaging verifies actual EXE identity against current source/frontend and,
+when supplied, `-ReceiptPath`; it rejects stale/mixed inputs, produces a checksum
+and never copies app-data. Pro additionally verifies pinned OCR/model/license
+assets. A passing local gate does not itself execute or approve external publishing.
+
+`.github/workflows/build.yml` listens to pushes and pull requests on both `main`
+and `master`, plus manual dispatch. Public CI builds Core only and uploads
+`Select2AI-core-windows-x64-portable`. This describes configuration, not a claim
+that a remote CI run passed. Interactive Word/UIA, native selection and physical
+desktop verification remain separate; GitHub Releases require separate approval.

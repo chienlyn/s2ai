@@ -5,8 +5,28 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../frontend/settings.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const {build, defaultOverlay} = require('../scripts/build.cjs');
+const scratchRoot = path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT || path.join(__dirname, '../.amp/in'));
+fs.mkdirSync(scratchRoot, {recursive:true});
+const scratch = fs.mkdtempSync(path.join(scratchRoot, 'obsidian-settings-smoke-'));
+const outputDirectory = path.join(scratch, 'pro');
+const artifactDirectory = path.resolve(process.env.TAURI_TEST_ARTIFACT_DIR || process.env.ARTIFACT_DIR || path.join(scratch, 'artifacts'));
+fs.mkdirSync(artifactDirectory, {recursive:true});
+const reportPath = path.join(artifactDirectory, 'obsidian-settings-smoke.json');
+fs.rmSync(reportPath, {force:true});
+const buildMetadata = build({edition:'pro',output:outputDirectory,overlayPath:process.env.CORE_PRO_FRONTEND_OVERLAY || defaultOverlay,quiet:true});
+assert.equal(buildMetadata.edition, 'pro');
+const html = fs.readFileSync(path.join(outputDirectory, 'settings.html'), 'utf8');
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(match => {
+  const src = match[1].match(/\bsrc=["']([^"']+)["']/i)?.[1];
+  if (!src) return {name:'settings.html:inline',source:match[2]};
+  assert.match(src, /^[\w.-]+\.js$/, 'Only local built settings scripts may execute');
+  return {name:src,source:fs.readFileSync(path.join(outputDirectory, src), 'utf8')};
+});
+for (const name of ['modules.js','extension-registry.js','pro-modules.js']) assert.ok(scripts.some(script => script.name === name), 'Built settings loads '+name);
+// IPC snapshot fixture only: production Modules/Extensions retain their real guards.
+const moduleSnapshot = () => ({revision:1,edition:'pro',development:false,license:{state:'valid'},
+  modules:['mcp','local-agents','hermes','obsidian'].map(id => ({id,available:true,entitled:true,enabled:true,active:true}))});
 const clone = value => JSON.parse(JSON.stringify(value));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const defaults = {
@@ -78,7 +98,10 @@ async function harness(obsidian = null, omit = false, extra = {}) {
       if (/^#[\w-]+$/.test(selector)) return this.getElementById(selector.slice(1));
       throw Error('Unsupported mock selector: ' + selector);
     },
-    querySelectorAll() { return []; },
+    querySelectorAll(selector) {
+      if (selector === '.nav [role=tab]') return [...elements.values()].filter(element => element.getAttribute('role') === 'tab');
+      return [];
+    },
     createElement(tag) { const el = new Element(tag); el.ownerDocument = document; return el; }
   };
   for (const element of elements.values()) element.ownerDocument = document;
@@ -87,6 +110,7 @@ async function harness(obsidian = null, omit = false, extra = {}) {
   const calls = [];
   const confirmations = [];
   const handlers = {
+    get_modules: moduleSnapshot,
     get_config: () => clone(config),
     save_config: () => null,
     get_storage_info: () => ({ portable: false, dataDirectory: 'fixture', webviewDirectory: 'fixture' }),
@@ -111,10 +135,13 @@ async function harness(obsidian = null, omit = false, extra = {}) {
     parent: { __TAURI__: { core: { invoke }, event: { listen: () => {} } } },
     confirm: text => { confirmations.push(text); return false; }
   };
-  const context = vm.createContext({ window, document, console, TextEncoder, crypto:require('node:crypto').webcrypto, Option:function(text, value) { const el = new Element('option'); el.textContent = text; el.value = value; return el; } });
+  Object.assign(window, {window,document,console,TextEncoder,setTimeout,clearTimeout,crypto:require('node:crypto').webcrypto,
+    Option:function(text, value) { const el = new Element('option'); el.textContent = text; el.value = value; return el; }});
+  const context = vm.createContext(window);
   const run = code => vm.runInContext(code, context, { timeout: 1000 });
-  vm.runInContext(script, context, { filename: 'settings.html', timeout: 1000 });
-  await tick();
+  for (const script of scripts) vm.runInContext(script.source, context, { filename:script.name, timeout:1000 });
+  await window.Modules.ready(); await tick();
+  assert.equal(window.Modules.active('obsidian'), true, 'Real Modules accepts the Pro snapshot fixture');
   assert.equal(elements.get('msg').textContent, '', 'Settings startup must succeed');
   const get = id => document.getElementById(id);
   return {
@@ -683,5 +710,7 @@ function assertBusy(h, busy) {
   assert.equal(shot.get('screenshot-providerId').disabled,true);
   assert.equal(shot.get('screenshot-allowImageUpload').disabled,true);
 
+  fs.writeFileSync(reportPath, JSON.stringify({passed:true,scope:'Mock IPC/DOM; real built Pro scripts and module guards',outputDirectory,buildMetadata}, null, 2)+'\n');
+  console.log('Evidence: '+reportPath);
   console.log('PASS: AI explicit opt-in, provider/body template roundtrip, preset persistence, automatic Callout/footer guidance, folding boolean validation, UTF-8 byte/slot limits and malformed slots; Phase-2 opt-in dedicated local cards, overrides/inheritance, conflict validation, legacy Profile unlinking; Obsidian tab/keyboard, defaults/save, migration, checks, pinned confirmed draft writes, absolute receipt path validation, target mismatch rejection, all in-flight outcomes retained across edits, no auto-retry, cancellation/errors, narrow-screen CSS and accessible labels. Mock IPC only; no real UI or config writes.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

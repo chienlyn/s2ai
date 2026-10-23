@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS hermes_connection (
 
 // Re-export: the struct definitions have exactly one owner (hermes.rs); IPC and
 // tests may name them via session:: without importing hermes internals.
-pub use crate::hermes::{BotConversation, BotCreate, BotStoredRow, HermesConnectionConfig};
+pub use crate::native_shared::{BotConversation, BotCreate, BotStoredRow, HermesConnectionConfig};
 
 fn table_columns(conn: &Connection, table: &str) -> Result<Vec<String>, String> {
     conn.prepare(&format!("PRAGMA table_info({table})")).map_err(|e| e.to_string())?
@@ -107,7 +107,7 @@ pub struct SessionWithMessages {
     pub messages: Vec<ChatMessage>,
     pub action_context: Option<crate::ai::ActionContext>,
     pub profile_snapshot: Option<crate::ai::PromptProfile>,
-    pub opencode_session: Option<crate::opencode::NativeSession>,
+    pub opencode_session: Option<crate::native_shared::NativeSession>,
 }
 
 fn db_path() -> std::path::PathBuf {
@@ -138,7 +138,7 @@ impl SessionStore {
     /// Constructor seam for per-instance tests (T1 review): open the store at
     /// an explicit path instead of the process-global APPDATA-derived one.
     /// Same migration + WAL setup as `open()`.
-    pub(crate) fn open_at(path: &std::path::Path) -> Result<Self, String> {
+    pub fn open_at(path: &std::path::Path) -> Result<Self, String> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
@@ -264,7 +264,7 @@ impl SessionStore {
     }
 
     /// The native branch must never advance without its corresponding final answer.
-    pub fn complete_opencode(&self, id: &str, text: String, native: &crate::opencode::NativeSession) -> Result<(), String> {
+    pub fn complete_opencode(&self, id: &str, text: String, native: &crate::native_shared::NativeSession) -> Result<(), String> {
         let transaction = self.conn.unchecked_transaction().map_err(|e|e.to_string())?;
         self.append(id,"action",&[ChatMessage{role:"assistant".into(),content:text}])?;
         self.conn.execute("UPDATE sessions SET opencode_session=? WHERE id=?",
@@ -711,14 +711,14 @@ mod tests {
         )").unwrap();
         let store=SessionStore{conn};
         store.append("native","action",&[ChatMessage{role:"user".into(),content:"TC-7391".into()}]).unwrap();
-        let first=crate::opencode::NativeSession{id:"ses_first".into(),directory:"owned-directory".into(),synced_messages:2};
+        let first=crate::native_shared::NativeSession{id:"ses_first".into(),directory:"owned-directory".into(),synced_messages:2};
         store.complete_opencode("native","final answer".into(),&first).unwrap();
         let saved=store.get("native").unwrap().unwrap();
         assert_eq!(saved.messages.len(),2);assert_eq!(saved.messages[1].content,"final answer");
         assert_eq!(saved.opencode_session.unwrap().id,"ses_first");
         // Force the native-state write to fail after the answer update.
         store.conn.execute_batch("CREATE TRIGGER reject_native BEFORE UPDATE OF opencode_session ON sessions BEGIN SELECT RAISE(FAIL,'fixture write failure'); END").unwrap();
-        let next=crate::opencode::NativeSession{id:"ses_next".into(),directory:first.directory.clone(),synced_messages:4};
+        let next=crate::native_shared::NativeSession{id:"ses_next".into(),directory:first.directory.clone(),synced_messages:4};
         assert!(store.complete_opencode("native","must roll back".into(),&next).is_err());
         let saved=store.get("native").unwrap().unwrap();
         assert_eq!(saved.messages.len(),2);assert_eq!(saved.opencode_session.unwrap().id,"ses_first");
@@ -771,10 +771,10 @@ mod tests {
 
         // Deterministic remote naming: 'bot-<hex>' → 's2ai-bot-bot-<hex>' (design §2.3).
         assert_eq!(SessionStore::remote_profile_name("bot-a1b2"), "s2ai-bot-bot-a1b2");
-        let create = crate::hermes::BotCreate {
+        let create = crate::native_shared::BotCreate {
             name: "Librarian".into(), soul: "You keep the library.".into(),
             provider: Some("openai".into()), model: Some("gpt-5".into()),
-            tool_policy: crate::hermes::BotToolPolicy {
+            tool_policy: crate::native_shared::BotToolPolicy {
                 disabled_skills: vec!["web".into()],
                 enabled_toolsets: None, enabled_mcp_servers: None,
             },

@@ -2,6 +2,9 @@
 <html>
 <head>
   <meta charset="utf-8"/>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
   <style>
     * { box-sizing:border-box; }
     body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; color-scheme:light; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
@@ -63,11 +66,10 @@
   <nav class="nav" role="tablist" aria-label="设置分类">
     <button id="tab-ai" role="tab" aria-controls="panel-ai" aria-selected="true" onclick="setTab('ai')">AI 端点</button>
     <button id="tab-actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
-    <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
+    <!-- @pro-slot settings-pro-1 --><!-- @end-pro-slot settings-pro-1 -->
     <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
-    <button id="tab-bots" role="tab" aria-controls="panel-bots" aria-selected="false" tabindex="-1" onclick="setTab('bots')">Bots</button>
-    <button id="tab-obsidian" role="tab" aria-controls="panel-obsidian" aria-selected="false" tabindex="-1" onclick="setTab('obsidian')">Obsidian</button>
-    <button id="tab-screenshot" role="tab" aria-controls="panel-screenshot" aria-selected="false" tabindex="-1" onclick="setTab('screenshot'); renderScreenshot()">截图 OCR</button>
+    <!-- @pro-slot settings-pro-2 --><!-- @end-pro-slot settings-pro-2 -->
+    <button id="tab-modules" role="tab" aria-controls="panel-modules" aria-selected="false" tabindex="-1" onclick="setTab('modules')">模块</button>
     <button id="tab-general" role="tab" aria-controls="panel-general" aria-selected="false" tabindex="-1" onclick="setTab('general')">通用</button>
   </nav>
   <main id="content">
@@ -80,104 +82,21 @@
   <h3 id="actions-heading">划词动作</h3>
   <div id="actions"></div>
   <button class="ghost" onclick="addAction()">+ 添加动作</button>
-  <button class="ghost" id="add-cli" onclick="addAction(true)">+ 自定义 CLI 示例</button>
+    <!-- @pro-slot settings-pro-3 --><!-- @end-pro-slot settings-pro-3 -->
   </section>
-  <section id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" hidden>
-  <h3>MCP 服务器</h3>
-  <div id="mcps"></div>
-  <button class="ghost" onclick="addMcp()">+ 添加 MCP</button>
-  </section>
+    <!-- @pro-slot settings-pro-4 --><!-- @end-pro-slot settings-pro-4 -->
   <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
     <h3>聊天 Profiles</h3>
-    <p>在此配置聊天后端、工具来源与消息右键动作。切换 Profile 开始新会话；历史保留首次发送时的配置快照。</p>
+    <p>配置聊天提示词、模型与消息右键动作。切换 Profile 开始新会话；历史保留首次发送时的配置快照。</p>
     <div id="profiles"></div>
     <button class="ghost" onclick="addProfile()">+ 添加 Profile</button>
   </section>
-  <section id="panel-bots" role="tabpanel" aria-labelledby="tab-bots" hidden>
-    <h3>Hermes Bots</h3>
-    <div class="prov" id="hermes-conn">
-      <summary>Hermes 连接</summary>
-      <p>连接 Hermes dashboard/desktop 服务（/api/ws）。优先读取指定环境变量；本机/SSH 隧道使用 SELECT2AI_HERMES_TOKEN 时，也支持已有的 Windows 加密凭据，直接启动 EXE 即可。Token 不会显示或明文保存；远程连接须使用 wss://。</p>
-      <label>服务端点<input id="hermes-endpoint" placeholder="ws://127.0.0.1:8642/api/ws 或 wss://…"/></label>
-      <label>Token 环境变量名<input id="hermes-envvar" placeholder="_SESSION_TOKEN"/></label>
-      <div class="row">
-        <button class="test" id="hermes-save" onclick="saveHermesConfig()">保存并连接</button>
-        <button class="test" id="hermes-reconnect" onclick="reconnectHermes()">重新连接</button>
-      </div>
-      <p id="hermes-state" role="status">状态：未加载</p>
-      <p id="hermes-error" class="msg err" role="alert" hidden></p>
-    </div>
-    <div id="model-guard"></div>
-    <div id="bots"></div>
-    <button class="ghost" onclick="addBot()">+ 新建 Bot</button>
-  </section>
-  <section id="panel-obsidian" role="tabpanel" aria-labelledby="tab-obsidian" hidden>
-    <h3>Obsidian</h3>
-    <div class="prov">
-      <label><input id="obsidian-enabled" type="checkbox"/> 启用 Obsidian</label>
-      <label for="obsidian-vaultPath">Vault 文件夹（绝对路径）</label>
-      <div class="row">
-        <input id="obsidian-vaultPath" type="text"/>
-        <button class="test" id="obsidian-choose" onclick="chooseObsidianVault()">选择 vault</button>
-      </div>
-      <label for="obsidian-captureNotePath">摘录笔记路径（相对 vault）</label>
-      <input id="obsidian-captureNotePath" type="text"/>
-      <label for="obsidian-captureFormat">摘录格式</label>
-      <select id="obsidian-captureFormat"><option value="quote">Callout 卡片（原文）</option><option value="plain">仅原文（纯文本）</option></select>
-      <label><input id="obsidian-createIfMissing" type="checkbox"/> 笔记不存在时创建</label>
-      <label><input id="obsidian-createParentFolders" type="checkbox"/> 创建缺失的父文件夹</label>
-      <label><input id="obsidian-includeSourceTitle" type="checkbox"/> 包含来源标题</label>
-      <label><input id="obsidian-includeSourceLink" type="checkbox"/> 包含来源链接</label>
-      <label><input id="obsidian-includeTimestamp" type="checkbox"/> 包含时间戳</label>
-      <label for="obsidian-sessionFolder">会话文件夹（相对 vault）</label>
-      <input id="obsidian-sessionFolder" type="text" aria-describedby="obsidian-session-help"/>
-      <p id="obsidian-session-help">sessionFolder 仅供阶段 3 的会话导出使用，本阶段不生效。</p>
-      <label for="obsidian-defaultFolder">旧模板输出文件夹 defaultFolder（相对 vault）</label>
-      <input id="obsidian-defaultFolder" type="text" aria-describedby="obsidian-legacy-help obsidian-migration"/>
-      <p id="obsidian-legacy-help">默认 Clippings/AI，供旧模板保存使用，不是本次摘录目标。旧值不会自动迁移或重定向。</p>
-      <p id="obsidian-migration" role="status" hidden></p>
-      <div class="row">
-        <button class="test" id="obsidian-check" onclick="checkObsidianConfig()">检查配置（不写文件）</button>
-        <button class="test" id="obsidian-test" onclick="testObsidianCapture()">测试写入（会修改文件）</button>
-      </div>
-      <div id="obsidian-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></div>
-      <div id="obsidian-write-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></div>
-      <p>检查不能确保 ACL 权限下实际可写。测试使用当前未保存的草稿，测试文字由后端生成，不会保存配置；写入前会确认实际绝对目标。</p>
-      <p>外部编辑器或 Obsidian Sync 并发修改存在冲突风险，检查不是锁或写入保证；测试期间请暂停同步和外部编辑。</p>
-      <p>摘录动作可显式选择 AI 模板整理；新动作默认原文直存。related 索引尚未实现，现有聊天导出仍是旧功能。</p>
-      <button class="ghost" id="obsidian-add-action" onclick="addObsidianAction()">+ 添加摘录动作</button>
-      <p>仅主动添加本地摘录动作，不会改写现有动作。请在底部点击“保存”后生效；覆盖项在“划词动作”中编辑。阶段 2 不提供消息收藏或 Profile 关联。</p>
-    </div>
-  </section>
-  <section id="panel-screenshot" role="tabpanel" aria-labelledby="tab-screenshot" hidden>
-    <h3>截图 OCR → Obsidian</h3>
-    <div class="prov">
-      <label><input id="screenshot-enabled" type="checkbox"/> 启用截图 OCR</label>
-      <label for="screenshot-hotkey">截图热键（保存后立即生效，可留空）</label>
-      <input id="screenshot-hotkey" type="text"/>
-      <label for="screenshot-mode">处理方式</label>
-      <select id="screenshot-mode">
-        <option value="local">本地快速：OCR＋本地排版，零云调用</option>
-        <option value="vision">视觉还原：一次看图识别＋Markdown 排版</option>
-        <option value="textAi">兼容模式：本地 OCR，必要时 AI 文字排版</option>
-      </select>
-      <label for="screenshot-language">本地 OCR 语言</label>
-      <select id="screenshot-language"><option value="chi_sim+eng">简体中文＋英文</option><option value="chi_sim">简体中文</option><option value="eng">英文</option></select>
-      <label for="screenshot-providerId">视觉 / 文字排版提供商（本地模式不需要）</label>
-      <select id="screenshot-providerId"></select>
-      <label for="screenshot-visionAdapter">视觉接口类型</label>
-      <select id="screenshot-visionAdapter"><option value="general">通用 OpenAI 兼容视觉模型</option><option value="qwenOcr">Qwen-OCR 专用模型（不发送 System Message）</option></select>
-      <label><input id="screenshot-allowImageUpload" type="checkbox"/> 我允许将框选后的裁剪图发送至上面所选提供商；不会发送整屏或 vault 内容</label>
-      <label for="screenshot-actionId">Obsidian 摘录动作</label>
-      <select id="screenshot-actionId"></select>
-      <label><input id="screenshot-previewBeforeSave" type="checkbox"/> 保存前预览并编辑</label>
-      <label><input id="screenshot-skipTypesettingForAi" type="checkbox"/> 本地 OCR 后直接执行 AI 摘录动作，跳过全文精排（适合只做摘要；会改变该动作收到的输入排版）</label>
-      <p id="screenshot-mode-help">默认本地快速模式不上传截图、不调用排版模型。复杂表格、多栏可明确切换视觉还原；一次请求直接返回 Markdown。识别可能出错，关键数字建议开启预览。</p>
-      <p>先点击底部“保存”，再使用已保存的配置开始截图。未启用预览时，排版完成后自动保存。</p>
-      <button class="test" id="screenshot-start" onclick="startScreenshot()">按已保存设置开始截图</button>
-      <button class="ghost" id="screenshot-reopen" onclick="reopenScreenshot()">查看进行中 / 待处理截图</button>
-      <div id="screenshot-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></div>
-    </div>
+    <!-- @pro-slot settings-pro-5 --><!-- @end-pro-slot settings-pro-5 -->
+  <section id="panel-modules" role="tabpanel" aria-labelledby="tab-modules" hidden>
+    <h3>模块</h3>
+    <p id="modules-summary" role="status">正在读取模块状态…</p>
+    <div id="modules-list"></div>
+    <!-- @pro-slot settings-pro-6 --><!-- @end-pro-slot settings-pro-6 -->
   </section>
   <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
     <h3>窗口交互</h3>
@@ -191,6 +110,7 @@
       <label>WebView2 目录<p id="storage-webview"></p></label>
       <button class="test" id="open-data" onclick="openDataDirectory()" disabled>打开数据目录</button>
       <p>统一双击 Select2AI.exe 启动。有 portable.ini 时使用 EXE 旁的 data；否则使用 Windows 用户目录。不会自动搬移或合并数据。更改标记须先完全退出程序；请先备份所需数据。Hermes 加密凭据仍绑定本机 Windows 用户。</p>
+      <p id="core-pro-note">Pro 工作流需另行下载安装；基础版的划词与普通聊天不受影响。</p>
     </div>
     <h3>导入旧版设置</h3>
     <div class="prov">
@@ -211,6 +131,15 @@
       <p id="migration-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></p>
       <p>只替换设置：AI 提供商、划词动作、Profile、MCP 与 Obsidian。聊天历史、WebView2 缓存和 Hermes 加密凭据不复制；当前配置会先备份为同目录的 config.backup-时间.json。导入后请核对密钥、路径和动作，再点击保存。</p>
     </div>
+    <h3>导入设置与本地历史（重启生效）</h3>
+    <div class="prov">
+      <p>从旧版数据目录暂存设置、聊天历史与本地写入回执。来源存在的文件将整体替换当前文件，不合并；来源缺少的数据库保留当前数据。许可证、模块开关、系统凭据与外部 vault 不导入。</p>
+      <label for="data-import-folder">旧版文件夹或数据目录</label>
+      <div class="row"><input id="data-import-folder" type="text"/><button class="test" id="data-import-choose" onclick="chooseDataImport()">选择文件夹</button></div>
+      <div class="row"><button class="test" id="data-import-inspect" onclick="inspectDataImport()">检查设置与历史</button><button class="test" id="data-import-stage" onclick="stageDataImport()" disabled>暂存导入，重启生效</button></div>
+      <pre id="data-import-summary" class="import-summary" hidden></pre>
+      <p id="data-import-result" class="msg" role="status" aria-live="polite"></p>
+    </div>
     <h3>文字选择</h3>
     <div class="prov">
       <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 在聊天窗口选中消息正文后自动复制</label>
@@ -225,13 +154,16 @@
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
   </div>
   <script>
-    const { invoke } = window.parent.__TAURI__.core;
+    const invoke = Modules.invoke;
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     let tab = 'ai';
-    const tabIds = ['ai', 'actions', 'mcp', 'profiles', 'bots', 'obsidian', 'screenshot', 'general'];
+    const tabModules = {mcp:'mcp',bots:'hermes',obsidian:'obsidian',screenshot:'obsidian'};
+    const tabIds = [...document.querySelectorAll('.nav [role=tab]')].map(button=>button.id.slice(4));
+    const visibleTabs = () => tabIds.filter(id=>(id!=='modules'||Modules.snapshot?.edition==='pro')&&(!tabModules[id] || Modules.active(tabModules[id])));
     const positions = Object.fromEntries(tabIds.map(id => [id, 0]));
     function setTab(next) {
+      if (!visibleTabs().includes(next)) next='modules';
       positions[tab] = document.getElementById('content').scrollTop;
       tab = next;
       for (const id of tabIds) {
@@ -246,11 +178,13 @@
     document.querySelector('.nav').addEventListener('keydown', event => {
       const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
       if (!step && event.key !== 'Home' && event.key !== 'End') return;
-      const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabIds.length-1 : (tabIds.indexOf(tab)+step+tabIds.length)%tabIds.length;
-      event.preventDefault(); setTab(tabIds[index]); document.getElementById('tab-'+tab).focus();
+      const available=visibleTabs();
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? available.length-1 : (available.indexOf(tab)+step+available.length)%available.length;
+      event.preventDefault(); setTab(available[index]); document.getElementById('tab-'+tab).focus();
     });
 
     async function load() {
+      await Modules.ready();
       cfg = await invoke('get_config');
       document.getElementById('auto-copy-chat').checked=!!cfg.autoCopyChatSelection;
       document.getElementById('auto-copy-action').checked=!!cfg.autoCopyActionSelection;
@@ -262,204 +196,7 @@
       renderScreenshot();
     }
 
-    // Defaults are display-only; untouched legacy/null configuration stays opaque.
-    const screenshotDefaults = Object.freeze({enabled:false, hotkey:'CommandOrControl+Shift+O', language:'chi_sim+eng', providerId:null, actionId:'', previewBeforeSave:false, mode:'local', visionAdapter:'general', allowImageUpload:false, skipTypesettingForAi:false});
-    let screenshotSettingsBusy = false;
-    function screenshotDraft() { return {...screenshotDefaults, ...cfg.screenshot}; }
-    function editScreenshot(key, value) {
-      cfg.screenshot = {...(cfg.screenshot || {}), [key]:value};
-      if (['mode','providerId','visionAdapter'].includes(key)) {
-        cfg.screenshot.allowImageUpload = false;
-        renderScreenshot();
-      }
-    }
-    function renderScreenshot() {
-      const draft = screenshotDraft();
-      for (const key of ['enabled','hotkey','language','previewBeforeSave','mode','visionAdapter','allowImageUpload','skipTypesettingForAi']) {
-        const field = document.getElementById('screenshot-'+key), checkbox = typeof screenshotDefaults[key] === 'boolean';
-        if (checkbox) field.checked = !!draft[key]; else field.value = draft[key] ?? '';
-        field[checkbox ? 'onchange' : 'oninput'] = () => editScreenshot(key, checkbox ? field.checked : field.value);
-      }
-      for (const [key, entries, placeholder] of [
-        ['providerId', cfg.aiProviders || [], '默认 AI 提供商'],
-        ['actionId', (cfg.actionItems || []).filter(a => a.enabled && a.obsidianCapture != null), '请选择 Obsidian 摘录动作']
-      ]) {
-        const field = document.getElementById('screenshot-'+key), selected = draft[key] ?? '';
-        field.replaceChildren(); field.add(new Option(placeholder, ''));
-        for (const entry of entries) field.add(new Option(entry.name || entry.id, entry.id));
-        if (selected && !entries.some(entry => entry.id === selected)) field.add(new Option('不可用（已删除或停用）：'+selected, selected));
-        field.value = selected;
-        field.onchange = () => editScreenshot(key, key === 'providerId' && !field.value ? null : field.value);
-      }
-      const vision = draft.mode === 'vision';
-      document.getElementById('screenshot-language').disabled = vision;
-      document.getElementById('screenshot-providerId').disabled = draft.mode === 'local';
-      document.getElementById('screenshot-visionAdapter').disabled = !vision;
-      document.getElementById('screenshot-allowImageUpload').disabled = !vision;
-      document.getElementById('screenshot-skipTypesettingForAi').disabled = vision;
-      document.getElementById('screenshot-mode-help').textContent = vision
-        ? '仅上传框选裁剪图。请为所选端点配置真正支持图像输入的模型（如 Qwen-OCR / Flash-Lite）；不自动下载、切换提供商或重复识别。若动作另有 AI 模板，仍会执行该动作。'
-        : draft.mode === 'local' ? '本地识别和排版，零排版模型调用。复杂版面或低置信度会提示核对，不会自动上传。AI 摘录动作仍按其配置发送文字。'
-        : '本地识别；能本地排版时直接完成，否则仅发送 OCR 文字和行坐标，不发送原图。';
-    }
-    async function screenshotSettingsCommand(command) {
-      if (screenshotSettingsBusy) return;
-      screenshotSettingsBusy = true;
-      document.getElementById('screenshot-start').disabled = true;
-      document.getElementById('screenshot-reopen').disabled = true;
-      const status = document.getElementById('screenshot-result');
-      status.textContent = '正在打开截图任务…';
-      try {
-        await invoke(command);
-        status.textContent = '截图窗口已打开；关闭窗口后可从此处重新打开待处理任务。';
-      } catch (error) { status.textContent = '无法打开截图任务：'+error; }
-      finally {
-        screenshotSettingsBusy = false;
-        document.getElementById('screenshot-start').disabled = false;
-        document.getElementById('screenshot-reopen').disabled = false;
-      }
-    }
-    function startScreenshot() { return screenshotSettingsCommand('start_screenshot'); }
-    function reopenScreenshot() { return screenshotSettingsCommand('screenshot_show'); }
-    window.parent.__TAURI__.event?.listen('screenshot-start-error', event => {
-      document.getElementById('screenshot-result').textContent = '截图启动失败：'+String(event.payload)+'。请核对已保存的热键、OCR 语言、AI 提供商和摘录动作后重试。';
-    });
-
-    // Defaults are a view only: saving an untouched null/missing object must retain it.
-    const obsidianDefaults = Object.freeze({
-      enabled:false, vaultPath:'', captureNotePath:'quotes.md', captureFormat:'quote',
-      createIfMissing:true, createParentFolders:false, includeSourceTitle:true,
-      includeSourceLink:true, includeTimestamp:true, sessionFolder:'AI/Sessions',
-      defaultFolder:'Clippings/AI'
-    });
-    let obsidianRevision = 0;
-    let obsidianBusy = false;
-    let obsidianRequestSequence = 0;
-    function obsidianDraft() {
-      const draft = {...obsidianDefaults, ...cfg.obsidian};
-      for (const [key, fallback] of Object.entries(obsidianDefaults)) {
-        if (typeof draft[key] !== typeof fallback) draft[key] = fallback;
-      }
-      if (!['quote', 'plain'].includes(draft.captureFormat)) draft.captureFormat = 'quote';
-      return JSON.parse(JSON.stringify(draft));
-    }
-    function obsidianMessage(text, kind = '') {
-      const el = document.getElementById('obsidian-result');
-      el.textContent = text;
-      el.className = 'msg' + (kind ? ' '+kind : '');
-    }
-    function obsidianMigration() {
-      const folder = obsidianDraft().defaultFolder;
-      const unsafe = /^[a-z]:|^[\\/\\\\]|^[~]/i.test(folder) || folder.split(/[\\/\\\\]/).includes('..');
-      const el = document.getElementById('obsidian-migration');
-      el.hidden = !unsafe;
-      el.textContent = unsafe ? '迁移提示：旧 defaultFolder 是绝对路径或包含越界路径段。请核对并手动改为 vault 内的相对路径；不会静默重定向，旧值仍予保留。' : '';
-    }
-    function editObsidian(key, value) {
-      if (!Object.hasOwn(obsidianDefaults, key) || typeof value !== typeof obsidianDefaults[key]) return;
-      if (key === 'captureFormat' && !['quote', 'plain'].includes(value)) return;
-      if (!cfg.obsidian) cfg.obsidian = {};
-      cfg.obsidian[key] = value;
-      obsidianRevision++;
-      obsidianMessage('');
-      obsidianMigration();
-    }
-    function renderObsidian() {
-      const draft = obsidianDraft();
-      for (const [key, fallback] of Object.entries(obsidianDefaults)) {
-        const field = document.getElementById('obsidian-'+key);
-        const checkbox = typeof fallback === 'boolean';
-        if (checkbox) field.checked = draft[key]; else field.value = draft[key];
-        field[checkbox || key === 'captureFormat' ? 'onchange' : 'oninput'] = () => editObsidian(key, checkbox ? field.checked : field.value);
-      }
-      obsidianRevision++;
-      obsidianMessage('');
-      obsidianMigration();
-    }
-    function setObsidianBusy(busy) {
-      obsidianBusy = busy;
-      for (const id of ['choose', 'check', 'test']) document.getElementById('obsidian-'+id).disabled = busy;
-    }
-    async function chooseObsidianVault() {
-      if (obsidianBusy) return;
-      setObsidianBusy(true);
-      const revision = obsidianRevision;
-      try {
-        const path = await invoke('choose_obsidian_vault');
-        if (revision !== obsidianRevision) return;
-        if (typeof path === 'string') {
-          document.getElementById('obsidian-vaultPath').value = path;
-          editObsidian('vaultPath', path);
-        }
-      } catch (error) { obsidianMessage('选择 vault 失败：'+error, 'err'); }
-      finally { setObsidianBusy(false); }
-    }
-    function obsidianCheckText(result) {
-      return 'Vault：'+result.vaultPath+'\n相对目标：'+result.relativePath+'\n实际绝对目标：'+result.absolutePath+
-        '\n文件存在：'+(result.exists ? '是' : '否')+'；父文件夹存在：'+(result.parentExists ? '是' : '否')+
-        (result.warnings.length ? '\n警告：'+result.warnings.join('\n') : '')+'\n检查不写文件，不能确保 ACL 权限下实际可写。';
-    }
-    function isObsidianAbsolutePath(path) {
-      return typeof path === 'string' && !/[\u0000-\u001f\u007f]/.test(path) && /^(?:[a-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+(?:[\\/]|$)|\/)/i.test(path);
-    }
-    function obsidianWriteMessage(text, kind, expectedAbsolutePath) {
-      // Write receipts are independent of draft/check state, including later edits.
-      const el = document.getElementById('obsidian-write-result');
-      el.textContent = '原草稿/原目标的操作结果，不代表当前设置已检查。\n原确认目标：'+expectedAbsolutePath+'\n'+text;
-      el.className = 'msg '+kind;
-    }
-    async function runObsidianCheck(snapshot) {
-      const result = await invoke('check_obsidian_config', {config:snapshot});
-      // Never offer a write without the backend's resolved absolute target.
-      if (!result || !isObsidianAbsolutePath(result.absolutePath) || !Array.isArray(result.warnings)) throw Error('后端未返回有效的绝对目标和检查结果');
-      return result;
-    }
-    async function checkObsidianConfig() {
-      if (obsidianBusy) return;
-      setObsidianBusy(true);
-      const revision = obsidianRevision;
-      obsidianMessage('正在检查（不写文件）…');
-      try {
-        const result = await runObsidianCheck(obsidianDraft());
-        if (revision === obsidianRevision) obsidianMessage(obsidianCheckText(result));
-      } catch (error) { if (revision === obsidianRevision) obsidianMessage('检查失败：'+error, 'err'); }
-      finally { setObsidianBusy(false); }
-    }
-    async function testObsidianCapture() {
-      if (obsidianBusy) return;
-      setObsidianBusy(true);
-      const revision = obsidianRevision;
-      const snapshot = obsidianDraft();
-      let writeStarted = false;
-      let expectedAbsolutePath;
-      obsidianMessage('正在检查测试写入目标…');
-      try {
-        const checked = await runObsidianCheck(snapshot);
-        if (revision !== obsidianRevision) return;
-        obsidianMessage(obsidianCheckText(checked));
-        if (!window.confirm('测试写入会修改文件（可能创建或追加），测试文字由后端生成。\n实际绝对目标：\n'+checked.absolutePath+'\n\n'+obsidianCheckText(checked)+'\n外部编辑 / Sync 可能产生冲突。是否继续？')) {
-          obsidianMessage('已取消测试写入；未写入文件。');
-          return;
-        }
-        if (revision !== obsidianRevision) return;
-        const requestId = typeof window.crypto?.randomUUID === 'function' ? window.crypto.randomUUID() : 'obsidian-'+Date.now()+'-'+(++obsidianRequestSequence)+'-'+Math.random().toString(36).slice(2);
-        expectedAbsolutePath = checked.absolutePath;
-        writeStarted = true;
-        const result = await invoke('test_obsidian_capture', {config:snapshot, requestId, expectedAbsolutePath});
-        // Once issued, an operation must report its outcome even if the draft changed.
-        if (!result || result.requestId !== requestId || !['written', 'alreadyWritten', 'uncertain'].includes(result.status)) throw Error('写入回执无效，不能确认文件状态');
-        if (!isObsidianAbsolutePath(result.absolutePath)) throw Error('写入回执缺少有效绝对路径，不能确认文件状态');
-        if (result.absolutePath !== expectedAbsolutePath) throw Error('写入回执目标与确认目标不一致，不能确认文件状态。\n回执绝对目标：'+result.absolutePath);
-        if (result.status === 'uncertain') {
-          obsidianWriteMessage('测试写入结果不确定（uncertain），不能视为成功。请检查实际文件，勿直接重试，以免重复写入。\n回执绝对目标：'+result.absolutePath, 'err', expectedAbsolutePath);
-        } else {
-          obsidianWriteMessage((result.status === 'alreadyWritten' ? '此请求此前已写入（alreadyWritten）' : '测试写入成功（written）')+'\n实际绝对目标：'+result.absolutePath+'\n相对路径：'+result.relativePath+'\n操作：'+result.operation+'；字节数：'+result.bytesWritten+'\n仅测试草稿，未保存配置。', 'ok', expectedAbsolutePath);
-        }
-      } catch (error) {
-        if (writeStarted) obsidianWriteMessage('测试写入失败或回执不能确认，文件状态可能不确定；请检查实际文件，勿直接重试，以免重复写入：'+error, 'err', expectedAbsolutePath);
-        else if (revision === obsidianRevision) obsidianMessage('测试前检查失败，未写入文件：'+error, 'err');
-      } finally { setObsidianBusy(false); }
-    }
+    /* @pro-slot settings-pro-7 *//* @end-pro-slot settings-pro-7 */
 
     async function loadStorage() {
       try {
@@ -588,6 +325,22 @@
       } finally { setMigrationBusy(false); loadStorage(); }
     }
 
+    let dataImportChecked=null,dataImportBusy=false;
+    const dataImportField=()=>document.getElementById('data-import-folder');
+    const dataImportResult=()=>document.getElementById('data-import-result');
+    function dataImportSummary(summary){return '来源：'+summary.sourceDirectory+'\n'+summary.files.map(file=>file.name+' · '+(file.action==='replace'?'整体替换':'保留当前')+(file.sourcePresent?' · '+file.bytes+' 字节':'（来源不存在）')).join('\n')+'\n'+(summary.notes||[]).join('\n')+'\n不导入：'+(summary.excluded||[]).join('、');}
+    function setDataImportBusy(value){dataImportBusy=value;for(const id of ['choose','inspect'])document.getElementById('data-import-'+id).disabled=value;document.getElementById('data-import-stage').disabled=value||!dataImportChecked;}
+    dataImportField().oninput=()=>{dataImportChecked=null;document.getElementById('data-import-stage').disabled=true;document.getElementById('data-import-summary').hidden=true;};
+    async function chooseDataImport(){if(dataImportBusy)return;try{const folder=await invoke('choose_config_folder');if(typeof folder==='string'){dataImportField().value=folder;dataImportField().oninput();}}catch(error){dataImportResult().textContent=String(error)}}
+    async function inspectDataImport(){
+      if(dataImportBusy)return;const folder=dataImportField().value.trim();if(!folder){dataImportResult().textContent='请选择来源目录';return}dataImportChecked=null;setDataImportBusy(true);
+      try{const summary=await invoke('inspect_data_import',{folder});if(dataImportField().value.trim()!==folder)return;dataImportChecked={folder,summary};const panel=document.getElementById('data-import-summary');panel.textContent=dataImportSummary(summary);panel.hidden=false;dataImportResult().textContent='检查完成。请核对文件替换范围，暂存后须重启生效。';}catch(error){dataImportResult().textContent='检查失败：'+error}finally{setDataImportBusy(false)}
+    }
+    async function stageDataImport(){
+      if(dataImportBusy)return;const checked=dataImportChecked;if(!checked||dataImportField().value.trim()!==checked.folder)return;
+      if(!confirm('将暂存以下导入，重启时备份并整体替换来源存在的文件，不合并。来源缺少的数据库保留当前数据。当前会话暂不改变；重启后本地历史可能被来源历史替换。\n\n'+dataImportSummary(checked.summary)+'\n\n确认暂存并在之后手动重启？'))return;
+      setDataImportBusy(true);try{const receipt=await invoke('stage_data_import',{folder:checked.folder});dataImportChecked=null;document.getElementById('data-import-summary').textContent=dataImportSummary(receipt.summary);dataImportResult().textContent='已暂存导入（'+receipt.id+'）。请退出并重新启动应用后生效。暂存目录：'+receipt.stagePath;}catch(error){dataImportResult().textContent='暂存失败：'+error}finally{setDataImportBusy(false)}
+    }
     async function openDataDirectory() {
       try { await invoke('open_data_directory'); }
       catch (error) {
@@ -597,8 +350,10 @@
       }
     }
     function renderProfiles() {
+      if(!cfg.promptProfiles)return;
       const list = document.getElementById('profiles'); list.replaceChildren();
       cfg.promptProfiles.forEach((p,i) => {
+        if(!Modules.permits(p))return;
         const card = document.createElement('details'); card.className='prov'; card.dataset.id=p.id; card.open=i===0;
         const summary = document.createElement('summary'); summary.textContent=p.name || p.id; card.append(summary);
         const remove = document.createElement('button'); remove.className='del'; remove.textContent='删除';
@@ -611,24 +366,7 @@
         }
         const defLabel=document.createElement('label'), radio=document.createElement('input'); radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
         radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 默认 Profile'); card.append(defLabel);
-        const backendGroup=document.createElement('details');backendGroup.dataset.group='backend';
-        const backendTitle=document.createElement('summary');backendTitle.textContent='执行后端';backendGroup.append(backendTitle);card.append(backendGroup);
-        const resources=document.createElement('details');resources.dataset.group='resources';
-        const resourcesTitle=document.createElement('summary');resourcesTitle.textContent='工具与资源';resources.append(resourcesTitle);card.append(resources);
-        const nativeInfo=document.createElement('p');nativeInfo.textContent='Pi 研究模式使用其配置目录的 MCP、工具与技能；OpenCode 使用内置工具及执行后端中明确选中的专用配置 MCP，可关闭内置 Exa 搜索；自定义 CLI 自管资源。应用 MCP 不会再次注入。';resources.append(nativeInfo);
-        const mcpList=document.createElement('div');resources.append(mcpList);
-        const syncResources=()=>{const native=!!(p.pi||p.opencode||p.cli);nativeInfo.hidden=!native;mcpList.hidden=native;card.querySelector('[data-field=modelOverride]').parentElement.hidden=native};
-        renderActionBackend(p,backendGroup,true,syncResources);syncResources();
-        const heading=document.createElement('label'); heading.textContent='关联 MCP（应用 AI API）'; mcpList.append(heading);
-        const servers = new Map(cfg.mcpServers.map(s=>[s.id,s]));
-        for(const id of p.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
-        for(const s of servers.values()) {
-          const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id;
-          box.checked=(p.mcpServerIds||[]).includes(s.id);
-          box.onchange=()=>{p.mcpServerIds=(p.mcpServerIds||[]).filter(id=>id!==s.id); if(box.checked) p.mcpServerIds.push(s.id)};
-          label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除；关联将报错）')); mcpList.append(label);
-        }
-        if(!servers.size) mcpList.append('请先在 MCP 服务器分类添加服务器。');
+        /* @pro-slot settings-pro-8 *//* @end-pro-slot settings-pro-8 */
         const actionsGroup=document.createElement('details');actionsGroup.dataset.group='actions';
         const actionsTitle=document.createElement('summary');actionsTitle.textContent='消息右键动作';actionsGroup.append(actionsTitle);card.append(actionsGroup);
         const actionList=document.createElement('div');actionsGroup.append(actionList);
@@ -637,6 +375,7 @@
           const ids=[...p.actionIds,...cfg.actionItems.filter(a=>!a.searchEngine && a.obsidianCapture == null && !p.actionIds.includes(a.id)).map(a=>a.id)];
           for(const id of ids) {
             const action=cfg.actionItems.find(a=>a.id===id), row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.dataset.action=id;box.checked=p.actionIds.includes(id);
+            if(action && !Modules.permits(action))continue;
             const local = action?.obsidianCapture != null;
             box.disabled = local && !box.checked;
             box.onchange=()=>{p.actionIds=p.actionIds.filter(a=>a!==id);if(box.checked && !local)p.actionIds.push(id);fillActions()};
@@ -661,6 +400,7 @@
       const opened = new Set([...list.querySelectorAll('details[open]')].map(c=>c.dataset.id));
       const initial = !list.children.length; list.replaceChildren();
       cfg.actionItems.forEach((action, i) => {
+        if(!Modules.permits(action))return;
         const card = document.createElement('details'); card.className = 'prov'; card.dataset.id = action.id; card.open = initial ? i === 0 : opened.has(action.id);
         const summary = document.createElement('summary'); summary.textContent = action.name || action.id; card.append(summary);
         const remove = document.createElement('button'); remove.className = 'del'; remove.textContent = '删除'; remove.disabled = action.isBuiltIn;
@@ -668,8 +408,8 @@
         const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; }; card.append(name);
         const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
         enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
-        if (action.obsidianCapture != null) renderObsidianAction(action, card);
-        else {
+        /* @pro-slot settings-pro-9 *//* @end-pro-slot settings-pro-9 */
+        if (!Extensions.call('settings.actionEditor',action,card)) {
           const label = document.createElement('label'), field = document.createElement(action.searchEngine ? 'input' : 'textarea');
           const search = field.tagName === 'INPUT'; label.textContent = search ? '搜索引擎（name|https://…{{queryString}}）' : '提示词（支持 {{text}}、{{context}}）';
           if (!search) field.rows = 4;
@@ -713,307 +453,13 @@
         list.append(card);
       });
     }
-    function addObsidianAction() {
-      const id = typeof window.crypto?.randomUUID === 'function' ? window.crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2);
-      cfg.actionItems.push({id:'obsidian-'+id, enabled:true, isBuiltIn:false, name:'摘录到 Obsidian', obsidianCapture:{}});
-      renderActions(); renderProfiles(); setTab('actions');
-      document.getElementById('actions').lastElementChild.open = true;
-      document.getElementById('msg').textContent = '已添加摘录动作；请点击底部“保存”后生效。';
-    }
-    function renderObsidianAction(action, card) {
-      const capture = action.obsidianCapture;
-      const badge = document.createElement('p'); badge.textContent = capture.ai != null ? 'AI 模板 · Obsidian 摘录' : '本地动作 · Obsidian 摘录（不调用模型）'; card.append(badge);
-      const modeLabel = document.createElement('label'); modeLabel.textContent = '摘录模式';
-      const mode = document.createElement('select'); mode.dataset.field = 'obsidian-mode';
-      mode.add(new Option('原文直存', 'local')); mode.add(new Option('AI 模板整理', 'ai'));
-      mode.value = capture.ai != null ? 'ai' : 'local';
-      mode.onchange = () => {
-        if (mode.value === 'ai' && capture.ai == null) capture.ai = {template:obsidianAiPresets.summary};
-        else if (mode.value === 'local') delete capture.ai;
-        renderActions();
-      };
-      modeLabel.append(mode); card.append(modeLabel);
-      if (capture.ai != null) renderObsidianAi(capture.ai, card);
-      const label = document.createElement('label'); label.textContent = '笔记路径覆盖（相对 vault；留空删除字段，继承全局）';
-      const path = document.createElement('input'); path.dataset.field = 'obsidian-notePath'; path.value = capture.notePath ?? '';
-      path.oninput = () => { if (path.value.trim()) capture.notePath = path.value; else delete capture.notePath; };
-      label.append(path); card.append(label);
-      for (const [key, title, choices] of [
-        ['format', '原文直存格式覆盖', [['', '继承全局'], ['quote', '原文卡片（callout）'], ['plain', '仅原文（纯文本）']]],
-        ['createIfMissing', '创建策略覆盖', [['', '继承全局'], ['true', '笔记不存在时创建'], ['false', '笔记不存在时报错']]]
-      ]) {
-        if (key === 'format' && capture.ai != null) continue;
-        const label = document.createElement('label'); label.textContent = title;
-        const field = document.createElement('select'); field.dataset.field = 'obsidian-'+key;
-        for (const [value, text] of choices) field.add(new Option(text, value));
-        field.value = capture[key] === undefined ? '' : String(capture[key]);
-        field.onchange = () => { if (field.value === '') delete capture[key]; else capture[key] = key === 'createIfMissing' ? field.value === 'true' : field.value; };
-        label.append(field); card.append(label);
-      }
-      const foldedLabel = document.createElement('label'), folded = document.createElement('input');
-      folded.type = 'checkbox'; folded.dataset.field = 'obsidian-collapsed'; folded.checked = capture.collapsed === true;
-      folded.onchange = () => capture.collapsed = folded.checked;
-      foldedLabel.append(folded, ' Callout 卡片默认折叠（未勾选则展开；纯文本不适用）'); card.append(foldedLabel);
-      const help = document.createElement('p');
-      help.textContent = '原文卡片及 AI 整理均自动包裹为 Callout；AI 模式始终使用卡片。可在 AI 设置中单独配置内容标题，标题与正文指令合并为一次 AI 请求；不配置时沿用来源标题。元数据页脚按全局来源标题、链接和时间戳开关自动附加。';
-      card.append(help);
-    }
-    const obsidianAiPresets = Object.freeze({
-      summary:'### 摘要\n\n{{用中文概括原文，不超过60个汉字，保留关键信息，不编造}}\n\n### 原文\n\n{{text}}',
-      outline:'### 要点\n\n{{用中文以 Markdown 列表整理原文要点，保留关键事实和限定条件，不编造}}\n\n### 原文\n\n{{text}}',
-      translation:'### 译文\n\n{{将中文原文译为自然准确的美式英语；若原文为英文则译为简体中文，保留事实、数字和语气，只输出译文}}\n\n### 原文\n\n{{text}}'
-    });
-    function validateObsidianAi(ai) {
-      if (!ai || typeof ai !== 'object' || Array.isArray(ai)) throw Error('AI 模板配置必须是对象');
-      if (ai.providerId !== undefined && (typeof ai.providerId !== 'string' || !ai.providerId.trim())) throw Error('AI providerId 不允许为空，请选择默认提供商');
-      if (ai.providerId !== undefined && !cfg.aiProviders.some(p => p.id === ai.providerId)) throw Error('AI 提供商不存在，请重新选择');
-
-      if (typeof ai.template !== 'string' || !ai.template.trim() || new TextEncoder().encode(ai.template).length > 32768) throw Error('AI 模板必须是非空字符串且不超过 32768 字节（UTF-8）');
-      if (ai.titleTemplate !== undefined && (typeof ai.titleTemplate !== 'string' || !ai.titleTemplate.trim() || new TextEncoder().encode(ai.titleTemplate).length > 2048)) throw Error('Callout 标题模板必须非空且不超过 2048 UTF-8 字节');
-      let instructions = 0;
-      const scan = text => {
-        let position = 0;
-        while (position < text.length) {
-          const start = text.indexOf('{{', position), stray = text.indexOf('}}', position);
-          if (stray !== -1 && (start === -1 || stray < start)) throw Error('模板占位符未闭合或嵌套');
-          if (start === -1) break;
-          const end = text.indexOf('}}', start + 2);
-          if (end === -1 || text.slice(start + 2, end).includes('{{')) throw Error('模板占位符未闭合或嵌套');
-          const slot = text.slice(start + 2, end).trim();
-          if (!slot) throw Error('模板占位符不能为空');
-          if (!['text','title','url','source','timestamp'].includes(slot)) instructions++;
-          position = end + 2;
-        }
-      };
-      scan(ai.template);
-      if (ai.titleTemplate !== undefined) scan(ai.titleTemplate);
-      if (instructions < 1 || instructions > 32) throw Error('AI 指令占位符必须为 1–32 个（保留字段不计入）');
-    }
-    function renderObsidianAi(ai, card) {
-      const panel = document.createElement('fieldset');
-      const legend = document.createElement('legend'); legend.textContent = 'AI 模板整理'; panel.append(legend);
-      const providerLabel = document.createElement('label'); providerLabel.textContent = 'AI 提供商';
-      const provider = document.createElement('select'); provider.dataset.field = 'obsidian-ai-providerId';
-      provider.add(new Option('继承默认提供商', ''));
-      for (const p of cfg.aiProviders) provider.add(new Option(p.name || p.id, p.id));
-      if (ai.providerId && !cfg.aiProviders.some(p => p.id === ai.providerId)) provider.add(new Option('未找到：'+ai.providerId, ai.providerId));
-      provider.value = ai.providerId ?? '';
-      provider.onchange = () => { if (provider.value) ai.providerId = provider.value; else delete ai.providerId; };
-      providerLabel.append(provider); panel.append(providerLabel);
-
-      const titleLabel = document.createElement('label'); titleLabel.textContent = 'Callout 内容标题（可选；支持 {{AI 指令}}；与正文共用一次请求）';
-      const title = document.createElement('input'); title.dataset.field = 'obsidian-ai-titleTemplate';
-      title.placeholder = '{{A succinct title for the following content}}'; title.value = ai.titleTemplate ?? '';
-      title.oninput = () => { if (title.value.trim()) ai.titleTemplate = title.value; else delete ai.titleTemplate; };
-      titleLabel.append(title); panel.append(titleLabel);
-      const titleOnly = document.createElement('button'); titleOnly.className = 'ghost'; titleOnly.textContent = '预设：AI 标题＋原文';
-      titleOnly.onclick = () => {
-        ai.titleTemplate = '{{A succinct title for the following content}}'; title.value = ai.titleTemplate;
-        ai.template = '{{text}}'; template.value = ai.template;
-      };
-      panel.append(titleOnly);
-
-      const templateLabel = document.createElement('label'); templateLabel.textContent = '模板（最多 32768 UTF-8 字节）';
-      const template = document.createElement('textarea'); template.dataset.field = 'obsidian-ai-template'; template.rows = 8; template.placeholder = '### 摘要\n{{用中文概括原文}}\n\n### 原文\n{{text}}'; template.value = ai.template ?? '';
-      template.oninput = () => ai.template = template.value; templateLabel.append(template); panel.append(templateLabel);
-      for (const [kind, title] of [['summary','预设：摘要＋原文'], ['outline','预设：要点＋原文'], ['translation','预设：翻译＋原文']]) {
-        const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title;
-        button.onclick = () => { ai.template = obsidianAiPresets[kind]; template.value = ai.template; };
-        panel.append(button);
-      }
-      const help = document.createElement('p');
-      help.textContent = '{{text}} 原样填入所选原文；{{title}} 填入来源标题；{{url}} 填入来源 URL；{{source}} 填入来源标识；{{timestamp}} 填入摘录时的时间戳。这些保留字段由程序确定性填入。其他任意非空 {{中文指令}}（标题和正文合计 1–32 个）由一次 AI 请求生成。独立标题字段支持 {{A succinct title for the following content}}，生成单行内容标题替代浏览器窗口名；留空沿用来源标题。正文模板只控制卡片内部，不要写 > [!note]，外层 Callout 和元数据页脚自动添加。摘要预设不保证模型严格遵守字数。保存时基本检查，最终校验以后端为准。';
-      const privacy = document.createElement('p'); privacy.textContent = '网络与隐私：所选文本和模板中的用户指令会发送至所选 AI 提供商的配置端点和模型；输入原文仅限当前所选文本，不发送 vault 内容、上下文或工具数据，不调用工具、不创建聊天。来源字段仅本地填入。点击摘录动作后即执行。原文直存不联网。';
-      panel.append(help, privacy); card.append(panel);
-    }
-    function renderActionBackend(action, card, profile = false, onChange = () => {}) {
-      const label=document.createElement('label'); label.textContent='执行后端';
-      const backend=document.createElement('select'); backend.dataset.field='backend';
-      backend.add(new Option('现有 AI / MCP','api')); backend.add(new Option('Pi RPC','pi')); if(!profile)backend.add(new Option('MCP 直接回答（如 Perplexity）','mcp'));
-      backend.add(new Option('OpenCode','opencode')); backend.add(new Option('自定义 CLI（stdin / stdout）','cli'));
-      backend.value=action.cli?'cli':action.opencode?'opencode':action.mcpAnswer?'mcp':action.pi?'pi':'api'; label.append(backend); card.append(label);
-      const panel=document.createElement('div'); card.append(panel);
-      let draft=action.pi||{research:false,launcher:'',nodePath:'',agentDirectory:'',provider:'',model:'',timeoutSeconds:120};
-      const opencode=action.opencode||{launcher:'',nodePath:'',profileDirectory:'',model:'',tools:false,timeoutSeconds:120};
-      const cli=action.cli||{launcher:'',nodePath:'',args:[],workingDirectory:'',model:'',timeoutSeconds:120};
-      const direct=action.mcpAnswer||{serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
-      const detected=document.createElement('p');detected.dataset.field='backend-detection';detected.setAttribute('role','status');detected.hidden=true;card.append(detected);
-      backend.onchange=async()=>{
-        const kind=backend.value;
-        action.pi=kind==='pi'?draft:null;action.opencode=kind==='opencode'?opencode:null;action.cli=kind==='cli'?cli:null;action.mcpAnswer=kind==='mcp'?direct:null;showBackend();
-        onChange();detected.hidden=!['pi','opencode'].includes(kind);if(detected.hidden)return;
-        detected.textContent='正在检测本机配置…';
-        try {
-          const defaults=(await invoke('get_backend_defaults'))[kind]||{};
-          if(!card.isConnected || backend.value!==kind)return;
-          const target=kind==='pi'?draft:opencode;
-          const fields=kind==='pi'?['launcher','nodePath','agentDirectory','provider','model']:['launcher','nodePath','profileDirectory','model'];
-          for(const key of fields)if(!String(target[key]||'').trim() && defaults[key]) {
-            if(key==='nodePath' && /\.exe$/i.test(target.launcher))continue;
-            if(key==='model' && kind==='opencode' && target.profileDirectory!==defaults.profileDirectory)continue;
-            if(kind==='pi' && key==='provider' && target.model && target.model!==defaults.model)continue;
-            if(kind==='pi' && key==='model' && target.provider && target.provider!==defaults.provider)continue;
-            target[key]=defaults[key];const field=panel.querySelector('[data-field="'+kind+'-'+key+'"]');if(field)field.value=target[key];
-          }
-          const required=kind==='pi'?['launcher','agentDirectory']:['launcher','profileDirectory','model'];
-          const missing=required.filter(key=>!String(target[key]||'').trim());
-          detected.textContent=missing.length?'未找到完整本机配置，请补充：'+missing.join('、'):'已补全可检测的空字段；请核对后保存。';
-        } catch(e) {if(backend.value===kind)detected.textContent='本机检测失败，请手动填写配置。'}
-      };
-      function showBackend() {
-        panel.replaceChildren();
-        if(action.cli) {
-          const help=document.createElement('p');help.textContent='仅用于可信的非交互 CLI：UTF-8 stdin 输入任务，stdout 返回纯文本 / Markdown；追问重放带角色的 JSON 历史，不恢复 CLI 原生会话。参数按字符串数组原样传递，不替换提示词，不自动调用 shell；模型以 SELECT2AI_MODEL 环境变量传入，参数中可用 {{model}} 引用。stderr 不作为回答显示；退出码 0 且非空输出才保存。';panel.append(help);
-          const warning=document.createElement('p');warning.textContent='警告：继承应用环境和用户 CLI 配置，以当前用户权限运行，可联网、执行命令及读写文件，无逐次审批；独立工作目录不是沙箱。不支持需要终端交互的 CLI。不要在参数中填写密钥；配置完成后再启用此动作。';panel.append(warning);
-          for(const [key,title,hint] of [
-            ['launcher','CLI 启动文件（绝对路径）','可信 .exe / .js / .mjs；不支持 .cmd / .ps1'],
-            ['nodePath','Node 可执行文件（仅 JavaScript 入口使用）','原生 EXE 留空；JS 留空使用 node.exe'],
-            ['workingDirectory','工作目录（可选，绝对路径）','留空为每次调用创建独立目录'],
-            ['model','模型（可选）','留空使用默认 AI 端点配置的模型；经 SELECT2AI_MODEL 环境变量及参数 {{model}} 传入'],
-            ['timeoutSeconds','超时（秒，1–600）','120']
-          ]) {
-            const label=document.createElement('label');label.textContent=title;
-            const field=document.createElement('input');field.dataset.field='cli-'+key;field.placeholder=hint;field.value=cli[key]??'';
-            if(key==='timeoutSeconds'){field.type='number';field.min='1';field.max='600';field.required=true}
-            field.oninput=()=>cli[key]=key==='timeoutSeconds'?Number(field.value):field.value;
-            label.append(field);panel.append(label);
-          }
-          const label=document.createElement('label');label.textContent='启动参数（JSON 字符串数组，不含提示词）';
-          const args=document.createElement('textarea');args.dataset.field='cli-args';args.rows=4;args.value=JSON.stringify(cli.args,null,2);
-          args.oninput=()=>{try{const value=JSON.parse(args.value);if(!Array.isArray(value)||value.some(v=>typeof v!=='string'))throw Error('必须是 JSON 字符串数组');cli.args=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('CLI 参数无效：'+e.message)}};
-          label.append(args);panel.append(label);return;
-        }
-        if(action.opencode) {
-          const help=document.createElement('p');help.textContent='适配 OpenCode 2.0.32，不使用应用 AI 端点，也不失败回退。独立配置目录需包含 v2 格式的 config/opencode.json；只复制所选 provider 和明确选中的原生 MCP，保留原生分支以便追问。不导入全局配置、外部插件或技能。';panel.append(help);
-          const modeLabel=document.createElement('label');modeLabel.textContent='OpenCode 模式';
-          const mode=document.createElement('select');mode.dataset.field='opencode-tools';mode.add(new Option('纯文本（禁用工具）','false'));mode.add(new Option('工具（启用内置工具）','true'));mode.value=String(!!opencode.tools);
-          mode.oninput=()=>{opencode.tools=mode.value==='true';showBackend()};modeLabel.append(mode);panel.append(modeLabel);
-          const warning=document.createElement('p');warning.textContent=opencode.tools?'工具模式：内置工具和选中的 MCP 可联网、执行命令及读写文件，无逐次审批。独立目录不是操作系统沙箱；外部目录权限与交互提问被拒绝，但不能限制 shell 的所有访问。仅选择可信启动文件与服务。修改仅影响新会话，旧历史保留原配置；旧任务请重新生成。':'纯文本模式：内置工具与 MCP 均禁用，保留的选择不会自动升级权限。';panel.append(warning);
-          const auth=document.createElement('p');auth.textContent='认证使用专用配置或其引用的环境变量（如 MAGPIE_API_KEY）；使用环境变量时需先设置，再启动应用。不会读取 Pi 密钥或全局 OpenCode 认证。真实 provider 尚需手动验收。';panel.append(auth);
-          for(const [key,title,hint] of [
-            ['launcher','OpenCode 启动文件（绝对路径）','…/node_modules/@opencode/cli/bin/opencode.exe'],
-            ['nodePath','Node 可执行文件（仅 JavaScript 入口使用）','原生 EXE 无需填写；JS 入口留空使用 node.exe'],
-            ['profileDirectory','OpenCode 独立配置目录（绝对路径）','目录下需包含 config/opencode.json'],
-            ['model','OpenCode provider/model','magpie/devin/swe-2'],
-            ['timeoutSeconds','超时（秒，1–600）','120']
-          ]) {
-            const label=document.createElement('label');label.textContent=title;
-            const field=document.createElement('input');field.dataset.field='opencode-'+key;field.placeholder=hint;field.value=opencode[key]??'';
-            if(key==='timeoutSeconds'){field.type='number';field.min='1';field.max='600';field.required=true}
-            field.oninput=()=>opencode[key]=key==='timeoutSeconds'?Number(field.value):field.value;
-            label.append(field);panel.append(label);
-          }
-          const searchLabel=document.createElement('label'),search=document.createElement('input');search.type='checkbox';search.dataset.field='opencode-websearch';search.checked=opencode.websearch!==false;search.disabled=!opencode.tools;
-          search.onchange=()=>{if(search.checked)delete opencode.websearch;else opencode.websearch=false};searchLabel.append(search,' 内置 Exa 搜索（关键词发送至 Exa；可关闭并改用 MCP 搜索）');panel.append(searchLabel);
-          const native=document.createElement('fieldset');native.disabled=!opencode.tools;
-          const legend=document.createElement('legend');legend.textContent='原生 MCP（专用配置 mcp.servers）';native.append(legend);
-          const note=document.createElement('p');note.textContent='只启用明确选中的服务，不使用应用 MCP。远程服务需 oauth:false 和预配置认证；本地 command/cwd 需绝对路径。不支持交互登录或文件插值。Stop/超时会结束进程树。';native.append(note);
-          const choices=document.createElement('div'),feedback=document.createElement('p');feedback.setAttribute('role','status');
-          const read=document.createElement('button');read.type='button';read.dataset.field='opencode-read-mcp';read.textContent='读取专用配置中的 MCP';
-          const fill=servers=>{
-            choices.replaceChildren();const found=new Map(servers.map(s=>[s.name,s]));
-            for(const name of opencode.mcpServers||[])if(!found.has(name))found.set(name,{name,missing:true});
-            for(const s of found.values()){
-              const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.dataset.nativeMcp=s.name;box.checked=(opencode.mcpServers||[]).includes(s.name);box.disabled=!!(s.disabled||s.missing)&&!box.checked;
-              box.onchange=()=>{const names=(opencode.mcpServers||[]).filter(n=>n!==s.name);if(box.checked)names.push(s.name);if(names.length)opencode.mcpServers=names;else delete opencode.mcpServers};
-              label.append(box,' '+s.name+(s.disabled?'（已停用）':s.missing?'（未读取或已移除；发送时核验）':''));choices.append(label);
-            }
-          };
-          read.onclick=async()=>{read.disabled=true;const directory=opencode.profileDirectory;try{const servers=await invoke('list_opencode_mcp',{profileDirectory:directory});if(directory!==opencode.profileDirectory){feedback.textContent='目录已更改，请重新读取。';return}fill(servers);feedback.textContent=servers.length?'已读取服务名称；请明确选择并保存。':'专用配置中没有 mcp.servers。'}catch(e){feedback.textContent=String(e)}finally{read.disabled=false}};
-          fill([]);native.append(read,choices,feedback);panel.append(native);
-          return;
-        }
-        if(action.mcpAnswer) {
-          const help=document.createElement('p');help.textContent='直接调用指定 MCP 工具；不会再请求应用 AI 端点，也不会失败后回退。{{prompt}} 替换为上方提示词与选中内容；追问包含会话文本。工具可联网或写入数据，仅使用可信服务。';panel.append(help);
-          const serverLabel=document.createElement('label');serverLabel.textContent='MCP 服务器';
-          const server=document.createElement('select');server.dataset.field='answer-server';
-          const servers=new Map(cfg.mcpServers.map(s=>[s.id,s]));if(!servers.has(direct.serverId))servers.set(direct.serverId,{id:direct.serverId,name:direct.serverId,enabled:false});
-          for(const s of servers.values())server.add(new Option((s.name||s.id)+(s.enabled?'':'（不可用）'),s.id));
-          server.value=direct.serverId;server.onchange=()=>direct.serverId=server.value;serverLabel.append(server);panel.append(serverLabel);
-          const toolLabel=document.createElement('label');toolLabel.textContent='工具名称';
-          const tool=document.createElement('input');tool.dataset.field='answer-tool';tool.value=direct.toolName;tool.oninput=()=>direct.toolName=tool.value;toolLabel.append(tool);panel.append(toolLabel);
-          const read=document.createElement('button');read.textContent='读取可用工具';read.className='test';
-          const status=document.createElement('p');status.setAttribute('role','status');
-          read.onclick=async()=>{read.disabled=true;try{const tools=await invoke('list_mcp_tools',{serverId:direct.serverId});status.textContent=tools.map(t=>t.name).join('、')||'无工具'}catch(e){status.textContent=String(e)}finally{read.disabled=false}};panel.append(read,status);
-          const argLabel=document.createElement('label');argLabel.textContent='工具参数（JSON，支持 {{prompt}}）';
-          const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
-          args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};argLabel.append(args);panel.append(argLabel);return;
-        }
-        if(!action.pi) { if(!profile) renderActionMcp(action,panel); return; }
-        const modeLabel=document.createElement('label');modeLabel.textContent='Pi 模式';
-        const mode=document.createElement('select');mode.dataset.field='pi-research';mode.add(new Option('纯文本（禁用工具与扩展）','false'));mode.add(new Option('研究（启用用户工具、扩展、MCP 和技能）','true'));mode.value=String(!!draft.research);mode.oninput=()=>{draft.research=mode.value==='true';showBackend()};modeLabel.append(mode);panel.append(modeLabel);
-        const warning=document.createElement('p');
-        warning.textContent= draft.research
-          ? '研究模式：加载所选 Pi 目录的用户工具、扩展、MCP 和技能。可联网、读写文件或执行命令，无逐次工具审批；独立工作目录不是沙箱。未支持的扩展交互会被取消，不会自动授权。请仅使用可信配置。项目发现关闭，不承诺后台任务在请求结束后继续运行。'
-          : '纯文本模式：禁用工具、扩展、MCP 和项目指令；不使用应用 AI 端点。启动文件仍以当前用户权限运行，仅选择可信文件。'; panel.append(warning);
-        for(const [key,title,hint] of [
-          ['launcher','Pi 启动文件（绝对路径）','…/pi-coding-agent/dist/bundle/cli.js；不支持 .cmd/.ps1'],
-          ['nodePath','Node 可执行文件（JavaScript 入口使用）','留空使用 node.exe'],
-          ['agentDirectory','Pi 专用配置目录（绝对路径）','留空使用当前应用数据目录下的 pi-agent'],
-          ['provider','Pi provider（可选）','使用专用 Pi 配置'],
-          ['model','Pi model（可选）','使用专用 Pi 配置'],
-          ['timeoutSeconds','超时（秒，1–600）','120']
-        ]) {
-          const label=document.createElement('label'); label.textContent=title;
-          const field=document.createElement('input'); field.dataset.field='pi-'+key; field.placeholder=hint; field.value=action.pi[key]??'';
-          if(key==='timeoutSeconds'){field.type='number';field.min='1';field.max='600'}
-          field.oninput=()=>draft[key]=key==='timeoutSeconds'?Number(field.value):field.value;
-          label.append(field); panel.append(label);
-        }
-      }
-      showBackend();
-    }
-    function renderActionMcp(action, card) {
-      const heading=document.createElement('label'); heading.textContent='关联 MCP 工具'; card.append(heading);
-      const warning=document.createElement('p'); warning.textContent='工具会自动执行，结果会发送至 AI 端点。仅关联可信服务器；前置工具请选只读检索，避免写入操作。'; card.append(warning);
-      const servers=new Map(cfg.mcpServers.map(s=>[s.id,s]));
-      for(const id of action.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
-      const modeLabel=document.createElement('label'); modeLabel.textContent='调用方式';
-      const mode=document.createElement('select'); mode.dataset.field='mcp-mode';
-      mode.add(new Option('按需调用（模型判断）','auto')); mode.add(new Option('先检索再回答','retrieve')); mode.value=action.mcpRetrieval?'retrieve':'auto'; modeLabel.append(mode);
-      const panel=document.createElement('div');
-      const serverLabel=document.createElement('label'); serverLabel.textContent='前置检索服务器';
-      const server=document.createElement('select'); server.dataset.field='retrieval-server'; serverLabel.append(server);
-      const toolLabel=document.createElement('label'); toolLabel.textContent='前置检索工具';
-      const tool=document.createElement('select'); tool.dataset.field='retrieval-tool'; toolLabel.append(tool);
-      const read=document.createElement('button'); read.className='test'; read.textContent='读取工具';
-      const info=document.createElement('pre'); info.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:140px;overflow:auto';
-      const argsLabel=document.createElement('label'); argsLabel.textContent='JSON 参数（字符串值中的 {{text}} 替换为原始选区）';
-      const args=document.createElement('textarea'); args.rows=6; args.dataset.field='retrieval-arguments'; argsLabel.append(args);
-      const hint=document.createElement('p'); hint.textContent='unified-search 示例：{"term":"{{text}}","mcp":"all","include_perplexity":false,"max_hits":5,"stop_on_first":false}。追问和重新生成会再次检索原始选区。';
-      function fillTools(tools=[]) {
-        tool.replaceChildren(new Option('请选择工具',''));
-        for(const t of tools) tool.add(new Option(t.name,t.name));
-        const selected=action.mcpRetrieval?.toolName||'';
-        if(selected && !tools.some(t=>t.name===selected)) tool.add(new Option(selected,selected));
-        tool.value=selected;
-      }
-      function refreshServers() {
-        const selected=action.mcpRetrieval?.serverId||''; server.replaceChildren(new Option('请选择已关联服务器',''));
-        for(const id of action.mcpServerIds||[]) server.add(new Option(servers.get(id)?.name||id,id));
-        if(selected && !(action.mcpServerIds||[]).includes(selected)) server.add(new Option(selected+'（未关联）',selected));
-        server.value=selected;
-      }
-      for(const s of servers.values()) {
-        const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id; box.checked=(action.mcpServerIds||[]).includes(s.id);
-        box.onchange=()=>{action.mcpServerIds=(action.mcpServerIds||[]).filter(id=>id!==s.id);if(box.checked)action.mcpServerIds.push(s.id);refreshServers()};
-        label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除）')); card.append(label);
-      }
-      if(!servers.size){const add=document.createElement('button');add.className='ghost';add.textContent='先添加 MCP 服务器';add.onclick=()=>setTab('mcp');card.append(add)}
-      function showMode() { panel.hidden=!action.mcpRetrieval; args.value=JSON.stringify(action.mcpRetrieval?.arguments||{},null,2);args.setCustomValidity('');refreshServers();fillTools() }
-      mode.onchange=()=>{action.mcpRetrieval=mode.value==='retrieve'?{serverId:(action.mcpServerIds||[])[0]||'',toolName:'',arguments:{}}:null;showMode()};
-      server.onchange=()=>{action.mcpRetrieval.serverId=server.value;action.mcpRetrieval.toolName='';fillTools();info.textContent=''};
-      tool.onchange=()=>action.mcpRetrieval.toolName=tool.value;
-      args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');action.mcpRetrieval.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};
-      read.onclick=async()=>{read.disabled=true;info.textContent='读取中…';try{const tools=await invoke('list_mcp_tools',{serverId:server.value});fillTools(tools);info.textContent=tools.map(t=>t.name+' — '+t.description+'\n'+JSON.stringify(t.inputSchema)).join('\n\n')}catch(e){info.textContent='读取失败：'+e+'；请先保存 MCP 服务器配置。'}finally{read.disabled=false}};
-      panel.append(serverLabel,toolLabel,read,info,argsLabel,hint);card.append(modeLabel,panel);showMode();
-    }
+    function renderActionBackend(...args) { return Extensions.call('settings.actionBackend',...args); }
+    function renderObsidian(...args) { return Extensions.call('settings.obsidian',...args); }
+    function renderScreenshot(...args) { return Extensions.call('settings.screenshot',...args); }
+    /* @pro-slot settings-pro-10 *//* @end-pro-slot settings-pro-10 */
     function addAction(cliExample = false) {
-      const action={id:'a-'+crypto.randomUUID(), name:cliExample?'自定义 CLI 示例':'新动作', enabled:!cliExample, isBuiltIn:false, prompt:cliExample?'请分析以下内容并用 Markdown 回答：\n\n{{text}}\n\n上下文：{{context}}':''};
-      if(cliExample) {
-        action.cli={launcher:'',nodePath:'',args:[],workingDirectory:'',model:'',timeoutSeconds:120};
-        action.briefing='预期流程：分析选中内容 → 整理要点 → 输出 Markdown。此说明不是实时进度。';
-      }
+      const action=Extensions.createAction(cliExample ? 'cli-example' : 'default');
+      /* @pro-slot settings-pro-11 *//* @end-pro-slot settings-pro-11 */
       cfg.actionItems.push(action); renderActions();
       document.querySelector('#actions details:last-child').open = true;
     }
@@ -1037,17 +483,12 @@
     }
     function u(i, k, v) {
       const provider = cfg.aiProviders[i];
-      if (provider[k] !== v && ['baseUrl','model'].includes(k) && cfg.screenshot?.allowImageUpload
-          && (cfg.screenshot.providerId || cfg.defaultProviderId) === provider.id) {
-        cfg.screenshot.allowImageUpload = false; renderScreenshot();
-      }
+      /* @pro-slot settings-pro-12 *//* @end-pro-slot settings-pro-12 */
       provider[k] = v;
       document.querySelectorAll('#provs summary')[i].textContent = provider.name || provider.id;
     }
     function setDefault(id) {
-      if (cfg.defaultProviderId !== id && cfg.screenshot?.allowImageUpload && !cfg.screenshot.providerId) {
-        cfg.screenshot.allowImageUpload = false; renderScreenshot();
-      }
+      /* @pro-slot settings-pro-13 *//* @end-pro-slot settings-pro-13 */
       cfg.defaultProviderId = id;
     }
     function addProv() {
@@ -1067,31 +508,9 @@
     async function save() {
       try {
         for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
-        for (const action of cfg.actionItems) if (action.obsidianCapture != null) {
-          const capture = action.obsidianCapture;
-          if (!capture || typeof capture !== 'object' || Array.isArray(capture)) throw Error('Obsidian 摘录配置必须是对象');
-          if (['prompt','searchEngine','freeform','pi','opencode','cli','mcpAnswer','mcpRetrieval'].some(key => action[key] != null) || (action.mcpServerIds || []).length) throw Error('Obsidian 摘录动作不能同时配置普通 AI 动作、搜索或 MCP 字段，请删除冲突字段');
-          if (Object.hasOwn(capture, 'notePath') && (typeof capture.notePath !== 'string' || !capture.notePath.trim())) throw Error('摘录 notePath 不允许空字符串，请删除字段表示继承');
-          if (capture.format !== undefined && !['quote','plain'].includes(capture.format)) throw Error('摘录格式必须为 quote 或 plain');
-          if (capture.createIfMissing !== undefined && typeof capture.createIfMissing !== 'boolean') throw Error('摘录创建策略必须为布尔值');
-          if (capture.collapsed !== undefined && typeof capture.collapsed !== 'boolean') throw Error('摘录 collapsed 必须为布尔值');
-                    if (capture.ai != null) validateObsidianAi(capture.ai);
-        }
-        for(const action of [...cfg.actionItems,...cfg.promptProfiles]) {
-          if(action.pi && !action.pi.launcher.trim()) throw Error('请为“'+action.name+'”填写 Pi 启动文件');
-          if(action.opencode) {
-            if(!action.opencode.launcher.trim()) throw Error('请为“'+action.name+'”填写 OpenCode 启动文件');
-            if(!action.opencode.profileDirectory.trim()) throw Error('请为“'+action.name+'”填写 OpenCode 独立配置目录');
-            if(!/^[^/\s]+\/\S+$/.test(action.opencode.model.trim())) throw Error('OpenCode 模型格式应为 provider/model');
-          }
-          if(action.cli && action.enabled!==false && !action.cli.launcher.trim()) throw Error('请为“'+action.name+'”填写 CLI 启动文件，或先停用此动作');
-          if(action.mcpAnswer && (!action.mcpAnswer.serverId || !action.mcpAnswer.toolName.trim())) throw Error('请为“'+action.name+'”选择 MCP 服务器与工具');
-          if(!action.pi && !action.opencode && !action.cli && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
-        }
-        const saved = JSON.parse(JSON.stringify(cfg, (k, v) => k === 'freeformPromptBackup' ? undefined : v));
-        // The action-only backup filter must not strip opaque Obsidian fields.
-        if (Object.hasOwn(saved, 'obsidian')) saved.obsidian = JSON.parse(JSON.stringify(cfg.obsidian));
-        if (Object.hasOwn(saved, 'screenshot')) saved.screenshot = JSON.parse(JSON.stringify(cfg.screenshot));
+        /* @pro-slot settings-pro-14 *//* @end-pro-slot settings-pro-14 */
+        const saved = JSON.parse(JSON.stringify(cfg));
+        for(let index=0;index<(saved.actionItems||[]).length;index++)if(Modules.permits(cfg.actionItems[index]))delete saved.actionItems[index].freeformPromptBackup;
         await invoke('save_config', { config: saved });
         document.getElementById('msg').textContent = '已保存';
         document.getElementById('msg').className = 'msg ok';
@@ -1101,254 +520,30 @@
       }
     }
 
-    // ---------- MCP ----------
-    function renderMcp() {
-      document.getElementById('mcps').innerHTML = (cfg.mcpServers||[]).map((s, i) => `
-        <details class="prov" ${i===0?'open':''}>
-          <summary></summary>
-          <button class="del" onclick="delMcp(${i})">删除</button>
-          <div class="row">
-            <input placeholder="id" value="${escapeHtml(s.id)}" onchange="um(${i},'id',this.value)"/>
-            <input placeholder="名称" value="${escapeHtml(s.name)}" onchange="um(${i},'name',this.value)"/>
-          </div>
-          <label>Transport
-            <select onchange="um(${i},'transport',this.value)">
-              <option value="http" ${s.transport==='http'?'selected':''}>http</option>
-              <option value="sse" ${s.transport==='sse'?'selected':''}>sse</option>
-              <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio</option>
-            </select>
-          </label>
-          <label>URL<input value="${escapeHtml(s.url)}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
-          <label><input type="checkbox" ${s.enabled?'checked':''} onchange="um(${i},'enabled',this.checked)"/> 启用</label>
-          <button class="test" onclick="testMcp(${i})">测试连接</button>
-          <div class="models" id="mtest-${i}"></div>
-        </details>`).join('');
-      document.querySelectorAll('#mcps summary').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id);
-      document.querySelectorAll('#mcps details').forEach((card,i)=>{
-        const s=cfg.mcpServers[i];if(s.transport!=='stdio')return;
-        const label=document.createElement('label');label.textContent='stdio 启动配置（可信程序；启动时即可产生副作用）';
-        const field=document.createElement('textarea');field.rows=8;field.dataset.field='stdio-config';field.value=JSON.stringify({command:s.command||'',args:s.args||[],env:s.env||{}},null,2);
-        field.oninput=()=>{try{const value=JSON.parse(field.value);if(typeof value.command!=='string'||!Array.isArray(value.args)||value.args.some(a=>typeof a!=='string')||!value.env||Array.isArray(value.env)||typeof value.env!=='object'||Object.values(value.env).some(v=>typeof v!=='string'))throw Error('需要 command 字符串、args 字符串数组和 env 字符串对象');Object.assign(s,value);field.setCustomValidity('')}catch(e){field.setCustomValidity('stdio JSON 无效：'+e.message)}};label.append(field);card.insertBefore(label,card.querySelector('button.test'));
-      });
-    }
-    function um(i, k, v) { cfg.mcpServers[i][k] = v; document.querySelectorAll('#mcps summary')[i].textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id; if(k==='transport')renderMcp(); renderProfiles(); renderActions(); }
-    function addMcp() {
-      cfg.mcpServers = cfg.mcpServers || [];
-      cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
-      renderMcp();
-      renderProfiles();
-      renderActions();
-      document.querySelector('#mcps details:last-child').open = true;
-    }
-    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); renderActions(); }
-    async function testMcp(i) {
-      const el = document.getElementById('mtest-'+i);
-      el.textContent = '…';
-      try {
-        const n = await invoke('test_mcp_server', { cfg: cfg.mcpServers[i] });
-        el.textContent = `✓ ${n} tools`;
-      } catch(e) { el.textContent = '✗ ' + e; }
-    }
-    // ---------- Hermes Bots ----------
-    // Bot IPC is registered by the T3 integration step; all calls fail-soft
-    // until then ("not registered" shows as a visible error, never a crash).
-    let bots = [];
-    let botDrafts = new Map();   // bot id (or 'new') -> transient form draft incl. unsent provider key
-    let connStatus = null;
-    const botStateText = { 'setup-required':'需要配置服务', 'connecting':'连接中…', 'ready':'已连接', 'reconnecting':'重连中…', 'failed':'连接失败' };
-    const provisionText = { draft:'草稿', creating:'创建中…', marking_owner:'校验所有权…', configuring:'配置中…', ready:'就绪', failed:'配置失败', ambiguous:'需人工确认' };
-    function botErrorText(error) {
-      if (!error) return '';
-      if (typeof error === 'string') return error;
-      const map = { unavailable:'Hermes 服务未配置或不可达', authFailed:'凭据被拒绝（token 可能已过期，请重新获取）', endpointInvalid:'端点校验失败：带凭据连接仅允许本机/SSH 隧道或 wss://', profileConflict:'远端名称冲突', ambiguousOwnership:'所有权标记缺失或不匹配，需人工确认', confirmRequired:'需要确认贵价模型', unsupported:'远端不支持该能力', unknownSendResult:'发送结果未知', sendBusy:'该会话已有未完结发送', internal:'内部错误' };
-      return map[error.type] || (error.code ? error.type + ' ' + error.code : error.type) || String(error);
-    }
-    function renderConnStatus() {
-      const el = document.getElementById('hermes-state'), err = document.getElementById('hermes-error');
-      if (!connStatus) { el.textContent = '状态：未加载'; return; }
-      el.textContent = '状态：' + (botStateText[connStatus.state] || connStatus.state) + (connStatus.installId ? ' · installId ' + connStatus.installId : '');
-      err.textContent = connStatus.error || ''; err.hidden = !connStatus.error;
-      if (connStatus.config) {
-        document.getElementById('hermes-endpoint').value = connStatus.config.endpointUrl || '';
-        document.getElementById('hermes-envvar').value = connStatus.config.envVarName || '';
-      }
-    }
-    async function refreshConnStatus() {
-      try { connStatus = await invoke('hermes_connection_status'); }
-      catch (e) { connStatus = { state:'setup-required', installId:null, config:null, error:botErrorText(e) }; }
-      renderConnStatus();
-    }
-    async function saveHermesConfig() {
-      const err = document.getElementById('hermes-error');
-      let failure;
-      try {
-        await invoke('hermes_configure', { config: { endpointUrl: document.getElementById('hermes-endpoint').value.trim(), authMode: 'token_env', envVarName: document.getElementById('hermes-envvar').value.trim() } });
-      } catch (e) { failure = e; }
-      await refreshConnStatus();
-      if (failure && !connStatus.error) { err.textContent = botErrorText(failure); err.hidden = false; }
-      refreshBots();
-    }
-    async function reconnectHermes() {
-      let failure;
-      try { await invoke('hermes_reconnect'); }
-      catch (e) { failure = e; }
-      await refreshConnStatus();
-      if (failure && !connStatus.error) { const err = document.getElementById('hermes-error'); err.textContent = botErrorText(failure); err.hidden = false; }
-      refreshBots();
-    }
-    function toolPolicyText(policy) {
-      const parts = [];
-      if (policy?.disabledSkills?.length) parts.push('禁用技能 ' + policy.disabledSkills.length);
-      if (policy?.enabledToolsets?.length) parts.push('工具集 ' + policy.enabledToolsets.length);
-      if (policy?.enabledMcpServers?.length) parts.push('MCP ' + policy.enabledMcpServers.length);
-      return parts.join(' · ') || '默认';
-    }
-    function listField(labelText, values) {
-      const label = document.createElement('label'); label.textContent = labelText;
-      const field = document.createElement('input'); field.placeholder = '逗号分隔'; field.value = (values || []).join(', ');
-      label.append(field); return { label, read: () => field.value.split(',').map(s => s.trim()).filter(Boolean) };
-    }
-    function renderBots() {
-      const list = document.getElementById('bots'); list.replaceChildren();
-      const offline = connStatus && connStatus.state !== 'ready';
-      for (const bot of bots) {
-        const card = document.createElement('details'); card.className = 'prov'; card.dataset.botId = bot.id;
-        const summary = document.createElement('summary');
-        summary.textContent = bot.name + (bot.archived ? '（已归档）' : bot.provisionState !== 'ready' ? '（' + (provisionText[bot.provisionState] || bot.provisionState) + '）' : '');
-        card.append(summary);
-        if (bot.provisionState === 'ambiguous') {
-          const badge = document.createElement('p'); badge.className = 'msg err'; badge.textContent = '⚠ 需人工确认：远端所有权标记缺失或不匹配，不会自动接管。请检查远端 profile “' + bot.remoteProfile + '” 后重试。'; card.append(badge);
-        }
-        if (bot.lastError) { const p = document.createElement('p'); p.className = 'msg err'; p.textContent = bot.lastError; card.append(p); }
-        const draft = botDrafts.get(bot.id) || { name: bot.name, soul: '', soulLoaded: false, provider: bot.provider || '', model: bot.model || '', disabledSkills: bot.toolPolicy?.disabledSkills || [], enabledToolsets: bot.toolPolicy?.enabledToolsets || [], enabledMcpServers: bot.toolPolicy?.enabledMcpServers || [], reuseLaunchCredentials: bot.reuseLaunchCredentials, botMode: bot.botModeEnabled, providerKey: '', providerSlug: '' };
-        botDrafts.set(bot.id, draft);
-        const meta = document.createElement('p');
-        meta.textContent = (bot.provider || '默认 provider') + ' / ' + (bot.model || '默认 model') + ' · 工具：' + toolPolicyText(bot.toolPolicy) + ' · botMode ' + (bot.botModeEnabled ? '开' : '关') + (bot.reuseLaunchCredentials ? ' · 复用启动凭据' : '');
-        card.append(meta);
-        const row = document.createElement('div'); row.className = 'row';
-        const edit = document.createElement('button'); edit.className = 'test'; edit.textContent = '编辑';
-        edit.onclick = () => toggleBotEdit(card, bot, draft);
-        const retry = document.createElement('button'); retry.className = 'test'; retry.textContent = '重试配置'; retry.hidden = !['failed','ambiguous'].includes(bot.provisionState); retry.disabled = offline;
-        retry.onclick = async () => { retry.disabled = true; try { await invoke('bot_provision_retry', { botId: bot.id }); } catch (e) { bot.lastError = botErrorText(e); } await refreshBots(); };
-        const archive = document.createElement('button'); archive.className = 'test'; archive.textContent = bot.archived ? '恢复' : '归档';
-        archive.onclick = async () => { try { await invoke('archive_bot', { id: bot.id, archived: !bot.archived }); } catch (e) { alert(botErrorText(e)); } await refreshBots(); };
-        row.append(edit, retry, archive); card.append(row);
-        list.append(card);
-      }
-      const create = botDrafts.get('new');
-      if (create) {
-        const card = document.createElement('details'); card.className = 'prov'; card.open = true;
-        const summary = document.createElement('summary'); summary.textContent = create.name || '新 Bot'; card.append(summary);
-        fillBotForm(card, create, null); list.append(card);
-      }
-    }
-    function fillBotForm(card, draft, bot) {
-      const form = document.createElement('div'); form.dataset.botForm = bot ? bot.id : 'new';
-      const mk = (title, field) => { const label = document.createElement('label'); label.textContent = title; label.append(field); form.append(label); return field; };
-      const name = mk('名称', document.createElement('input')); name.value = draft.name; name.oninput = () => draft.name = name.value;
-      const soul = mk('SOUL（角色设定正文）', document.createElement('textarea')); soul.rows = 5; soul.value = draft.soul; soul.oninput = () => draft.soul = soul.value;
-      const provider = mk('Provider（可选）', document.createElement('input')); provider.value = draft.provider; provider.oninput = () => draft.provider = provider.value;
-      const model = mk('Model（可选）', document.createElement('input')); model.value = draft.model; model.oninput = () => draft.model = model.value;
-      const skills = listField('禁用技能', draft.disabledSkills); form.append(skills.label);
-      const toolsets = listField('启用工具集（留空不动远端 pin）', draft.enabledToolsets); form.append(toolsets.label);
-      const mcps = listField('启用 MCP 服务器（替换语义；留空不动远端 pin）', draft.enabledMcpServers); form.append(mcps.label);
-      const botModeLabel = document.createElement('label');
-      const botMode = document.createElement('input'); botMode.type = 'checkbox'; botMode.checked = draft.botMode !== false;
-      botMode.onchange = () => draft.botMode = botMode.checked;
-      botModeLabel.append(botMode, ' Bot 模式（写入远端 hermes-bots 标记）'); form.append(botModeLabel);
-      const reuseLabel = document.createElement('label');
-      const reuse = document.createElement('input'); reuse.type = 'checkbox'; reuse.checked = !!draft.reuseLaunchCredentials;
-      reuse.onchange = () => draft.reuseLaunchCredentials = reuse.checked;
-      reuseLabel.append(reuse, ' 复用启动凭据'); form.append(reuseLabel);
-      const consent = document.createElement('p');
-      consent.textContent = '知情同意：勾选后 Hermes 将把启动 profile 的 .env 与 auth.json 整体复制给该 bot——这是宽面凭据拷贝，不是选择性共享。仅在明确需要时启用。';
-      form.append(consent);
-      const slug = mk('Provider key slug（如 openai；仅提交时瞬时传输，不保存）', document.createElement('input'));
-      slug.value = draft.providerSlug; slug.oninput = () => draft.providerSlug = slug.value;
-      const key = mk('Provider API key（不显示、不保存、不返回）', document.createElement('input'));
-      key.type = 'password'; key.value = draft.providerKey; key.autocomplete = 'off'; key.oninput = () => draft.providerKey = key.value;
-      const row = document.createElement('div'); row.className = 'row';
-      const submit = document.createElement('button'); submit.className = 'test'; submit.textContent = bot ? '保存修改' : '创建 Bot';
-      const cancel = document.createElement('button'); cancel.className = 'test ghost'; cancel.textContent = '取消';
-      const feedback = document.createElement('p'); feedback.className = 'msg'; feedback.setAttribute('role', 'status');
-      submit.onclick = async () => {
-        submit.disabled = true; feedback.className = 'msg';
-        try {
-          const toolPolicy = { disabledSkills: skills.read(), enabledToolsets: toolsets.read(), enabledMcpServers: mcps.read() };
-          let created = null;
-          if (bot) {
-            await invoke('update_bot', { id: bot.id, patch: { name: draft.name, soul: draft.soul || null, provider: draft.provider || null, model: draft.model || null, toolPolicy, botMode: draft.botMode !== false, reuseLaunchCredentials: !!draft.reuseLaunchCredentials } });
-          } else {
-            if (!draft.name.trim()) throw Error('请填写名称');
-            if (!draft.soul.trim()) throw Error('请填写 SOUL');
-            if (draft.reuseLaunchCredentials && !confirm('确认将启动 profile 的 .env/auth.json 整体复制给该 bot？')) { submit.disabled = false; return; }
-            created = await invoke('create_bot', { input: { name: draft.name, soul: draft.soul, provider: draft.provider || null, model: draft.model || null, toolPolicy, reuseLaunchCredentials: !!draft.reuseLaunchCredentials, botMode: draft.botMode !== false } });
-          }
-          const apiKey = draft.providerKey, apiSlug = draft.providerSlug;
-          draft.providerKey = ''; draft.providerSlug = ''; key.value = ''; slug.value = '';
-          if (apiKey) {
-            const targetId = bot ? bot.id : created?.id;
-            if (targetId && apiSlug.trim()) await invoke('bot_set_provider_key', { botId: targetId, slug: apiSlug.trim(), apiKey });
-            else { feedback.textContent = 'Bot 已创建但 key 未提交：' + (targetId ? '缺少 provider slug' : '无法定位 bot ID'); feedback.className = 'msg err'; }
-          }
-          if (!bot) botDrafts.delete('new'); else botDrafts.delete(bot.id);
-          if (feedback.className !== 'msg err') { feedback.textContent = bot ? '已保存' : '已创建（provision 进行中）'; feedback.className = 'msg ok'; }
-          await refreshBots();
-        } catch (e) { feedback.textContent = botErrorText(e); feedback.className = 'msg err'; submit.disabled = false; }
-      };
-      cancel.onclick = () => { if (bot) { botDrafts.delete(bot.id); } else botDrafts.delete('new'); renderBots(); };
-      row.append(submit, cancel); form.append(row, feedback); card.append(form);
-    }
-    async function toggleBotEdit(card, bot, draft) {
-      const existing = card.querySelector('[data-bot-form]');
-      if (existing) { existing.remove(); return; }
-      if (!draft.soulLoaded && connStatus?.state === 'ready') {
-        try { const d = await invoke('describe_bot', { id: bot.id }); draft.soul = d.remoteSoul || ''; draft.soulLoaded = true;
-          if (d.remoteProvider) draft.provider = d.remoteProvider; if (d.remoteModel) draft.model = d.remoteModel; }
-        catch (e) { draft.soulLoaded = true; }
-      }
-      fillBotForm(card, draft, bot);
-    }
-    function addBot() {
-      if (botDrafts.has('new')) return;
-      botDrafts.set('new', { name: '', soul: '', provider: '', model: '', disabledSkills: [], enabledToolsets: [], enabledMcpServers: [], reuseLaunchCredentials: false, botMode: true, providerKey: '', providerSlug: '' });
-      renderBots();
-    }
-    async function refreshBots() {
-      try { bots = await invoke('list_bots'); }
-      catch (e) { bots = []; document.getElementById('hermes-error').textContent = botErrorText(e); document.getElementById('hermes-error').hidden = false; }
-      renderBots();
-    }
-    const modelGuardsSeen = new Set();
-    function showModelGuard(p) {
-      if (!p?.confirmId || modelGuardsSeen.has(p.confirmId)) return;
-      const host = document.getElementById('model-guard');
-      const d = document.createElement('div'); d.className = 'prov'; d.dataset.confirmId = p.confirmId;
-      const q = document.createElement('p'); q.className = 'msg';
-      q.textContent = '模型确认：模型 ' + (p.model || '') + '：' + (p.confirmMessage || '远端要求确认');
-      const row = document.createElement('div'); row.className = 'row';
-      const allow = document.createElement('button'); allow.className = 'test'; allow.textContent = '确认使用该模型';
-      const deny = document.createElement('button'); deny.className = 'test ghost'; deny.textContent = '取消';
-      const settle = (text) => { modelGuardsSeen.add(p.confirmId); row.remove(); q.textContent = text; q.className = 'msg ok'; };
-      allow.onclick = async () => { allow.disabled = true; deny.disabled = true; try { await invoke('bot_confirm_model', {confirmId: p.confirmId, allow: true}); settle('已确认模型 ' + (p.model || '')); } catch (e) { q.textContent = botErrorText(e); q.className = 'msg err'; allow.disabled = false; deny.disabled = false; } };
-      deny.onclick = async () => { allow.disabled = true; deny.disabled = true; try { await invoke('bot_confirm_model', {confirmId: p.confirmId, allow: false}); settle('已取消模型确认'); } catch (e) { q.textContent = botErrorText(e); q.className = 'msg err'; allow.disabled = false; deny.disabled = false; } };
-      row.append(allow, deny); d.append(q, row); host.append(d); d.scrollIntoView({block: 'center'});
-    }
-    try {
-      const { listen } = window.parent.__TAURI__.event;
-      listen('bot-event', e => {
-        const p = e.payload || {};
-        if (p.type === 'connectionState') { connStatus = { state: p.state, installId: p.installId, config: connStatus?.config, error: p.error }; renderConnStatus(); }
-        if (p.type === 'botsChanged' || p.type === 'connectionState') refreshBots();
-        if (p.type === 'modelGuardRequest') showModelGuard(p);
-      });
-    } catch (e) { /* non-Tauri preview: no event bus */ }
-    refreshConnStatus(); refreshBots(); loadStorage();
+    function renderMcp(...args) { return Extensions.call('settings.mcp',...args); }
+    function refreshConnStatus(...args) { return Extensions.call('settings.connection',...args); }
+    function refreshBots(...args) { return Extensions.call('settings.bots',...args); }
+    /* @pro-slot settings-pro-15 *//* @end-pro-slot settings-pro-15 */
+    loadStorage();
     load().catch(error => {
       const message = document.getElementById('msg');
       message.textContent = '加载失败: ' + error;
       message.className = 'msg err';
     });
+    const reasonText={'not-compiled':'需安装 Pro 版本','license-required':'需要许可证','license-unconfigured':'尚未配置许可证验证','license-invalid':'许可证无效','license-not-yet-valid':'许可证尚未生效','license-expired':'许可证已到期','not-entitled':'许可证未包含此模块',disabled:'已停用'};
+    function renderModules(snapshot) {
+      const summary=document.getElementById('modules-summary');
+      document.getElementById('tab-modules').hidden=snapshot.edition==='core';
+      document.getElementById('core-pro-note').hidden=snapshot.edition==='pro';
+      summary.textContent=snapshot.edition==='core'?'基础版包含划词、自定义动作、API 聊天、Profile 与历史。Pro 模块需另行下载安装。':(snapshot.development?'Pro 开发构建':'Pro')+' · 许可证：'+(snapshot.license.state||'missing')+(snapshot.license.subject?' · '+snapshot.license.subject:'')+(snapshot.license.expiresAt?' · 到期 '+new Date(snapshot.license.expiresAt*1000).toLocaleString():'');
+      const list=document.getElementById('modules-list');list.replaceChildren();
+      /* @pro-slot settings-pro-16 *//* @end-pro-slot settings-pro-16 */
+      for(const [id,moduleId] of Object.entries(tabModules)){const button=document.getElementById('tab-'+id);if(button)button.hidden=!Modules.active(moduleId);}
+      const cliButton=document.getElementById('add-cli');if(cliButton)cliButton.hidden=!Modules.active('local-agents');
+      if(!visibleTabs().includes(tab))setTab('modules');
+    }
+    /* @pro-slot settings-pro-17 *//* @end-pro-slot settings-pro-17 */
+    Modules.subscribe(snapshot=>{renderModules(snapshot);if(cfg.actionItems){renderActions();renderProfiles();renderMcp();renderObsidian();renderScreenshot();}if(Modules.active('hermes')){refreshConnStatus();refreshBots();}});
   </script>
 </body>
 </html>

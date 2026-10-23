@@ -2,6 +2,15 @@
 name = "select2ai-tauri"
 version = "0.5.1"
 edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+name = "select2ai_core"
+path = "src/lib.rs"
+
+[features]
+default = []
+development = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -15,12 +24,12 @@ reqwest = { version = "0.12", features = ["json", "stream"] }
 futures-util = "0.3"
 bytes = "1"
 base64 = "0.22"
-png = "0.17.16"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "time", "sync"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
 regex = "1"
 # Already present transitively; explicit for durable write fingerprints/local timestamps.
 sha2 = "0.10"
+ed25519-dalek = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tiny_http = "0.12"
 windows = { version = "0.58", features = [
@@ -41,7 +50,6 @@ windows = { version = "0.58", features = [
     "Win32_Storage_FileSystem",
 ] }
 arboard = "3"
-tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 url = "2.5.8"
 [dev-dependencies]
 # Enables tauri::test::mock_app for fixture-driven manager tests; the feature

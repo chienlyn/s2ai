@@ -2,14 +2,36 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
 
+# Public CI has no access to private Pro sources or signing material.
+# The edition matrix deliberately contains core only. Pro assembly/validation stays
+# on the local machine; adding a nominal Pro row would not prove private integration.
+# Local Pro builds use the private assembly Cargo manifest (default Pro features),
+# frontend --edition=pro, and package-portable.ps1 -Edition pro -ExePath <private exe>
+# -CoreSourceDirectory <public root> -ProSourceDirectory <private root>
+# -VersionConfigPath <assembly config> -FrontendMetadataPath <assembly dist manifest>
+# -ProLicensePath <actual private license>. Then run test-portable-package.cjs <zip>
+# --edition pro --core-source <public root> --pro-source <private root>
+# --exe <private exe> --version-config <assembly config>
+# --frontend-metadata <assembly dist manifest> --pro-license <actual private license>
+# --exercise-script (and --ui for local OCR acceptance). These are validation
+# interfaces, not a claim that the private Pro source migration is complete.
 jobs:
   build-windows:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: core
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -26,25 +48,43 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          key: ${{ matrix.edition }}
 
-      - name: Build frontend
-        run: npm run build
+      - name: Collect real third-party license texts before source snapshot
+        run: node scripts/collect-third-party-notices.cjs --download
 
-      - name: Test Rust
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Test source provenance negative fixtures
+        run: node tests/test-source-provenance.cjs
 
-      - name: Build release executable
-        run: cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+      - name: Build edition frontend
+        run: npm run build -- --edition=${{ matrix.edition }}
+
+      - name: Test core Rust without private features
+        run: cargo test --locked --no-default-features --manifest-path src-tauri/Cargo.toml
+
+      - name: Build core release executable
+        run: cargo build --locked --release --no-default-features --manifest-path src-tauri/Cargo.toml
+
+      - name: Verify post-Cargo executable source and create receipt
+        run: node scripts/source-provenance.cjs receipt --edition core --profile release --exe src-tauri/target/release/select2ai-tauri.exe --output src-tauri/target/release/build-receipt.json
 
       - name: Package portable build
         shell: pwsh
-        run: ./scripts/package-portable.ps1 -OutputDirectory artifacts
+        run: |
+          ./scripts/package-portable.ps1 -OutputDirectory src-tauri/target/portable -Edition '${{ matrix.edition }}' -CoreRevision '${{ github.sha }}' -ReceiptPath src-tauri/target/release/build-receipt.json
+
+      - name: Verify actual package and rejection cases
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          node tests/test-portable-package.cjs "src-tauri/target/portable/Select2AI-$version-${{ matrix.edition }}-windows-x64-portable.zip" --edition '${{ matrix.edition }}' --receipt src-tauri/target/release/build-receipt.json --exercise-script
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload portable ZIP and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: Select2AI-windows-x64-portable
+          name: Select2AI-${{ matrix.edition }}-windows-x64-portable
           path: |
-            artifacts/*.zip
-            artifacts/*.sha256
+            src-tauri/target/portable/*.zip
+            src-tauri/target/portable/*.sha256
           if-no-files-found: error

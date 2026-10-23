@@ -3,8 +3,29 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const html = fs.readFileSync(path.join(__dirname,'../frontend/screenshot.html'),'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const {build, defaultOverlay} = require('../scripts/build.cjs');
+const scratchRoot = path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT || path.join(__dirname, '../.amp/in'));
+fs.mkdirSync(scratchRoot, {recursive:true});
+const scratch = fs.mkdtempSync(path.join(scratchRoot, 'screenshot-ui-smoke-'));
+const outputDirectory = path.join(scratch, 'pro');
+const artifactDirectory = path.resolve(process.env.TAURI_TEST_ARTIFACT_DIR || process.env.ARTIFACT_DIR || path.join(scratch, 'artifacts'));
+fs.mkdirSync(artifactDirectory, {recursive:true});
+const reportPath = path.join(artifactDirectory, 'screenshot-ui-smoke.json');
+fs.rmSync(reportPath, {force:true});
+const buildMetadata = build({edition:'pro',output:outputDirectory,overlayPath:process.env.CORE_PRO_FRONTEND_OVERLAY || defaultOverlay,quiet:true});
+assert.equal(buildMetadata.edition, 'pro');
+const html = fs.readFileSync(path.join(outputDirectory, 'screenshot.html'), 'utf8');
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(match => {
+  const src = match[1].match(/\bsrc=["']([^"']+)["']/i)?.[1];
+  if (!src) return {name:'screenshot.html:inline',source:match[2]};
+  assert.match(src, /^[\w.-]+\.js$/, 'Only local built screenshot scripts may execute');
+  return {name:src,source:fs.readFileSync(path.join(outputDirectory, src), 'utf8')};
+});
+for (const name of ['modules.js','extension-registry.js','pro-modules.js']) assert.ok(scripts.some(script => script.name === name), 'Built screenshot loads '+name);
+const script = scripts.filter(script => script.name === 'screenshot.html:inline').map(script => script.source).join('\n');
+// IPC snapshot fixture only: production Modules and its command protection execute unchanged.
+const moduleSnapshot = () => ({revision:1,edition:'pro',development:false,license:{state:'valid'},
+  modules:['mcp','local-agents','hermes','obsidian'].map(id => ({id,available:true,entitled:true,enabled:true,active:true}))});
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const clone = value => JSON.parse(JSON.stringify(value));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve=r; }); return {promise,resolve}; };
@@ -24,11 +45,15 @@ async function harness(initial=task()) {
   const document={listeners:{},getElementById:id => { assert.ok(elements.has(id),id); return elements.get(id); },createElement:() => new Element(),addEventListener(name,fn){ this.listeners[name]=fn; }};
   const events={},calls=[],timers=new Map(); let timerId=0;
   const handlers={screenshot_get:() => clone(initial),screenshot_image:() => 'data:image/bmp;base64,MOCK',screenshot_ready:() => null,screenshot_select:() => task('preview'),screenshot_cancel:() => null,screenshot_hide:() => null,screenshot_retry:() => task('preview'),screenshot_save:() => task('written')};
+  handlers.get_modules = moduleSnapshot;
   class Image { set src(value) { this.source=value; Promise.resolve().then(() => this.onload?.()); } }
   const window={confirm:() => false,__TAURI__:{core:{invoke:async(name,args) => { assert.ok(handlers[name],name); calls.push({name,args:args === undefined ? undefined : clone(args)}); return handlers[name](args); }},event:{listen:(name,fn) => { events[name]=fn; return Promise.resolve(() => {}); }}}};
-  const context=vm.createContext({window,document,Image,console,setTimeout:fn => {const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id => timers.delete(id)});
+  Object.assign(window, {window,parent:window,document,Image,console,setTimeout:fn => {const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id => timers.delete(id)});
+  const context=vm.createContext(window);
   const run=code => vm.runInContext(code,context);
-  run(script); await tick();
+  for (const script of scripts) vm.runInContext(script.source,context,{filename:script.name,timeout:1000});
+  await window.Modules.ready(); await tick();
+  assert.equal(window.Modules.active('obsidian'), true, 'Real Modules accepts the Pro snapshot fixture');
   return {elements,document,events,calls,handlers,timers,run,get:id => elements.get(id),count:name => calls.filter(c => c.name===name).length};
 }
 (async() => {
@@ -71,7 +96,7 @@ async function harness(initial=task()) {
 
   const pending=await harness(task('preview'));
   const stale=deferred(); pending.handlers.screenshot_get=() => stale.promise;
-  const oldRefresh=pending.run('refresh()');
+  const oldRefresh=pending.run('screenshotRefresh()'); await tick();
   pending.get('formatted-text').value='Current edit'; pending.get('formatted-text').oninput();
   await pending.get('save').onclick();
   stale.resolve(task('preview',{formattedText:'STALE'})); await oldRefresh;
@@ -80,7 +105,7 @@ async function harness(initial=task()) {
 
   const poll=await harness(task('recognizing',{busy:true}));
   const inFlight=deferred(); poll.handlers.screenshot_get=() => inFlight.promise;
-  const fetch=poll.run('refresh()'); await poll.events['screenshot-refresh'](); await poll.events['screenshot-refresh']();
+  const fetch=poll.run('screenshotRefresh()'); await tick(); await poll.events['screenshot-refresh'](); await poll.events['screenshot-refresh']();
   assert.equal(poll.count('screenshot_get'),2,'No overlapping polling requests');
   poll.handlers.screenshot_get=() => task('preview'); inFlight.resolve(task('recognizing',{busy:true})); await fetch; await tick();
   assert.equal(poll.count('screenshot_get'),3,'Coalesced refresh fetches newest view');
@@ -104,7 +129,7 @@ async function harness(initial=task()) {
 
   const edit=await harness(task('preview'));
   edit.get('formatted-text').value='<img src=x onerror=alert(1)>'; edit.get('formatted-text').oninput();
-  edit.handlers.screenshot_get=() => task('preview',{formattedText:'Backend refresh'}); await edit.run('refresh()');
+  edit.handlers.screenshot_get=() => task('preview',{formattedText:'Backend refresh'}); await edit.run('screenshotRefresh()');
   assert.equal(edit.get('formatted-text').value,'<img src=x onerror=alert(1)>','User edits survive refresh and remain text');
   assert.ok(!script.includes('innerHTML'));
   const uncertain=await harness(task('uncertain'));
@@ -142,5 +167,7 @@ async function harness(initial=task()) {
   assert.deepEqual(preparing.calls.find(c=>c.name==='screenshot_ready').args,{taskId:'shot-1',generation:9});
   assert.match(html,/#selection-help\{display:none\}/,'No startup banner');
   assert.ok(script.indexOf('if (!dragStart || !dragEnd) return;',script.indexOf('function drawSelection')) < script.indexOf('ctx.fillStyle',script.indexOf('function drawSelection')),'Undragged frozen frame is not darkened');
+  fs.writeFileSync(reportPath, JSON.stringify({passed:true,scope:'Mock IPC/DOM; real built Pro scripts and module guards',outputDirectory,buildMetadata}, null, 2)+'\n');
+  console.log('Evidence: '+reportPath);
   console.log('PASS: screenshot coordinate mapping, frozen selection, Esc/right-click cancel, close-hide, edited preview save, raw fallback, success dismissal, stale fetch rejection, nonoverlap polling, edit retention and uncertain retry. Mock IPC/DOM only.');
 })().catch(error => {console.error(error);process.exitCode=1;});

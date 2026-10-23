@@ -2,6 +2,9 @@
 <html>
 <head>
   <meta charset="utf-8"/>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <script src="toolbar-controller.js"></script>
   <style>
     body { margin:0; font:13px system-ui; color:#f2f3f7; border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.12); background:linear-gradient(160deg,rgba(33,35,45,.97),rgba(19,20,26,.98)); box-shadow:0 18px 48px -22px rgba(0,0,0,.7); }
     @media (prefers-color-scheme: light) { body { color:#1d2030; border-color:#dfe3ee; background:linear-gradient(160deg,rgba(255,255,255,.99),rgba(243,246,252,.99)); box-shadow:0 18px 44px -26px rgba(24,38,74,.45); } }
@@ -15,202 +18,15 @@
     button:disabled { opacity:.5; cursor:wait; transform:none; }
     button.action { flex-shrink:1; min-width:0; background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)); box-shadow:inset 0 0 0 1px var(--line); }
     button.close { color:var(--muted); padding:5px 7px; }
-    button.capture-status { max-width:160px; color:var(--accent); box-shadow:inset 0 0 0 1px var(--line); }
-    #feedback { box-sizing:border-box; padding:9px 10px 10px; max-height:216px; overflow:auto; overflow-wrap:anywhere; border-top:1px solid var(--line); background:rgba(0,0,0,.1); }
-    #feedback[hidden] { display:none; }
-    #feedback[data-state=uncertain] { --state:var(--warn); }
-    #feedback[data-state=failed] { --state:var(--err); }
-    #feedback[data-state=pending] { --state:var(--accent); }
-    .result-head { margin:0 0 6px; }
-    .chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; letter-spacing:.02em; color:var(--state,var(--accent)); background:color-mix(in srgb,var(--state,var(--accent)) 15%,transparent); }
-    .chip[hidden], #notice:empty { display:none; }
-    #status, #notice { white-space:pre-wrap; margin:0 0 6px; }
-    #status { padding:8px 10px; border-left:3px solid var(--state,var(--accent)); background:var(--surface); border-radius:0 9px 9px 0; }
-    #records { max-height:140px; overflow:auto; }
-    #original { white-space:pre-wrap; overflow-wrap:anywhere; max-height:64px; overflow:auto; margin:4px 0 0; padding:8px 9px; background:var(--surface); border-radius:8px; }
-    .controls { display:flex; flex-wrap:wrap; gap:6px; position:sticky; top:0; padding:0 0 7px; background:transparent; }
-    .controls button { white-space:normal; max-width:100%; border:1px solid var(--line); background:var(--surface); }
-    #source summary { color:var(--muted); cursor:pointer; }
+    /* @pro-slot toolbar-pro-1 *//* @end-pro-slot toolbar-pro-1 */
   </style>
 </head>
 <body>
   <div class="bar" id="bar"></div>
-  <section id="feedback" aria-label="摘录结果" hidden>
-    <div class="controls">
-      <button id="retry" hidden>重试 / 核对结果</button>
-      <button id="abandon" hidden>放弃本次 / 新摘录</button>
-      <button id="dismiss">收起</button>
-    </div>
-    <div id="records">
-      <div class="result-head"><span id="state-chip" class="chip" hidden></span></div>
-      <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
-      <p id="notice" role="status" aria-live="polite"></p>
-      <details id="source"><summary>本次摘录原文</summary><pre id="original"></pre></details>
-    </div>
-  </section>
+  <!-- @pro-slot toolbar-pro-2 --><!-- @end-pro-slot toolbar-pro-2 -->
   <script>
-    const { invoke } = window.__TAURI__.core;
-    const el = id => document.getElementById(id);
-    let busy = false, task = null, generation = 0, refreshSequence = 0, requestSequence = 0;
-    let feedbackVisible = false, feedbackRevision = 0, toolbarVisible = true, notice = '', configSnapshot = null;
-    const completed = new Map();
-    const successful = t => t && ['written', 'alreadyWritten'].includes(t.state) && t.receipt?.status === t.state;
-    const BAR_HEIGHT = 48;
-    const captureStatus = document.createElement('button');
-    captureStatus.className = 'capture-status'; captureStatus.title = '查看本次摘录进度 / 结果';
-    captureStatus.setAttribute('aria-controls', 'feedback');
-    captureStatus.onclick = () => { feedbackVisible = true; return renderTask(); };
-    const unresolved = () => task && !successful(task);
-    function requestId() {
-      return typeof window.crypto?.randomUUID === 'function' ? window.crypto.randomUUID() : 'capture-'+Date.now()+'-'+(++requestSequence)+'-'+Math.random().toString(36).slice(2);
-    }
-    async function resize() {
-      const width = [...el('bar').children].filter(b => !b.hidden).reduce((n, b) => n + Math.max(b.getBoundingClientRect().width, b.scrollWidth || 0) + 5, 10);
-      const available = Math.max(80, screen.availWidth), expanded = !!task && feedbackVisible;
-      await invoke('resize_toolbar', {width:Math.min(available, Math.max(expanded ? 360 : 80, width)), height:expanded ? Math.min(260, Math.max(150, BAR_HEIGHT + el('feedback').scrollHeight)) : BAR_HEIGHT});
-    }
-    function taskState() {
-      if (!task) return '';
-      if (task.state === 'pending') return 'pending';
-      return task.state === 'uncertain' ? 'uncertain' : 'failed';
-    }
-    function renderTask() {
-      const state = taskState();
-      el('feedback').hidden = !task || !feedbackVisible;
-      el('feedback').dataset.state = state;
-      el('notice').textContent = notice;
-      el('original').textContent = task?.selectedText || '';
-      el('state-chip').hidden = !state;
-      el('state-chip').textContent = state === 'pending' ? '处理中' : state === 'uncertain' ? '需核对' : state === 'failed' ? '失败' : '';
-      el('status').textContent = !task ? '' : task.state === 'pending' ? (task.ai ? '正在通过 AI 按模板整理并追加，请勿重复提交…' : '正在摘录，请勿重复提交…') : task.state === 'uncertain' ? '结果不确定（uncertain），不能视作成功；可能已写入。请核对原笔记，或使用同一请求核对结果。' : '摘录失败，文件状态可能不确定；保留原文，可使用同一请求重试 / 核对结果。\n'+task.error;
-      el('retry').hidden = !task || task.state === 'pending';
-      el('retry').disabled = busy;
-      el('abandon').hidden = !task || task.state === 'pending';
-      el('abandon').disabled = busy;
-      captureStatus.hidden = !task || feedbackVisible;
-      captureStatus.setAttribute('aria-expanded', String(!!task && feedbackVisible));
-      captureStatus.textContent = state === 'pending' ? '摘录处理中…' : state === 'uncertain' ? '摘录需核对' : '摘录失败 · 查看';
-      for (const button of el('bar').children) if (button.className === 'action') button.disabled = busy;
-      return resize().catch(console.error);
-    }
-    async function refresh() {
-      const sequence = ++refreshSequence;
-      const cfg = await invoke('get_config');
-      if (sequence !== refreshSequence) return;
-      configSnapshot = cfg;
-      const bar = el('bar'); bar.replaceChildren();
-      for (const action of cfg.actionItems.filter(a => a.enabled)) {
-        const kind = action.searchEngine ? 'search' : action.obsidianCapture ? (action.obsidianCapture.ai ? 'ai-capture' : 'capture') : 'ai';
-        const button = document.createElement('button'); button.textContent = action.name || action.id; button.title = button.textContent;
-        button.className = 'action'; button.dataset.kind = kind; button.dataset.id = action.id; button.onclick = () => doAction(action); bar.append(button);
-      }
-      bar.append(captureStatus);
-      if (cfg.screenshot?.enabled) {
-        const screenshot = document.createElement('button'); screenshot.className = 'screenshot-status';
-        screenshot.textContent = '截图 / 查看任务'; screenshot.title = '开始截图或重新打开待处理任务';
-        screenshot.onclick = () => invoke('start_screenshot').catch(error => alert('无法打开截图任务：'+error));
-        bar.append(screenshot);
-      }
-      const close = document.createElement('button'); close.textContent = '✕'; close.title = '关闭'; close.className = 'close'; close.onclick = hide; bar.append(close);
-      return renderTask();
-    }
-    function validReceipt(receipt, t) {
-      return receipt && receipt.requestId === t.requestId && ['written','alreadyWritten','uncertain'].includes(receipt.status) &&
-        typeof receipt.relativePath === 'string' && !!receipt.relativePath.trim() &&
-        typeof receipt.absolutePath === 'string' && !/[\u0000-\u001f\u007f]/.test(receipt.absolutePath) && /^(?:[a-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+(?:[\\/]|$)|\/)/i.test(receipt.absolutePath) &&
-        typeof receipt.operation === 'string' && Number.isFinite(receipt.bytesWritten) && receipt.bytesWritten >= 0;
-    }
-    async function hideSuccessfulCapture(submittedGeneration) {
-      // Recheck after the awaited resize: the toolbar may have reopened or begun another action.
-      if (submittedGeneration === generation && toolbarVisible && !busy && !task) await hide();
-    }
-    async function sendCapture(t, submittedGeneration = generation) {
-      const feedbackAtSubmission = feedbackRevision;
-      t.state = 'pending'; notice = ''; renderTask();
-      try {
-        const args = {actionId:t.actionId, selectedText:t.selectedText, requestId:t.requestId};
-        if (t.ai) { args.allowAi = true; args.aiTarget = t.aiTarget; }
-        const receipt = await invoke('run_action', args);
-        if (!validReceipt(receipt, t)) throw Error('后端写入回执无效，不能确认结果');
-        t.receipt = receipt; t.state = receipt.status;
-      } catch (error) { t.state = 'failed'; t.error = String(error); }
-      if (successful(t)) {
-        // A successful retry deduplicates both its original capture and the retry's toolbar generation.
-        completed.set(t.key, t);
-        completed.set(JSON.stringify([submittedGeneration, t.actionId, t.selectedText]), t);
-        if (task === t) { task = null; feedbackVisible = false; notice = ''; }
-      } else if (task === t && submittedGeneration === generation && toolbarVisible && feedbackAtSubmission === feedbackRevision) {
-        // A close, re-show or explicit dismissal takes precedence over a late failure panel.
-        feedbackVisible = true;
-      }
-      busy = false;
-      await renderTask();
-      if (successful(t)) await hideSuccessfulCapture(submittedGeneration);
-    }
-    async function doAction(action, snapshot = configSnapshot) {
-      if (busy) return;
-      if (unresolved()) { feedbackVisible = true; notice = '请先处理上一次结果：重试 / 核对结果，或明确放弃本次后再开始新摘录。'; renderTask(); return; }
-      const ai = action.obsidianCapture?.ai != null;
-      let aiTarget;
-      if (ai) {
-        const providerId = action.obsidianCapture.ai.providerId ?? snapshot?.defaultProviderId;
-        const provider = snapshot?.aiProviders?.find(p => p.id === providerId);
-        if (!provider) { alert('执行失败: 未找到 AI 提供商，请检查配置'); return; }
-        aiTarget = Object.freeze({providerId:provider.id, baseUrl:provider.baseUrl, model:provider.model});
-      }
-      // Acquire before the first await, including selection lookup.
-      busy = true; renderTask();
-      const captureGeneration = generation;
-      let captureHandled = false;
-      try {
-        const sel = await invoke('get_selection');
-        if (!sel?.text?.trim()) throw new Error('未检测到选区');
-        if (action.obsidianCapture != null) {
-          const key = JSON.stringify([captureGeneration, action.id, sel.text]);
-          captureHandled = true;
-          if (completed.has(key)) {
-            busy = false; feedbackVisible = false; notice = '';
-            await renderTask(); await hideSuccessfulCapture(captureGeneration); return;
-          }
-          task = {actionId:action.id, selectedText:sel.text, requestId:requestId(), key, ai, aiTarget, state:'pending'};
-          await sendCapture(task, captureGeneration);
-          return;
-        }
-        if (action.searchEngine) {
-          const template = action.searchEngine?.split('|').at(-1);
-          if (!template) throw new Error('未配置搜索 URL');
-          const url = template.replaceAll('{{queryString}}', encodeURIComponent(sel.text.trim()));
-          await invoke('open_search', {url});
-        } else await invoke('run_action', {actionId:action.id, selectedText:sel.text});
-        await invoke('hide_toolbar');
-      } catch (e) { alert('执行失败: ' + e); }
-      // sendCapture owns cleanup once handed off; its awaited resize may outlive a newer action.
-      finally { if (!captureHandled) { busy = false; renderTask(); } }
-    }
-    el('retry').onclick = async () => {
-      if (busy || !unresolved()) return;
-      busy = true;
-      // Resend the frozen text/action/id/AI consent/target; never reread selection/config or reconfirm.
-      await sendCapture(task);
-    };
-    el('abandon').onclick = () => {
-      if (busy || !unresolved()) return;
-      if (!window.confirm('放弃本次并允许新摘录？原请求可能已写入（不确定不能视作成功），新摘录可能重复。请先核对笔记；放弃不会撤销写入。')) return;
-      task = null; feedbackVisible = false; notice = ''; renderTask();
-    };
-    el('dismiss').onclick = () => { feedbackVisible = false; feedbackRevision++; return renderTask(); };
-    el('source').ontoggle = () => resize().catch(console.error);
-    function hide() {
-      toolbarVisible = false; feedbackRevision++;
-      if (feedbackVisible) { feedbackVisible = false; renderTask(); }
-      return invoke('hide_toolbar').catch(console.error);
-    }
-    window.__TAURI__.event.listen('toolbar-refresh', () => {
-      generation++; toolbarVisible = true; feedbackVisible = false; feedbackRevision++; renderTask();
-      return refresh().catch(console.error);
-    });
-    window.__TAURI__.event.listen('config-changed', () => refresh().catch(console.error));
-    refresh().catch(console.error);
+    /* @pro-slot toolbar-pro-3 *//* @end-pro-slot toolbar-pro-3 */
+    const toolbar = ToolbarController.create().start();
   </script>
 </body>
 </html>

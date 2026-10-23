@@ -3,111 +3,67 @@ use crate::ai::AppConfig;
 use serde_json::Value;
 use std::{fs, path::Path};
 
-/// Read-only discovery: return allowlisted paths/model identifiers, never auth.
-pub fn backend_defaults(cfg: &AppConfig, app: &Path, home: &Path, npm: &Path, node: &Path) -> Value {
-    let read = |path: &Path| -> Value {
-        fs::read_to_string(path).ok().and_then(|s|serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).unwrap_or(Value::Null)
-    };
-    let file = |paths: Vec<std::path::PathBuf>| -> String {
-        paths.into_iter().find(|p|p.is_absolute() && p.is_file()).map(|p|p.to_string_lossy().into_owned()).unwrap_or_default()
-    };
-    let old_pi = cfg.action_items.iter().filter_map(|a|a.pi.as_ref()).chain(cfg.prompt_profiles.iter().filter_map(|p|p.pi.as_ref()))
-        .find(|p|Path::new(&p.launcher).is_file());
-    let agent = old_pi.map(|p|std::path::PathBuf::from(&p.agent_directory))
-        .filter(|p|p.is_absolute() && p.is_dir())
-        .or_else(||[app.join("pi-agent"),home.join(".pi/agent")].into_iter().find(|p|p.is_dir()));
-    let settings = agent.as_ref().map(|p|read(&p.join("settings.json"))).unwrap_or(Value::Null);
-    let pi_launcher = file(old_pi.map(|p|vec![p.launcher.clone().into()]).unwrap_or_default().into_iter().chain([
-        npm.join("@earendil-works/pi-coding-agent/dist/bundle/cli.js"),
-        npm.join("@mariozechner/pi-coding-agent/dist/cli.js")]).collect());
-    let pi = serde_json::json!({
-        "launcher":pi_launcher,
-        "nodePath":file(old_pi.map(|p|vec![p.node_path.clone().into()]).unwrap_or_default().into_iter().chain([node.to_path_buf()]).collect()),
-        "agentDirectory":agent.map(|p|p.to_string_lossy().into_owned()).unwrap_or_default(),
-        "provider":old_pi.map(|p|p.provider.as_str()).filter(|s|!s.is_empty()).or(settings["defaultProvider"].as_str()).unwrap_or(""),
-        "model":old_pi.map(|p|p.model.as_str()).filter(|s|!s.is_empty()).or(settings["defaultModel"].as_str()).unwrap_or("")
-    });
-    let old_oc = cfg.action_items.iter().filter_map(|a|a.opencode.as_ref()).chain(cfg.prompt_profiles.iter().filter_map(|p|p.opencode.as_ref())).find(|p| {
-        let source=read(&Path::new(&p.profile_directory).join("config/opencode.json"));
-        Path::new(&p.launcher).is_file() && p.model.split_once('/').is_some_and(|(provider,model)|source["providers"][provider]["models"][model].is_object())
-    });
-    let profile = old_oc.map(|p|std::path::PathBuf::from(&p.profile_directory))
-        .unwrap_or_else(||app.join("opencode-profile"));
-    let source=read(&profile.join("config/opencode.json"));
-    let model=old_oc.map(|p|p.model.as_str()).or(source["model"].as_str()).unwrap_or("");
-    let valid_model=model.split_once('/').is_some_and(|(provider,model)|source["providers"][provider]["models"][model].is_object());
-    serde_json::json!({"pi":pi,"opencode":{
-        "launcher":file(old_oc.map(|p|vec![p.launcher.clone().into()]).unwrap_or_default().into_iter().chain([npm.join("@opencode/cli/bin/opencode.exe")]).collect()),
-        "nodePath":file(old_oc.map(|p|vec![p.node_path.clone().into()]).unwrap_or_default()),
-        "profileDirectory":if source["providers"].is_object(){profile.to_string_lossy().into_owned()}else{String::new()},
-        "model":if valid_model{model}else{""}
-    }})
-}
-
-pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
-    let mut current: Value = match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).map_err(|e| e.to_string())?,
+/// Read the persisted document without dropping fields unknown to this build.
+pub fn load_raw(path: &Path) -> Result<Value, String> {
+    let value: Value = match fs::read_to_string(path) {
+        Ok(text) => serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::json!({}),
         Err(e) => return Err(e.to_string()),
     };
-    if !current.is_object() {
+    if !value.is_object() {
         return Err("Configuration must be a JSON object".into());
     }
-    let updates = serde_json::to_value(updated).map_err(|e| e.to_string())?;
-    for key in ["aiProviders", "defaultProviderId", "mcpServers", "actionItems", "promptProfiles", "defaultProfileId", "autoCopyChatSelection", "autoCopyActionSelection"] {
-        let mut value = updates[key].clone();
-        if let Some(entries) = value.as_array_mut() {
-            for entry in entries {
-                if let Some(existing) = current[key].as_array().and_then(|old| {
-                    old.iter().find(|item| item["id"] == entry["id"])
-                }) {
-                    if let Some(mut merged) = existing.as_object().cloned() {
-                        if key == "actionItems" || key == "promptProfiles" {
-                            let owned_fields: &[&str] = if key == "promptProfiles" { &["pi", "opencode", "cli"] }
-                                else { &["pi", "opencode", "cli", "mcpAnswer", "searchEngine", "prompt", "briefing", "obsidianCapture"] };
-                            for &owned in owned_fields {
-                                if entry.get(owned).is_none() { merged.remove(owned); }
-                            }
-                        }
-                        merged.extend(entry.as_object().unwrap().clone());
-                        *entry = Value::Object(merged);
-                    }
+    Ok(value)
+}
+
+/// Normalize known DTO defaults for UI consumption without changing persisted
+/// bytes or removing opaque module fields.
+pub fn load_for_ui(path: &Path) -> Result<Value, String> {
+    let mut raw = load_raw(path)?;
+    let typed: AppConfig = serde_json::from_value(raw.clone()).map_err(|e| e.to_string())?;
+    let defaults = serde_json::to_value(typed).map_err(|e| e.to_string())?;
+    fill_missing(&mut raw, &defaults);
+    Ok(raw)
+}
+
+fn fill_missing(raw: &mut Value, defaults: &Value) {
+    match (raw, defaults) {
+        (Value::Object(raw), Value::Object(defaults)) => {
+            for (key, value) in defaults {
+                match raw.get_mut(key) {
+                    Some(existing) => fill_missing(existing, value),
+                    None => { raw.insert(key.clone(), value.clone()); },
                 }
             }
         }
-        current[key] = value;
-    }
-    // Obsidian UI owns only these fields. Preserve legacy templates, indexes and
-    // unknown fields, including disk-side edits made while settings were open.
-    if let Some(obsidian) = &updated.obsidian {
-        crate::obsidian_write::validate_settings(obsidian)?;
-        let mut merged = current["obsidian"].as_object().cloned().unwrap_or_default();
-        for key in [
-            "enabled",
-            "vaultPath",
-            "defaultFolder",
-            "captureNotePath",
-            "captureFormat",
-            "createIfMissing",
-            "createParentFolders",
-            "includeSourceTitle",
-            "includeSourceLink",
-            "includeTimestamp",
-            "sessionFolder",
-        ] {
-            merged.insert(key.into(), updates["obsidian"][key].clone());
+        (Value::Array(raw), Value::Array(defaults)) => {
+            for (entry, defaults) in raw.iter_mut().zip(defaults) { fill_missing(entry, defaults); }
         }
-        current["obsidian"] = Value::Object(merged);
+        _ => {},
     }
-    if let Some(screenshot) = &updated.screenshot {
-        let mut merged = current["screenshot"].as_object().cloned().unwrap_or_default();
-        merged.extend(serde_json::to_value(screenshot).map_err(|e| e.to_string())?.as_object().unwrap().clone());
-        current["screenshot"] = Value::Object(merged);
+}
+
+/// Compatibility entry point for native callers that own every settings field.
+pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
+    let updates = serde_json::to_value(updated).map_err(|e| e.to_string())?;
+    save_with_policy(path, &updates, &["mcp", "local-agents", "hermes", "obsidian"])
+}
+
+/// The caller supplies active module IDs from the trusted module policy, never
+/// from the submitted document. Disabled module data remains byte-for-value
+/// unchanged, even when a caller submits a stale or malicious settings object.
+pub fn save_with_policy(path: &Path, updates: &Value, editable_modules: &[&str]) -> Result<AppConfig, String> {
+    save_with_validation(path, updates, editable_modules, |_| Ok(()))
+}
+
+pub fn save_with_validation(path: &Path, updates: &Value, editable_modules: &[&str], validate: impl FnOnce(&AppConfig) -> Result<(), String>) -> Result<AppConfig, String> {
+    if !updates.is_object() {
+        return Err("Configuration must be a JSON object".into());
     }
-    // Validate before writing; retain disk-side changes to unowned settings.
+    let mut current = load_raw(path)?;
+    merge_object(&mut current, updates, "root", editable_modules, false)?;
     let saved: AppConfig = serde_json::from_value(current.clone()).map_err(|e| e.to_string())?;
-    for action in &saved.action_items { crate::obsidian_capture::validate_action(action)?; }
-    crate::screenshot_job::validate_settings(&saved)?;
+    validate(&saved)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -116,154 +72,264 @@ pub fn save(path: &Path, updated: &AppConfig) -> Result<AppConfig, String> {
     Ok(saved)
 }
 
+fn fields(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "root" => &["aiProviders", "defaultProviderId", "mcpServers", "actionItems", "promptProfiles", "defaultProfileId", "autoCopyChatSelection", "autoCopyActionSelection", "obsidian", "screenshot"],
+        "aiProviders" => &["id", "name", "baseUrl", "apiKey", "model"],
+        "mcpServers" => &["id", "name", "enabled", "transport", "command", "args", "env", "url", "headers"],
+        "actionItems" => &["id", "name", "briefing", "enabled", "isBuiltIn", "prompt", "searchEngine", "mcpServerIds", "mcpRetrieval", "pi", "opencode", "cli", "mcpAnswer", "obsidianCapture", "freeform"],
+        "promptProfiles" => &["id", "name", "systemPrompt", "userPromptTemplate", "modelOverride", "mcpServerIds", "pi", "opencode", "cli", "actionIds"],
+        "pi" => &["research", "launcher", "nodePath", "agentDirectory", "provider", "model", "timeoutSeconds"],
+        "opencode" => &["launcher", "nodePath", "profileDirectory", "model", "tools", "mcpServers", "websearch", "timeoutSeconds"],
+        "cli" => &["launcher", "nodePath", "args", "workingDirectory", "model", "timeoutSeconds"],
+        "mcpRetrieval" | "mcpAnswer" => &["serverId", "toolName", "arguments"],
+        "obsidianCapture" => &["notePath", "format", "createIfMissing", "collapsed", "ai"],
+        "ai" => &["providerId", "template", "titleTemplate"],
+        "obsidian" => &["enabled", "vaultPath", "defaultFolder", "captureNotePath", "captureFormat", "createIfMissing", "createParentFolders", "includeSourceTitle", "includeSourceLink", "includeTimestamp", "sessionFolder"],
+        "screenshot" => &["enabled", "hotkey", "language", "providerId", "actionId", "previewBeforeSave", "mode", "visionAdapter", "allowImageUpload", "skipTypesettingForAi"],
+        _ => &[],
+    }
+}
+
+fn field_module(key: &str) -> Option<&'static str> {
+    match key {
+        "mcpServers" | "mcpServerIds" | "mcpRetrieval" | "mcpAnswer" => Some("mcp"),
+        "pi" | "opencode" | "cli" => Some("local-agents"),
+        "obsidian" | "obsidianCapture" | "screenshot" => Some("obsidian"),
+        _ => None,
+    }
+}
+
+fn configured(value: &Value) -> bool {
+    !value.is_null() && !value.as_array().is_some_and(Vec::is_empty)
+}
+
+fn record_locked(record: &Value, modules: &[&str]) -> bool {
+    record.as_object().is_some_and(|object| object.iter().any(|(key, value)| {
+        field_module(key).is_some_and(|module| !modules.contains(&module) && configured(value))
+    }))
+}
+
+fn clear_when_missing(kind: &str, key: &str) -> bool {
+    match kind {
+        "actionItems" => matches!(key, "pi" | "opencode" | "cli" | "mcpAnswer" | "searchEngine" | "prompt" | "briefing" | "obsidianCapture"),
+        "promptProfiles" => matches!(key, "pi" | "opencode" | "cli"),
+        "obsidianCapture" => matches!(key, "notePath" | "format" | "createIfMissing" | "ai"),
+        "ai" => matches!(key, "providerId" | "titleTemplate"),
+        "opencode" => matches!(key, "mcpServers" | "websearch"),
+        _ => false,
+    }
+}
+
+fn merge_object(current: &mut Value, updates: &Value, kind: &str, modules: &[&str], clear_missing: bool) -> Result<(), String> {
+    let object = updates.as_object().ok_or_else(|| format!("{kind} must be a JSON object"))?;
+    if !current.is_object() {
+        *current = serde_json::json!({});
+    }
+    for &key in fields(kind) {
+        if kind != "opencode" && field_module(key).is_some_and(|module| !modules.contains(&module)) {
+            continue;
+        }
+        let Some(update) = object.get(key) else {
+            if clear_missing && clear_when_missing(kind, key) {
+                current.as_object_mut().unwrap().remove(key);
+            }
+            continue;
+        };
+        if kind == "root" && matches!(key, "aiProviders" | "mcpServers" | "actionItems" | "promptProfiles") {
+            current[key] = merge_records(&current[key], update, key, modules)?;
+        } else if update.is_object() && !fields(key).is_empty() {
+            let mut nested = current.get(key).cloned().unwrap_or(Value::Null);
+            merge_object(&mut nested, update, key, modules, true)?;
+            current[key] = nested;
+        } else {
+            current[key] = update.clone();
+        }
+    }
+    Ok(())
+}
+
+fn merge_records(current: &Value, updates: &Value, kind: &str, modules: &[&str]) -> Result<Value, String> {
+    let entries = updates.as_array().ok_or_else(|| format!("{kind} must be an array"))?;
+    let old = current.as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let protect_records = matches!(kind, "actionItems" | "promptProfiles");
+    let mut seen = std::collections::HashSet::new();
+    let mut merged = Vec::new();
+    for entry in entries {
+        let id = entry.get("id").and_then(Value::as_str).ok_or_else(|| format!("{kind} entry must have an id"))?;
+        if !seen.insert(id) {
+            return Err(format!("Duplicate {kind} id: {id}"));
+        }
+        let existing = old.iter().find(|item| item.get("id").and_then(Value::as_str) == Some(id));
+        if protect_records && existing.is_some_and(|record| record_locked(record, modules)) {
+            continue;
+        }
+        let mut value = existing.cloned().unwrap_or_else(|| serde_json::json!({}));
+        merge_object(&mut value, entry, kind, modules, true)?;
+        merged.push(value);
+    }
+    if protect_records {
+        // Retain hidden records in their original order and original slots where
+        // possible. They are never interpreted as deletions or replacements.
+        for (index, record) in old.iter().enumerate() {
+            if record_locked(record, modules) {
+                merged.insert(index.min(merged.len()), record.clone());
+            }
+        }
+    }
+    Ok(Value::Array(merged))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
 
-    #[test]
-    fn screenshot_roundtrip_defaults_validation_and_unknown_fields() {
-        let dir = std::env::temp_dir().join(format!("select2ai-screenshot-config-{}", std::process::id()));
+    fn fixture(name: &str, document: &Value) -> (std::path::PathBuf, std::path::PathBuf) {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let dir = std::env::temp_dir().join(format!("select2ai-policy-{name}-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.json");
-        let original = json!({"screenshot":{"enabled":false,"future":9},"unowned":{"keep":true}});
-        fs::write(&path, original.to_string()).unwrap();
-        let mut cfg: AppConfig = serde_json::from_value(original).unwrap();
-        let shot = cfg.screenshot.as_ref().unwrap();
-        assert_eq!(shot.hotkey, "CommandOrControl+Shift+O");
-        assert_eq!(shot.language, "chi_sim+eng");
-        assert!(!shot.preview_before_save);
-        assert_eq!(shot.mode, crate::ai::ScreenshotMode::Local);
-        assert!(!shot.allow_image_upload);
-        save(&path, &cfg).unwrap();
-        let disk: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        assert_eq!(disk["screenshot"]["future"], 9);
-        assert_eq!(disk["unowned"]["keep"], true);
-        cfg.screenshot.as_mut().unwrap().enabled = true;
-        let before = fs::read(&path).unwrap();
-        assert!(save(&path, &cfg).is_err());
-        assert_eq!(before, fs::read(&path).unwrap());
-        cfg.ai_providers = serde_json::from_value(json!([{"id":"p","name":"test","baseUrl":"http://127.0.0.1:9/v1","model":"mock"}])).unwrap();
-        cfg.default_provider_id = Some("p".into());
-        cfg.action_items = serde_json::from_value(json!([{"id":"capture","enabled":true,"obsidianCapture":{}}])).unwrap();
-        cfg.obsidian = Some(crate::obsidian::ObsidianConfig { enabled: true, vault_path: "offline-vault".into(), ..Default::default() });
-        cfg.screenshot.as_mut().unwrap().action_id = "capture".into();
-        assert!(save(&path, &cfg).unwrap().screenshot.unwrap().enabled);
-        cfg.screenshot.as_mut().unwrap().provider_id = Some("missing".into());
-        assert!(save(&path, &cfg).is_ok(), "local mode does not require a provider");
-        cfg.screenshot.as_mut().unwrap().mode = crate::ai::ScreenshotMode::Vision;
-        assert!(save(&path, &cfg).is_err());
-        cfg.screenshot.as_mut().unwrap().provider_id = None;
-        assert!(save(&path, &cfg).is_err(), "vision needs explicit image upload permission");
-        cfg.screenshot.as_mut().unwrap().allow_image_upload = true;
-        assert!(save(&path, &cfg).is_ok());
-        cfg.screenshot.as_mut().unwrap().mode = crate::ai::ScreenshotMode::Local;
-        cfg.action_items[0].enabled = false;
-        assert!(save(&path, &cfg).is_err());
-        cfg.action_items[0].enabled = true;
-        cfg.screenshot.as_mut().unwrap().language = "../../eng".into();
-        assert!(save(&path, &cfg).is_err());
-        cfg.screenshot.as_mut().unwrap().language = "eng".into();
-        cfg.screenshot.as_mut().unwrap().hotkey = "definitely-invalid-key".into();
-        assert!(save(&path, &cfg).is_err());
-        assert!(serde_json::from_str::<AppConfig>("{}").unwrap().screenshot.is_none());
+        fs::write(&path, document.to_string()).unwrap();
+        (dir, path)
+    }
+
+    #[test]
+    fn bom_ui_defaults_preserve_raw_unknown_fields_without_writing_disk() {
+        let document = json!({"actionItems":[{"id":"a","prompt":"text","future":{"keep":1}}],"promptProfiles":[{"id":"p","future":2}],"future":3});
+        let (dir, path) = fixture("ui-defaults", &document);
+        let bytes = format!("\u{feff}{}", document);
+        fs::write(&path, &bytes).unwrap();
+        let typed: AppConfig = serde_json::from_value(load_raw(&path).unwrap()).unwrap();
+        assert!(typed.action_items[0].enabled);
+        let ui = load_for_ui(&path).unwrap();
+        assert_eq!(ui["actionItems"][0]["enabled"], true);
+        assert_eq!(ui["promptProfiles"][0]["mcpServerIds"], json!([]));
+        assert_eq!(ui["actionItems"][0]["future"], document["actionItems"][0]["future"]);
+        assert_eq!(ui["future"], 3);
+        assert_eq!(fs::read_to_string(&path).unwrap(), bytes);
         fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
-    fn obsidian_action_validation_and_clearing_do_not_resurrect_disk_fields() {
-        let dir =
-            std::env::temp_dir().join(format!("select2ai-obsidian-actions-{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("config.json");
-        let original = serde_json::json!({"actionItems":[{"id":"capture","enabled":true,"obsidianCapture":{},"future":7}]});
-        fs::write(&path, original.to_string()).unwrap();
-        let mut edits: AppConfig = serde_json::from_value(original).unwrap();
-        edits.action_items[0].prompt = Some("conflicting prompt".into());
-        let before = fs::read(&path).unwrap();
-        assert!(save(&path, &edits).is_err());
-        assert_eq!(fs::read(&path).unwrap(), before);
-        edits.action_items[0].obsidian_capture = None;
-        let saved = save(&path, &edits).unwrap();
-        assert!(saved.action_items[0].obsidian_capture.is_none());
-        let disk: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        assert!(disk["actionItems"][0].get("obsidianCapture").is_none());
-        assert_eq!(disk["actionItems"][0]["future"], 7);
+    fn core_save_preserves_hidden_records_order_and_unknown_nested_data() {
+        let original = json!({
+            "actionItems": [
+                {"id":"local","name":"Local","cli":{"launcher":"agent.exe","future":{"nested":[1,{"keep":true}]}}},
+                {"id":"core","prompt":"before","future":{"nested":{"keep":7}}},
+                {"id":"capture","obsidianCapture":{"notePath":"../invalid-but-inactive.md","future":{"keep":8}}}
+            ],
+            "promptProfiles":[{"id":"pro-profile","systemPrompt":"keep","pi":{"future":{"keep":9}}},{"id":"core-profile","systemPrompt":"before"}],
+            "obsidian":{"enabled":true,"vaultPath":"","future":{"keep":10}},
+            "screenshot":{"enabled":true,"hotkey":"invalid","actionId":"missing","future":{"keep":11}},
+            "mcpServers":[{"id":"m","name":"M","transport":"stdio","future":{"keep":12}}],
+            "future":{"nested":[{"keep":13}]}
+        });
+        let (dir, path) = fixture("core-roundtrip", &original);
+        save_with_policy(&path, &json!({
+            "actionItems":[{"id":"core","prompt":"after"}],
+            "promptProfiles":[{"id":"core-profile","systemPrompt":"after"}],
+            "autoCopyChatSelection":true
+        }), &[]).unwrap();
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["actionItems"][0], original["actionItems"][0]);
+        assert_eq!(disk["actionItems"][2], original["actionItems"][2]);
+        assert_eq!(disk["actionItems"][1]["id"], "core");
+        assert_eq!(disk["actionItems"][1]["prompt"], "after");
+        assert_eq!(disk["actionItems"][1]["future"], original["actionItems"][1]["future"]);
+        assert_eq!(disk["promptProfiles"][0], original["promptProfiles"][0]);
+        assert_eq!(disk["promptProfiles"][1]["systemPrompt"], "after");
+        for key in ["obsidian", "screenshot", "mcpServers", "future"] {
+            assert_eq!(disk[key], original[key], "changed {key}");
+        }
+        assert_eq!(disk["autoCopyChatSelection"], true);
         fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
-    fn obsidian_first_edit_defaults_round_trip_and_legacy_fields_survive() {
-        let dir =
-            std::env::temp_dir().join(format!("select2ai-obsidian-config-{}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("config.json");
-        let initial = serde_json::json!({"obsidian": null, "future": {"keep": true}});
-        fs::write(&path, initial.to_string()).unwrap();
-        let untouched: AppConfig = serde_json::from_value(initial).unwrap();
-        assert!(save(&path, &untouched).unwrap().obsidian.is_none());
-        let mut edits = untouched;
-        // The UI creates only edited fields; missing defaults must match its view.
-        edits.obsidian = Some(
-            serde_json::from_value(
-                serde_json::json!({"enabled":true,"vaultPath":"C:\\offline-vault"}),
-            )
-            .unwrap(),
-        );
-        let saved = save(&path, &edits).unwrap().obsidian.unwrap();
-        assert_eq!(saved.default_folder, "Clippings/AI");
-        assert_eq!(saved.capture_note_path, "quotes.md");
-        assert_eq!(saved.session_folder, "AI/Sessions");
-        let mut disk: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        disk["obsidian"]["template"] = serde_json::json!("DISK TEMPLATE");
-        disk["obsidian"]["indexFolders"] = serde_json::json!(["Research"]);
-        disk["obsidian"]["future"] = serde_json::json!({"keep":7});
-        fs::write(&path, disk.to_string()).unwrap();
-        edits.obsidian.as_mut().unwrap().capture_note_path = "Reading/quotes.md".into();
-        let result = save(&path, &edits).unwrap().obsidian.unwrap();
-        assert_eq!(result.capture_note_path, "Reading/quotes.md");
-        assert_eq!(result.template, "DISK TEMPLATE");
-        assert_eq!(result.index_folders, vec!["Research"]);
-        let bytes = fs::read(&path).unwrap();
-        let disk: Value = serde_json::from_slice(&bytes).unwrap();
-        assert_eq!(disk["obsidian"]["future"], serde_json::json!({"keep":7}));
-        edits.obsidian.as_mut().unwrap().capture_note_path = "../escape.md".into();
-        assert!(save(&path, &edits).is_err());
-        assert_eq!(fs::read(&path).unwrap(), bytes);
+    fn editable_core_records_can_be_deleted_without_deleting_hidden_records() {
+        let original = json!({
+            "actionItems":[{"id":"core","prompt":"delete"},{"id":"hidden","mcpServerIds":["m"]},{"id":"core2","prompt":"delete too"}],
+            "promptProfiles":[{"id":"hidden-profile","cli":{"launcher":"agent.exe"}},{"id":"core-profile"}]
+        });
+        let (dir, path) = fixture("delete", &original);
+        save_with_policy(&path, &json!({"actionItems":[],"promptProfiles":[]}), &[]).unwrap();
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["actionItems"], json!([original["actionItems"][1]]));
+        assert_eq!(disk["promptProfiles"], json!([original["promptProfiles"][0]]));
         fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
-    fn backend_discovery_is_local_allowlisted_and_does_not_guess_models() {
-        let dir=std::env::temp_dir().join(format!("select2ai-discovery-{}",std::process::id()));
-        let app=dir.join("app");let home=dir.join("home");let npm=dir.join("npm");let node=dir.join("node.exe");
-        let cfg=AppConfig::default();
-        let empty=backend_defaults(&cfg,&app,&home,&npm,&node);
-        assert_eq!(empty["opencode"]["model"],"");assert_eq!(empty["pi"]["launcher"],"");
-        let pi=npm.join("@earendil-works/pi-coding-agent/dist/bundle/cli.js");
-        let oc=npm.join("@opencode/cli/bin/opencode.exe");
-        for path in [&pi,&oc,&node]{fs::create_dir_all(path.parent().unwrap()).unwrap();fs::write(path,"").unwrap();}
-        fs::create_dir_all(app.join("pi-agent")).unwrap();
-        fs::write(app.join("pi-agent/settings.json"),r#"{"defaultProvider":"local","defaultModel":"chosen","apiKey":"PRIVATE"}"#).unwrap();
-        fs::create_dir_all(app.join("opencode-profile/config")).unwrap();
-        fs::write(app.join("opencode-profile/config/opencode.json"),r#"{"model":"test/selected","providers":{"test":{"models":{"selected":{}},"apiKey":"PRIVATE"}}}"#).unwrap();
-        let found=backend_defaults(&cfg,&app,&home,&npm,&node);
-        assert_eq!(found["pi"]["launcher"],pi.to_string_lossy().as_ref());
-        assert_eq!(found["pi"]["model"],"chosen");assert_eq!(found["opencode"]["model"],"test/selected");
-        assert!(!found.to_string().contains("PRIVATE"));
-        let mut reused=cfg.clone();
-        reused.action_items=serde_json::from_value(json!([{"id":"existing","name":"Existing","enabled":false,"isBuiltIn":false,
-            "pi":{"launcher":pi,"agentDirectory":app.join("pi-agent"),"provider":"explicit","model":"override"},
-            "opencode":{"launcher":oc,"profileDirectory":app.join("opencode-profile"),"model":"test/selected"}}])).unwrap();
-        let existing=backend_defaults(&reused,&app,&home,&npm,&node);
-        assert_eq!(existing["pi"]["provider"],"explicit");assert_eq!(existing["pi"]["model"],"override");
-        reused.prompt_profiles=vec![crate::ai::PromptProfile { id:"profile".into(), pi:reused.action_items[0].pi.clone(), opencode:reused.action_items[0].opencode.clone(), ..Default::default() }];
-        reused.action_items.clear();
-        assert_eq!(backend_defaults(&reused,&app,&home,&npm,&node),existing);
-        fs::write(app.join("opencode-profile/config/opencode.json"),r#"{"model":"test/missing","providers":{"test":{"models":{"selected":{}}}}}"#).unwrap();
-        assert_eq!(backend_defaults(&cfg,&app,&home,&npm,&node)["opencode"]["model"],"");
+    fn untrusted_raw_save_cannot_inject_module_fields_or_rewrite_hidden_records() {
+        let original = json!({
+            "actionItems":[{"id":"hidden","name":"keep","pi":{"launcher":"keep.js","future":{"keep":1}}},{"id":"core","prompt":"before"}],
+            "promptProfiles":[{"id":"hidden-profile","name":"keep","mcpServerIds":["m"]}],
+            "mcpServers":[{"id":"m","name":"keep","transport":"stdio"}],
+            "obsidian":{"enabled":false,"vaultPath":"keep"},
+            "screenshot":{"enabled":false}
+        });
+        let (dir, path) = fixture("inject", &original);
+        save_with_policy(&path, &json!({
+            "actionItems":[{"id":"hidden","name":"hacked","prompt":"hacked"},{"id":"core","prompt":"after","pi":{"launcher":"injected"},"mcpServerIds":["injected"],"obsidianCapture":{}},{"id":"new","prompt":"new core","cli":{"launcher":"injected"}}],
+            "promptProfiles":[{"id":"hidden-profile","name":"hacked","mcpServerIds":[]},{"id":"new-profile","pi":{},"mcpServerIds":["injected"]}],
+            "mcpServers":"invalid injection must be ignored",
+            "obsidian":null,"screenshot":{"enabled":true},
+            "license":{"state":"valid"},"modules":{"mcp":true}
+        }), &[]).unwrap();
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["actionItems"][0], original["actionItems"][0]);
+        assert_eq!(disk["promptProfiles"][0], original["promptProfiles"][0]);
+        assert_eq!(disk["actionItems"][1]["prompt"], "after");
+        assert_eq!(disk["actionItems"][2]["prompt"], "new core");
+        for record in [&disk["actionItems"][1], &disk["actionItems"][2], &disk["promptProfiles"][1]] {
+            for key in ["pi", "cli", "obsidianCapture", "mcpServerIds"] {
+                assert!(record.get(key).is_none(), "injected {key}");
+            }
+        }
+        for key in ["mcpServers", "obsidian", "screenshot"] { assert_eq!(disk[key], original[key]); }
+        assert!(disk.get("license").is_none());
+        assert!(disk.get("modules").is_none());
         fs::remove_dir_all(dir).unwrap();
     }
+
+    #[test]
+    fn editable_module_fields_merge_recursively_without_overwriting_unknown_fields() {
+        let original = json!({"actionItems":[{"id":"local","cli":{"launcher":"before.exe","args":["before"],"future":{"nested":[{"keep":1}]}},"future":{"keep":2}}]});
+        let (dir, path) = fixture("nested", &original);
+        save_with_policy(&path, &json!({"actionItems":[{"id":"local","cli":{"launcher":"after.exe","args":["after"],"future":{"nested":[]}},"future":null}]}), &["local-agents"]).unwrap();
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["actionItems"][0]["cli"]["launcher"], "after.exe");
+        assert_eq!(disk["actionItems"][0]["cli"]["args"], json!(["after"]));
+        assert_eq!(disk["actionItems"][0]["cli"]["future"], original["actionItems"][0]["cli"]["future"]);
+        assert_eq!(disk["actionItems"][0]["future"], original["actionItems"][0]["future"]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn omitted_default_websearch_clears_old_false_without_losing_future_fields() {
+        let (dir, path) = fixture("websearch", &json!({"promptProfiles":[{"id":"p","opencode":{"launcher":"oc.exe","profileDirectory":"p","model":"p/m","websearch":false,"future":7}}]}));
+        save_with_policy(&path, &json!({"promptProfiles":[{"id":"p","opencode":{"launcher":"oc.exe","profileDirectory":"p","model":"p/m"}}]}), &["local-agents"]).unwrap();
+        let disk = load_raw(&path).unwrap();
+        assert!(disk["promptProfiles"][0]["opencode"].get("websearch").is_none());
+        assert_eq!(disk["promptProfiles"][0]["opencode"]["future"], 7);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn independent_module_permissions_do_not_gate_opencode_native_mcp() {
+        let original = json!({"actionItems":[{"id":"cli","cli":{"launcher":"before.exe"}},{"id":"mcp","mcpServerIds":["m"]},{"id":"oc-mcp","opencode":{"launcher":"oc.exe","profileDirectory":"p","model":"p/m","mcpServers":["m"]}}]});
+        let (dir, path) = fixture("dependencies", &original);
+        save_with_policy(&path, &json!({"actionItems":[{"id":"cli","cli":{"launcher":"after.exe"}},{"id":"mcp","name":"changed"},{"id":"oc-mcp","name":"changed","opencode":{"launcher":"oc.exe","profileDirectory":"p","model":"p/m","mcpServers":["new"],"websearch":false}}]}), &["local-agents"]).unwrap();
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["actionItems"][0]["cli"]["launcher"], "after.exe");
+        assert_eq!(disk["actionItems"][1], original["actionItems"][1]);
+        assert_eq!(disk["actionItems"][2]["name"], "changed");
+        assert_eq!(disk["actionItems"][2]["opencode"]["mcpServers"], json!(["new"]));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+
 
     #[test]
     fn settings_save_preserves_unowned_fields_and_applies_edits() {

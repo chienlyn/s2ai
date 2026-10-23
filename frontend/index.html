@@ -1,6 +1,8 @@
 <!doctype html>
 <html>
-<head><meta charset="utf-8"/><title>Select2AI</title></head>
+<head><meta charset="utf-8"/><title>Select2AI</title><script src="modules.js"></script><script src="extension-registry.js"></script>
+<!-- @pro-slot module-extensions --><!-- @end-pro-slot module-extensions -->
+</head>
 <body>
   <div id="app">
     <h3>Select2AI Tauri Prototype</h3>
@@ -22,7 +24,7 @@
     log('__TAURI__: ' + (window.__TAURI__ ? 'present, keys: ' + Object.keys(window.__TAURI__).join(',') : 'MISSING'));
     if (!window.__TAURI__) { document.getElementById('status').textContent = 'FATAL: __TAURI__ not injected'; }
     else {
-      const { invoke } = window.__TAURI__.core;
+      const invoke = Modules.invoke;
       const { listen } = window.__TAURI__.event;
       window.invoke = invoke;
       window.listen = listen;

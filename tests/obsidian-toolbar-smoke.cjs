@@ -1,12 +1,49 @@
-// Mock IPC/DOM only: no Tauri process, selection access, filesystem writes or network.
-// node tests/obsidian-toolbar-smoke.cjs
+// Mock IPC/DOM regression: builds real Pro assets, but starts no Tauri process and accesses no real selection/vault/network.
+// node tests/obsidian-toolbar-smoke.cjs (TAURI_TEST_SCRATCH_ROOT / ARTIFACT_DIR are honored)
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const html = fs.readFileSync(path.join(__dirname, '../frontend/toolbar.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const messageScript = fs.readFileSync(path.join(__dirname, '../frontend/message-actions.js'), 'utf8');
+const {build, defaultOverlay} = require('../scripts/build.cjs');
+let html, toolbarScripts, messageScript, modulesScript, registryScript, proModulesScript, buildMetadata, outputDirectory, reportPath;
+function prepareBuild() {
+  const scratchRoot = path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT || path.join(__dirname, '../.amp/in'));
+  fs.mkdirSync(scratchRoot, {recursive:true});
+  const scratch = fs.mkdtempSync(path.join(scratchRoot, 'obsidian-toolbar-smoke-'));
+  outputDirectory = path.join(scratch, 'pro');
+  const artifactDirectory = path.resolve(process.env.TAURI_TEST_ARTIFACT_DIR || process.env.ARTIFACT_DIR || path.join(scratch, 'artifacts'));
+  fs.mkdirSync(artifactDirectory, {recursive:true});
+  reportPath = path.join(artifactDirectory, 'obsidian-toolbar-smoke.json');
+  fs.rmSync(reportPath, {force:true});
+  buildMetadata = build({edition:'pro',output:outputDirectory,overlayPath:process.env.CORE_PRO_FRONTEND_OVERLAY || defaultOverlay,quiet:true});
+  assert.equal(buildMetadata.edition, 'pro');
+  html = fs.readFileSync(path.join(outputDirectory, 'toolbar.html'), 'utf8');
+  toolbarScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(match => {
+    const src = match[1].match(/\bsrc=["']([^"']+)["']/i)?.[1];
+    if (!src) return {name:'toolbar.html:inline',source:match[2]};
+    assert.match(src, /^[\w.-]+\.js$/, 'Only local built toolbar scripts may execute');
+    return {name:src,source:fs.readFileSync(path.join(outputDirectory, src), 'utf8')};
+  });
+  for (const required of ['modules.js','extension-registry.js','toolbar-controller.js','pro-modules.js','pro-toolbar.js']) {
+    assert.ok(toolbarScripts.some(script => script.name === required), 'Actual built toolbar loads '+required);
+  }
+  messageScript = fs.readFileSync(path.join(outputDirectory, 'message-actions.js'), 'utf8');
+  modulesScript = fs.readFileSync(path.join(outputDirectory, 'modules.js'), 'utf8');
+  registryScript = fs.readFileSync(path.join(outputDirectory, 'extension-registry.js'), 'utf8');
+  proModulesScript = fs.readFileSync(path.join(outputDirectory, 'pro-modules.js'), 'utf8');
+}
+// This is an IPC response fixture, not a substitute Modules authority or production backend evidence.
+const moduleSnapshot = active => ({revision:active ? 1 : 2,edition:'pro',development:false,license:{state:'valid'},
+  modules:['mcp','local-agents','hermes','obsidian'].map(id => ({id,available:true,entitled:true,enabled:active,active}))});
+function browserContext(window, document, extras = {}) {
+  Object.assign(window, {window,parent:window,document,screen:{availWidth:280},console,Element,setTimeout,clearTimeout,...extras});
+  return vm.createContext(window);
+}
+function loadModuleAuthority(context) {
+  vm.runInContext(modulesScript, context, {filename:'modules.js',timeout:1000});
+  vm.runInContext(registryScript, context, {filename:'extension-registry.js',timeout:1000});
+  vm.runInContext(proModulesScript, context, {filename:'pro-modules.js',timeout:1000});
+}
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return {promise, resolve}; };
@@ -40,6 +77,7 @@ async function harness(useCrypto = true) {
   let config = {actionItems:[local, ai, search]};
   let uuid = 0;
   const handlers = {
+    get_modules:() => moduleSnapshot(true),
     get_config:() => clone(config), get_selection:() => clone(selection), resize_toolbar:() => null,
     run_action:args => args.requestId ? receipt(args.requestId) : null,
     hide_toolbar:() => null, open_search:() => null, open_obsidian_capture:() => null
@@ -51,19 +89,23 @@ async function harness(useCrypto = true) {
       calls.push({command,args:clone(args)}); assert.ok(handlers[command], 'Unexpected IPC '+command); return handlers[command](args);
     }}, event:{listen:(name,fn) => { events[name] = fn; return Promise.resolve(() => {}); }}}
   };
-  const context = vm.createContext({window, document, screen:{availWidth:280}, console, alert:text => alerts.push(text)});
+  const context = browserContext(window, document, {alert:text => alerts.push(text)});
   const run = code => vm.runInContext(code, context, {timeout:1000});
-  run(script); await tick();
+  for (const script of toolbarScripts) vm.runInContext(script.source, context, {filename:script.name,timeout:1000});
+  await window.Modules.ready(); await tick();
+  assert.equal(window.Modules.active('obsidian'), true, 'Real Modules accepts the active Pro IPC fixture');
   return {
     elements, events, calls, alerts, confirmations, window, handlers, run,
     get:id => elements.get(id), count:command => calls.filter(c => c.command === command).length,
-    action:action => run('doAction('+JSON.stringify(action)+')'),
+    action:action => run('toolbar.doAction('+JSON.stringify(action)+')'),
     click:id => { const button = elements.get(id); assert.equal(button.hidden, false, id+' must be visible'); if (!button.disabled) return button.onclick(); },
     setSelection:text => { selection = {...selection, text}; }, setConfig:value => { config = value; },
     compact:() => elements.get('bar').children.find(button => button.className === 'capture-status'),
     close:() => { const button = elements.get('bar').children.at(-1); assert.equal(button.className, 'close'); assert.equal(button.disabled, false, 'Close must remain enabled'); return button.onclick(); },
     size:() => calls.filter(call => call.command === 'resize_toolbar').at(-1).args,
-    task:() => clone(run('task')), status:() => elements.get('status').textContent
+    task:() => clone(run('toolbar.adapterState("obsidian-capture").task')), status:() => elements.get('status').textContent,
+    busy:() => run('toolbar.state().busy'), completedCount:() => run('toolbar.adapterState("obsidian-capture").completedCount'),
+    frozenAiTarget:() => run('Object.isFrozen(toolbar.adapterState("obsidian-capture").task.aiTarget)')
   };
 }
 async function messageActionsChecks() {
@@ -75,11 +117,12 @@ async function messageActionsChecks() {
     let config = {actionItems:[clone(local),clone(ai)]};
     const document = {body, activeElement:null, createElement:tag => new Element(tag), addEventListener:(name,fn) => { events[name] = fn; }};
     const window = {getSelection:() => null, addEventListener:() => {}, __TAURI__:{
-      core:{invoke:async (...args) => { calls.push(args); throw Error('No local message dispatch allowed'); }},
-      event:{listen:() => Promise.resolve(() => {})}
+      core:{invoke:async (command,...args) => { if (command === 'get_modules') return moduleSnapshot(true); calls.push([command,...args]); throw Error('No local message dispatch allowed'); }},
+      event:{listen:(name,fn) => { events[name] = fn; return Promise.resolve(() => {}); }}
     }};
-    const context = vm.createContext({window, document, Element, console, innerWidth:800, innerHeight:600});
-    vm.runInContext(messageScript, context);
+    const context = browserContext(window, document, {innerWidth:800,innerHeight:600});
+    loadModuleAuthority(context); await window.Modules.ready();
+    vm.runInContext(messageScript, context, {filename:'message-actions.js',timeout:1000});
     window.MessageActions.mount({root, contentSelector:'.content', windowKind, getConfig:() => config, getProfile:() => profile, canRun:() => true, onError:error => errors.push(error)});
     const show = () => root.listeners.contextmenu({target:content,preventDefault(){},stopPropagation(){},clientX:2,clientY:2});
     show();
@@ -91,9 +134,21 @@ async function messageActionsChecks() {
     assert.match(errors[0], /不支持消息动作/);
     const before = body.children.length; show();
     assert.equal(body.children.length, before, 'Local-only menu must not appear');
+    // A retained handler must also recheck the real module authority, not just menu filtering.
+    config = {actionItems:[clone(local),{...ai,pi:{}}]};
+    show(); const gatedMenu = body.children.at(-1);
+    assert.deepEqual(gatedMenu.children.map(c => c.textContent), ['AI']);
+    events['modules-changed']({payload:moduleSnapshot(false)});
+    assert.equal(window.Modules.active('local-agents'), false);
+    gatedMenu.children[0].listeners.click(); await tick();
+    assert.equal(calls.length, 0, 'Stale message handler cannot bypass disabled modules: '+windowKind);
+    assert.match(String(errors.at(-1)), /模块不可用/);
+    const afterDisable = body.children.length; show();
+    assert.equal(body.children.length, afterDisable, 'Unavailable action is not offered: '+windowKind);
   }
 }
 (async () => {
+  prepareBuild();
   for (const tag of ['html','head','body','style','script','section','div','p','details','summary','pre','button']) {
     assert.equal((html.match(new RegExp('<'+tag+'(?:\\s[^>]*)?>', 'g')) || []).length, (html.match(new RegExp('</'+tag+'>', 'g')) || []).length, 'Balanced '+tag+' tags');
   }
@@ -111,6 +166,7 @@ async function messageActionsChecks() {
   h.handlers.run_action = async args => { await writing.promise; return receipt(args.requestId); };
   const first = h.action(local);
   await h.action(local);
+  await tick(); // Real Modules.ready() crosses VM Promise queues before selection IPC.
   assert.equal(h.count('get_selection'), 1, 'Busy is set before awaiting get_selection');
   selecting.resolve({text:'<img src=x onerror=evil()>中文原文', x:1, y:2, context:{title:'Source'}}); await tick();
   assert.equal(h.count('run_action'), 1);
@@ -146,7 +202,7 @@ async function messageActionsChecks() {
   assert.equal(h.get('original').textContent, '');
   assert.equal(h.compact().hidden, true);
   assert.equal(h.count('hide_toolbar'), 0, 'Old completion must not hide a newly shown toolbar');
-  assert.equal(h.run('completed.size'), 1, 'Successful dedup survives display cleanup');
+  assert.equal(h.completedCount(), 1, 'Successful dedup survives display cleanup');
   assert.equal(h.size().height, 48);
   assert.ok(h.calls.filter(c => c.command === 'resize_toolbar').every(c => c.args.width <= 280 && c.args.height <= 260));
 
@@ -181,7 +237,7 @@ async function messageActionsChecks() {
   lookupClose.handlers.get_selection = () => lookup.promise;
   const selectingWhileClosed = lookupClose.action(local); await tick();
   await lookupClose.close();
-  assert.equal(lookupClose.run('busy'), true, 'Closing during selection lookup keeps the submission lock');
+  assert.equal(lookupClose.busy(), true, 'Closing during selection lookup keeps the submission lock');
   lookup.resolve({text:'Frozen lookup selection'}); await selectingWhileClosed;
   assert.equal(lookupClose.count('run_action'), 1);
   assert.equal(lookupClose.count('hide_toolbar'), 1, 'Completion of a closed selection lookup does not hide again');
@@ -241,7 +297,7 @@ async function messageActionsChecks() {
     assert.equal(r.get('feedback').hidden, true);
     assert.equal(r.size().height, 48);
     assert.equal(r.count('hide_toolbar'), 2, 'Successful retry belongs to the reopened toolbar');
-    assert.equal(r.run('completed.size'), 2, 'Retry success dedups both original and current generation');
+    assert.equal(r.completedCount(), 2, 'Retry success dedups both original and current generation');
     r.setSelection(original.selectedText); await r.action(local);
     assert.equal(r.count('run_action'), 2, 'Same-generation click after successful retry stays deduplicated');
     assert.equal(r.task(), null);
@@ -297,7 +353,7 @@ async function messageActionsChecks() {
   holdOldRestore = false; concurrent.setSelection('second capture');
   const nextAction = concurrent.action(local); await tick(); const nextId = concurrent.task().requestId;
   oldRestore.resolve(); await oldAction;
-  assert.equal(concurrent.run('busy'), true, 'Old action finally cannot release a newer submission');
+  assert.equal(concurrent.busy(), true, 'Old action finally cannot release a newer submission');
   assert.equal(concurrent.task().requestId, nextId);
   assert.equal(concurrent.count('hide_toolbar'), 0, 'Old completion does not hide a newer pending capture');
   assert.ok(concurrent.get('bar').children.filter(button => button.className === 'action').every(button => button.disabled));
@@ -332,7 +388,7 @@ async function messageActionsChecks() {
     await r.compact().onclick();
     await r.close();
     assert.equal(r.task().requestId, id, 'Pending close preserves the exact task');
-    assert.equal(r.run('busy'), true);
+    assert.equal(r.busy(), true);
     assert.equal(r.get('feedback').hidden, true);
     assert.equal(r.count('hide_toolbar'), 1, 'Pending close hides the UI immediately');
     r.setConfig({actionItems:[ai]}); r.setSelection('new');
@@ -344,7 +400,7 @@ async function messageActionsChecks() {
     if (['written','alreadyWritten'].includes(outcome)) {
       assert.equal(r.task(), null);
       assert.equal(r.compact().hidden, true);
-      assert.equal(r.run('completed.size'), 1);
+      assert.equal(r.completedCount(), 1);
     } else {
       assert.equal(r.task().requestId, id);
       assert.equal(r.compact().hidden, false);
@@ -388,7 +444,7 @@ async function messageActionsChecks() {
   const aiJob = accepted.task();
   const confirmedTarget = {providerId:provider.id,baseUrl:provider.baseUrl,model:provider.model};
   assert.deepEqual(aiJob.aiTarget, confirmedTarget);
-  assert.equal(accepted.run('Object.isFrozen(task.aiTarget)'), true);
+  assert.equal(accepted.frozenAiTarget(), true);
   assert.deepEqual(accepted.calls.find(c => c.command === 'run_action').args, {actionId:captureAi.id,selectedText:aiJob.selectedText,requestId:aiJob.requestId,allowAi:true,aiTarget:confirmedTarget});
   assert.doesNotMatch(JSON.stringify(aiJob.aiTarget), /DO-NOT-SHOW|apiKey/);
   assert.equal(accepted.confirmations.length, 0, 'AI capture executes without a confirmation dialog');
@@ -471,5 +527,24 @@ async function messageActionsChecks() {
   assert.deepEqual(ordinary.calls.find(c => c.command === 'open_search').args, {url:'https://example.test/?q='+encodeURIComponent('<script>原文 & 中文</script>')});
   assert.equal(ordinary.count('run_action'), 1); assert.equal(ordinary.count('hide_toolbar'), 2);
   await messageActionsChecks();
+  const gated = await harness();
+  gated.events['modules-changed']({payload:moduleSnapshot(false)}); await tick();
+  assert.equal(gated.window.Modules.active('obsidian'), false);
+  assert.equal(gated.get('bar').children.some(button => button.dataset.id === local.id), false, 'Unavailable capture is hidden by the real module authority');
+  await gated.action(local);
+  assert.equal(gated.count('get_selection'), 0, 'Disabled capture is rejected before selection IPC');
+  assert.equal(gated.count('run_action'), 0, 'Disabled capture never reaches dispatch');
+  assert.equal(gated.task(), null);
+  assert.match(gated.alerts.at(-1), /模块不可用/);
+  await gated.action(ai);
+  assert.equal(gated.count('run_action'), 1, 'Ordinary AI remains usable when optional modules are disabled');
   console.log('PASS: silent capture success and display cleanup, completed dedup, toolbar generation/resize races, pending close, dismissible unresolved feedback and compact reopen, frozen text/action/requestId/AI target retries, uncertain/invalid receipts, explicit abandonment, UUID fallback, no AI confirmation, unchanged AI/search and message local-action rejection. Mock IPC only.');
+  const report = {schemaVersion:1,test:'obsidian-toolbar-smoke',ok:true,passed:true,mocked:true,
+    scope:'Actual built Pro scripts in a VM with mocked DOM/IPC; no native Tauri, vault, provider or network acceptance',
+    edition:buildMetadata.edition,assetsSha256:buildMetadata.assetsSha256,outputDirectory,
+    coverage:['built-pro-html-css','busy-before-selection','generation-dedup','pending-close-reshow','feedback-revision',
+      'same-generation-success-hide','uncertain-invalid-receipt-exact-retry','frozen-id-text-action-ai-target','no-auto-resend',
+      'abandon-confirmation','latest-config-button','no-provider-fallback','ordinary-ai-search','message-local-action-rejection','module-gating']};
+  fs.writeFileSync(reportPath, JSON.stringify(report,null,2)+'\n');
+  console.log(JSON.stringify({...report,reportPath}));
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -174,26 +174,85 @@ async function rejectUnwritableRoot() {
   fs.writeFileSync(portableData,'not a directory');
   const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0'};
   delete env.WEBVIEW2_USER_DATA_FOLDER;
-  child=spawn(exe,[],{cwd:root,env,stdio:'ignore'});
-  const text=powershell(`
-    Add-Type -AssemblyName UIAutomationClient;Add-Type -AssemblyName UIAutomationTypes
-    Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Dialog{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}'
-    $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty,${child.pid})
-    for($i=0;$i -lt 100;$i++){
-      $dialog=[System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,$condition)
-      if($dialog){
-        $found=$dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
-        $elements=@(for($j=0;$j -lt $found.Count;$j++){$found.Item($j)})
-        $text=($elements|ForEach-Object {$_.Current.Name}) -join ' '
-        if($text -match '无法写入数据目录' -and $text -match '未切换到其他数据目录'){
-          $text
-          [Dialog]::PostMessage([IntPtr]$dialog.Current.NativeWindowHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null;break
+  child=spawn(exe,[],{cwd:root,env,stdio:['ignore','pipe','pipe']});
+  const processOutput={stdout:'',stderr:'',error:null};
+  for(const stream of ['stdout','stderr'])child[stream].on('data',chunk=>{
+    processOutput[stream]=(processOutput[stream]+chunk.toString('utf8')).slice(-32768);
+  });
+  child.on('error',error=>{processOutput.error=error.message;});
+  const diagnostic={pid:child.pid,processOutput};
+  try {
+    diagnostic.dialog=JSON.parse(powershell(`
+      Add-Type -AssemblyName UIAutomationClient;Add-Type -AssemblyName UIAutomationTypes
+      Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public class StorageDialog {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, EnumProc callback, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder text, int count);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  public static string Text(IntPtr h) {
+    var text = new StringBuilder(32768); GetWindowText(h, text, text.Capacity); return text.ToString();
+  }
+  public static IntPtr[] Windows(uint pid) {
+    var result = new List<IntPtr>();
+    EnumWindows((h, l) => { uint owner; GetWindowThreadProcessId(h, out owner); if(owner == pid) result.Add(h); return true; }, IntPtr.Zero);
+    return result.ToArray();
+  }
+  public static string ChildText(IntPtr h) {
+    var result = new List<string>();
+    EnumChildWindows(h, (c, l) => { var text = Text(c); if(text.Length > 0) result.Add(text); return true; }, IntPtr.Zero);
+    return String.Join("\\n", result);
+  }
+}
+'@
+      $result=@{title='';nativeText='';axText='';text='';windows=@();axErrors=@();closed=$false}
+      $condition=New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty,${child.pid})
+      $dialogHandle=[IntPtr]::Zero
+      for($i=0;$i -lt 100;$i++){
+        $handles=@([StorageDialog]::Windows(${child.pid}))
+        $result.windows=@($handles|ForEach-Object {@{handle=$_.ToInt64();title=[StorageDialog]::Text($_)}})
+        # Do not select FindFirst: hidden diagnostic/host windows can precede the MessageBox.
+        foreach($handle in $handles){
+          $title=[StorageDialog]::Text($handle)
+          if(($title -replace '\\s','') -ne 'Select2AI启动失败'){continue}
+          $dialogHandle=$handle;$result.title=$title
+          $result.nativeText=[StorageDialog]::ChildText($handle)
         }
-      };Start-Sleep -Milliseconds 100
-    }`);
-  assert.match(text,/无法写入数据目录/,'unusable portable root shows a native startup error');
-  assert.match(text,/未切换到其他数据目录/,'failure explains no fallback');
-  await until(()=>child.exitCode!==null,'startup failure exits');child=null;
+        try {
+          $windows=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,$condition)
+          for($w=0;$w -lt $windows.Count;$w++){
+            $window=$windows.Item($w)
+            if(($window.Current.Name -replace '\\s','') -ne 'Select2AI启动失败'){continue}
+            $dialogHandle=[IntPtr]$window.Current.NativeWindowHandle;$result.title=$window.Current.Name
+            $found=$window.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+            $result.axText=(@(for($j=0;$j -lt $found.Count;$j++){$found.Item($j).Current.Name}) -join ' ')
+          }
+        } catch {$result.axErrors=@(($result.axErrors + $_.Exception.Message)|Select-Object -Last 3)}
+        $result.text=$result.nativeText+' '+$result.axText
+        if($result.text -match '无法写入数据目录' -and $result.text -match '未切换到其他数据目录'){break}
+        Start-Sleep -Milliseconds 100
+      }
+      if($dialogHandle -ne [IntPtr]::Zero){
+        $result.closed=[StorageDialog]::PostMessage($dialogHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero)
+      }
+      $result|ConvertTo-Json -Depth 6 -Compress
+    `));
+    const text=diagnostic.dialog.text;
+    assert.match(text,/无法写入数据目录/,'unusable portable root shows a native startup error; see startup-failure.json');
+    assert.match(text,/未切换到其他数据目录/,'failure explains no fallback');
+    await until(()=>child.exitCode!==null,'startup failure exits');
+  } finally {
+    diagnostic.exitCode=child.exitCode;
+    diagnostic.signalCode=child.signalCode;
+    fs.writeFileSync(path.join(artifacts,'startup-failure.json'),JSON.stringify(diagnostic,null,2));
+  }
+  child=null;
 }
 (async()=>{
   fs.mkdirSync(pkg,{recursive:true});

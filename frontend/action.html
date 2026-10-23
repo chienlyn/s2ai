@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8"/>
   <link rel="stylesheet" href="markdown.css"/>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
   <script src="markdown.js"></script>
   <link rel="stylesheet" href="message-actions.css"/>
   <script src="message-actions.js"></script>
@@ -78,7 +81,7 @@
     <button id="send" class="icon" title="发送" aria-label="发送" onclick="send()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></button>
   </div>
   <script>
-    const { invoke } = window.__TAURI__.core;
+    const invoke = Modules.invoke;
     const { listen } = window.__TAURI__.event;
     const out = document.getElementById('out');
     let item = null, sid = null, requestId = null, busy = false, curAssistant = null, piReady = false;
@@ -87,7 +90,7 @@
     const messageTasks=MessageActions.mount({root:out,contentSelector:'.m',windowKind:'action',
       getSessionId:()=>sid,getProfileId:()=>null,
       getProfile:()=>item?.actionContext?.profile || appConfig?.promptProfiles.find(p=>p.id===appConfig.defaultProfileId) || appConfig?.promptProfiles[0],
-      getConfig:()=>appConfig,canRun:()=>!busy,
+      getConfig:()=>appConfig,canRun:()=>!busy && Modules.permits(item?.actionContext),
       onBusyChange:value=>{taskBusy=value;updateControls();if(!value && pendingAction){const next=pendingAction;pendingAction=null;activateAction(next)}}});
     async function refreshConfig(){appConfig=await invoke('get_config')}
     refreshConfig().catch(showError);listen('config-changed',()=>refreshConfig().catch(showError));
@@ -102,7 +105,8 @@
     function progressBegin() { progressStart = Date.now(); progressStage = ''; clearInterval(progressTimer); progressTimer = setInterval(renderStage, 500); renderStage(); }
     function progressStop() { clearInterval(progressTimer); progressTimer = null; progressStage = ''; document.getElementById('stage').textContent = ''; }
     const stateLabels={preparing:'准备中',running:'执行中',stopping:'停止中',completed:'已完成',stopped:'已停止',failed:'失败'};
-    function cliAction() { return !!(item?.actionContext?.pi || item?.actionContext?.opencode || item?.actionContext?.cli); }
+    function cliAction(){return Extensions.cliAction(item?.actionContext)}
+    /* @pro-slot action-pro-1 *//* @end-pro-slot action-pro-1 */
     function recordExecution(text) {
       const log=document.getElementById('execution-log'), row=document.createElement('li');row.textContent=text;log.append(row);
       while(log.children.length>50) log.firstElementChild.remove();
@@ -140,10 +144,11 @@
       const status=document.getElementById('status');
       status.textContent=cliAction() ? stateLabels[executionState]||'' : busy?'处理中…':'';
       status.dataset.state=cliAction()?executionState:'';
-      document.getElementById('send').disabled = busy || taskBusy || (!sid && !item?.awaitingInput) || !document.getElementById('inp').value.trim();
-      document.getElementById('regen').disabled = busy || taskBusy || !item || (item?.awaitingInput && !sid);
+      const allowed=Modules.permits(item?.actionContext);
+      document.getElementById('send').disabled = !allowed || busy || taskBusy || (!sid && !item?.awaitingInput) || !document.getElementById('inp').value.trim();
+      document.getElementById('regen').disabled = !allowed || busy || taskBusy || !item || (item?.awaitingInput && !sid);
       document.getElementById('copy').disabled = busy || ![...out.querySelectorAll('.assistant')].some(e => e.answerText);
-      document.getElementById('stop').hidden = !busy || !(item?.actionContext?.pi || item?.actionContext?.opencode || item?.actionContext?.cli || item?.actionContext?.mcpAnswer);
+      document.getElementById('stop').hidden = !busy;
       document.getElementById('stop').disabled = !piReady;
     }
     function addMessage(role, text) {
@@ -152,6 +157,7 @@
       out.append(el); out.scrollTop = out.scrollHeight; return el;
     }
     async function run(action) {
+      try { await Modules.ready(); Modules.require(action.actionContext); } catch(error) {showError(error);updateControls();return;}
       messageTasks.reset();
       const id = crypto.randomUUID(); requestId = id; sid = null; busy = true; piReady=false; progressBegin();
       out.replaceChildren(); showError(); resetExecution();
@@ -161,12 +167,13 @@
         if (requestId !== id) return;
         sid = allocated;
         await invoke('chat_send', {sessionId:sid, message:action.message, requestId:id, source:'action', actionContext:action.actionContext||null});
-        if(requestId!==id && (action.actionContext?.pi || action.actionContext?.opencode || action.actionContext?.cli || action.actionContext?.mcpAnswer)) await invoke('stop_pi',{requestId:id});
+        if(requestId!==id) await invoke('stop_pi',{requestId:id});
         if(requestId===id) { piReady=true;setExecutionState('running'); }
       } catch (error) { if (requestId === id) finish(error); }
     }
-    function activateAction(payload) {
-      if (busy && (item?.actionContext?.pi || item?.actionContext?.opencode || item?.actionContext?.cli || item?.actionContext?.mcpAnswer) && requestId) invoke('stop_pi',{requestId}).catch(showError);
+    async function activateAction(payload) {
+      try {await Modules.ready();Modules.require(payload.actionContext);} catch(error) {showError(error);return;}
+      if (busy && requestId) invoke('stop_pi',{requestId}).catch(showError);
       item = payload;
       document.getElementById('aid').textContent = item.name || item.actionId;
       document.getElementById('aid').title = item.name || item.actionId;
@@ -182,13 +189,8 @@
       document.getElementById('briefing-panel').hidden=!briefing;
       document.getElementById('briefing-panel').open=false;
       document.getElementById('briefing-text').textContent=briefing;
-      const hasMcp=!!(item.actionContext?.pi || item.actionContext?.opencode || item.actionContext?.cli || item.actionContext?.mcpAnswer || item.actionContext?.mcpServerIds.length);
-      document.getElementById('backend-info').textContent=item.actionContext?.cli ? '自定义 CLI · stdin / stdout · 用户配置'
-        : item.actionContext?.opencode ? (item.actionContext.opencode.tools?'OpenCode · 工具模式 · 内置工具已启用':'OpenCode · 纯文本 · 工具已禁用')
-        : item.actionContext?.pi ? (item.actionContext.pi.research?'Pi RPC · 研究 · 用户工具与扩展已启用':'Pi RPC · 纯文本 · 工具已禁用')
-        : item.actionContext?.mcpAnswer ? 'MCP 直接回答 · '+item.actionContext.mcpAnswer.serverId+' / '+item.actionContext.mcpAnswer.toolName
-        : hasMcp ? 'MCP：'+(item.mcpSummary||item.actionContext?.mcpServerIds.join('、')||'')+(item.actionContext?.retrieval?' · 先检索再回答':' · 按需调用')
-        : 'API · '+(appConfig?.aiProviders?.find(p=>p.id===appConfig.defaultProviderId)?.name || '默认接口');
+      document.getElementById('backend-info').textContent=Extensions.backendLabel('action',item.actionContext,{config:appConfig,item});
+      /* @pro-slot action-pro-2 *//* @end-pro-slot action-pro-2 */
       document.getElementById('inp').value = '';
       if (item.awaitingInput) {
         sid = null;
@@ -223,6 +225,7 @@
     async function send() {
       const inp = document.getElementById('inp'), text = inp.value.trim();
       if (busy || taskBusy || !text) return;
+      try {await Modules.ready();Modules.require(item?.actionContext);} catch(error) {showError(error);return;}
       if (!sid) {
         if (!item?.awaitingInput) return;
         const quoted = '> ' + item.selectedText.split('\n').join('\n> ') + '\n\n' + text;
@@ -235,7 +238,7 @@
           if (requestId !== id) return;
           sid = allocated;
           await invoke('chat_send', {sessionId:sid, message:quoted, requestId:id, source:'action', actionContext:item.actionContext||null});
-          if(requestId!==id && cliAction()) await invoke('stop_pi',{requestId:id});
+          if(requestId!==id) await invoke('stop_pi',{requestId:id});
           if(requestId===id){piReady=true;setExecutionState('running')}
         } catch (error) { if (requestId === id) finish(error); }
         return;
@@ -243,16 +246,15 @@
       busy = true; piReady=false; requestId = crypto.randomUUID(); inp.value = ''; showError(); resetExecution(); progressBegin();
       addMessage('user', text); curAssistant = addMessage('assistant', '');
       const id = requestId;
-      const pi=!!(item?.actionContext?.pi || item?.actionContext?.opencode || item?.actionContext?.cli || item?.actionContext?.mcpAnswer);
       try {
         await invoke('chat_send', {sessionId:sid, message:text, requestId:id, source:'action'});
-        if(requestId!==id && pi) await invoke('stop_pi',{requestId:id});
+        if(requestId!==id) await invoke('stop_pi',{requestId:id});
         if(requestId===id){piReady=true;setExecutionState('running')}
       }
       catch (error) { if (requestId === id) finish(error); }
     }
     function finish(error) {
-      if (error && (item?.actionContext?.pi || item?.actionContext?.opencode || item?.actionContext?.cli || item?.actionContext?.mcpAnswer)) curAssistant?.remove();
+      if (error && Modules.requirements(item?.actionContext).length) curAssistant?.remove();
       else if (curAssistant?.answerText) MarkdownView.render(curAssistant, curAssistant.answerText, true);
       else curAssistant?.remove();
       curAssistant = null; requestId = null; busy = false; progressStop();
@@ -269,7 +271,7 @@
       }
       else if (ev.type === 'tool') {
         const status=['执行中','完成','失败','正在请求','调用中'].includes(ev.status)?ev.status:ev.name==='扩展交互'?'交互已取消':'状态更新';
-        recordExecution((item?.actionContext?.opencode?'OpenCode':item?.actionContext?.pi?'Pi':'MCP')+' · '+String(ev.name).slice(0,200)+' · '+status);
+        recordExecution(String(ev.name).slice(0,200)+' · '+status);
       }
       else if (ev.type === 'progress') { progressStage = String(ev.stage || '').slice(0,120); renderStage(); }
       else if (ev.type === 'text' || ev.type === 'replace') {
@@ -298,6 +300,7 @@
       if (![document.body,out].includes(event.target) || window.getSelection()?.toString()) return;
       event.preventDefault(); closeAction();
     });
+    Modules.subscribe(()=>{messageTasks.closeMenu();updateControls()});
   </script>
 </body>
 </html>

@@ -6,6 +6,13 @@ in the external package-verification report and this delivery's summary.
 Exit the previous version from its tray before starting this one. Keep existing
 configuration/history backed up; no data is bundled with the download.
 
+## 当前 Core / Pro 边界
+
+公开 Core 提供划词动作、普通 API 聊天、配置和本地历史；MCP、本地代理、Hermes、Obsidian 和截图 OCR 属于私有 Pro 组装。下文高级功能与旧包记录描述历史 Pro-capable 预览，不表示当前 Core 包包含这些能力。
+
+当前构建 / 打包入口以 [README](../README.md#core-and-pro-builds) 为准；本机双版门禁与已记录证据见 [模块化计划](plans/2026-10-23-core-pro-modularization.md#七持续对齐三项约束实施本轮)。Core 不附带 OCR runtime；只有 Pro 打包需要相应固定资源。历史包路径保留作记录，不代表新双版本包已生成或发布。
+
+
 ## 截图识别与摘录（0.5.1）
 
 完整解压后，请保留 `Select2AI.exe` 同级的 **`ocr-runtime`**，供默认本地识别使用。运行库、模型和许可证均固定哈希，不依赖 PATH 或用户安装的 OCR。

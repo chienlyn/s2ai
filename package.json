@@ -5,13 +5,18 @@
   },
   "private": true,
   "scripts": {
-    "build": "node scripts/build.cjs"
+    "build": "node scripts/build.cjs",
+    "build:core": "node scripts/build.cjs --edition=core",
+    "build:pro": "node scripts/build.cjs --edition=pro",
+    "test:modules-ui": "node tests/test-modules-ui.cjs",
+    "test:modules-core": "node tests/test-modules-ui.cjs --core-only"
   },
   "tauri": {},
   "dependencies": {
     "mermaid": "12.2.0"
   },
   "devDependencies": {
+    "acorn": "8.15.0",
     "esbuild": "0.25.12"
   }
 }

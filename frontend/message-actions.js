@@ -4,7 +4,7 @@
   function mount(options) {
     const o = options, root = o.root;
     if (!(root instanceof Element)) throw new TypeError('MessageActions requires a messages root');
-    const invoke = (command, args) => window.__TAURI__.core.invoke(command, args);
+    const invoke = Modules.invoke;
     let active = null, menu = null, menuOrigin = null, epoch = 0, gesture = null, menuOpenedAt = 0;
     const cards = new Map();
     const element = node => node instanceof Element ? node : node?.parentElement;
@@ -38,10 +38,11 @@
       const config = o.getConfig() || {};
       const profile = o.getProfile() || config.promptProfiles?.find(p => p.id === config.defaultProfileId);
       return (profile?.actionIds || []).map(id => config.actionItems?.find(a => a.id === id))
-        .filter(a => a && a.enabled !== false && a.obsidianCapture == null && !a.searchEngine && a.type !== 'browser');
+        .filter(a => a && a.enabled !== false && Modules.permits(a) && a.obsidianCapture == null && !a.searchEngine && a.type !== 'browser');
     }
     function backend(ctx) {
-      return ctx?.backendName || (ctx?.cli ? '自定义 CLI' : ctx?.opencode ? 'OpenCode' : ctx?.pi ? 'Pi RPC' : ctx?.mcpAnswer ? 'MCP · ' + ctx.mcpAnswer.serverId + ' / ' + ctx.mcpAnswer.toolName : 'API');
+      return Extensions.backendLabel('message',ctx);
+      /* @pro-slot message-actions-pro-1 *//* @end-pro-slot message-actions-pro-1 */
     }
     function card(name, ctx) {
       const el = node('section','ma-card'); el.setAttribute('aria-label','消息动作任务');
@@ -93,6 +94,7 @@
     // Avoid an unhandled rejection when no task is ever started.
     ready.catch(() => {});
     async function run(action, selectedText) {
+      try {await Modules.ready();Modules.require(action);Modules.require(o.getConfig()?.actionItems?.find(a=>a.id===action.id));} catch(error) {o.onError?.(error);return;}
       // Recheck the current config too: an already-open menu can outlive a config refresh.
       const current = o.getConfig()?.actionItems?.find(a => a.id === action.id);
       if (action.obsidianCapture != null || current?.obsidianCapture != null) {
@@ -119,6 +121,7 @@
       try {
         await ready;
         const prepared = await invoke('prepare_message_action',{sessionId,profileId,actionId:action.id,selectedText});
+        Modules.require(prepared.actionContext);
         if (task.cancelled) { finish(task,'已停止'); return; }
         const c = task.card;
         c.title.textContent = prepared.actionContext?.actionName || prepared.name || action.name || action.id;
@@ -206,6 +209,7 @@
     // the menu opened (scrollIntoView, momentum, viewport change) must not close it instantly.
     window.addEventListener('scroll',() => { if (Date.now() - menuOpenedAt > 250) closeMenu(); },true);
     window.addEventListener('resize',() => { if (Date.now() - menuOpenedAt > 250) closeMenu(); });
+    Modules.subscribe(()=>closeMenu());
     return {
       get busy() { return active !== null; },
       stop,

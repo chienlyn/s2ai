@@ -9,7 +9,7 @@ const path=require('node:path');
 const http=require('node:http');
 const crypto=require('node:crypto');
 const {spawn,spawnSync,execFileSync}=require('node:child_process');
-const root=path.resolve(__dirname,'..'),scratch=path.join(root,'.amp/in');
+const root=path.resolve(__dirname,'..'),scratch=path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT||path.join(root,'.amp/in'));
 fs.mkdirSync(scratch,{recursive:true});
 const temp=fs.mkdtempSync(path.join(scratch,'screenshot-ui-'));
 const artifacts=path.join(temp,'artifacts');fs.mkdirSync(artifacts);
@@ -88,8 +88,22 @@ function locateFixture(bmp){
   }
   throw Error('Fixture marker absent from frozen monitor. Keep the disposable chat window visible on the cursor monitor, then rerun; no model request or note write was performed.');
 }
+function authorizeProFixture(){
+  const privateKey=process.env.TAURI_TEST_SIGNING_KEY;
+  if(!privateKey)return false;
+  const now=Math.floor(Date.now()/1000);
+  const claims={schemaVersion:1,product:'hupomnema-pro',subject:'isolated test',issuedAt:now-30,expiresAt:now+3600,modules:['obsidian']};
+  const bytes=Buffer.from(JSON.stringify(claims));
+  const license={payload:bytes.toString('base64url'),signature:crypto.sign(null,bytes,fs.readFileSync(privateKey)).toString('base64url'),keyId:'local-v1'};
+  fs.writeFileSync(path.join(data,'module-license.json'),JSON.stringify(license));
+  fs.writeFileSync(path.join(data,'modules.json'),JSON.stringify({schemaVersion:1,enabled:{obsidian:true}}));
+  return true;
+}
 (async()=>{
   fs.mkdirSync(data,{recursive:true});fs.mkdirSync(vault);fs.writeFileSync(note,original);fs.writeFileSync(path.join(pkg,'portable.ini'),'[portable]\n');
+  // Worker-only still starts the app for fixture canvas rendering and verifies
+  // screenshot_runtime_status through the real module gate before worker tests.
+  const signedProFixture=authorizeProFixture();
   const sourceExe=process.env.TAURI_TEST_EXE||path.join(root,'src-tauri/target/release/select2ai-tauri.exe');fs.copyFileSync(sourceExe,exe);
   const runtime=process.env.TAURI_TEST_OCR_RUNTIME||path.join(path.dirname(sourceExe),'ocr-runtime');
   fs.cpSync(runtime,path.join(pkg,'ocr-runtime'),{recursive:true});
@@ -113,6 +127,12 @@ function locateFixture(bmp){
   child=spawn(exe,[],{cwd:pkg,env,stdio:'ignore'});child.on('error',error=>console.error(error));
   const chat=await connect(port,'chat');await until(()=>chat.evaluate('!!window.__TAURI__?.core?.invoke'),'Tauri IPC');
   const invoke=(client,command,args={})=>client.evaluate(`window.__TAURI__.core.invoke(${JSON.stringify(command)},${JSON.stringify(args)})`);
+  if(signedProFixture){
+    const modules=await invoke(chat,'get_modules');
+    assert.equal(modules.edition,'pro');assert.equal(modules.development,false);
+    assert.equal(modules.license.state,'valid');assert.ok(modules.modules.find(item=>item.id==='obsidian')?.active,'Signed fixture license activates the real Obsidian gate');
+    report.signedProAuthorization=true;
+  }
   assert.equal(await invoke(chat,'screenshot_runtime_status'),null);
   const modelPath=path.join(pkg,'ocr-runtime/tessdata/eng.traineddata'),modelBytes=fs.readFileSync(modelPath),changedModel=Buffer.from(modelBytes);changedModel[0]^=1;
   try {
@@ -186,7 +206,7 @@ function locateFixture(bmp){
   for(const client of clients)client.close();
   if(child&&child.exitCode===null){try{execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});}catch{child.kill();}await sleep(1500);}
   if(server?.listening)await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
-  const destination=path.join(scratch,'artifacts/screenshot-'+require('../src-tauri/tauri.conf.json').version);fs.mkdirSync(destination,{recursive:true});fs.cpSync(artifacts,destination,{recursive:true});fs.writeFileSync(path.join(destination,'acceptance.json'),JSON.stringify(report,null,2));
+  const destination=path.resolve(process.env.TAURI_TEST_ARTIFACT_DIR||path.join(scratch,'artifacts/screenshot-'+require('../src-tauri/tauri.conf.json').version));fs.mkdirSync(destination,{recursive:true});fs.cpSync(artifacts,destination,{recursive:true});fs.writeFileSync(path.join(destination,'acceptance.json'),JSON.stringify(report,null,2));
   await fs.promises.rm(temp,{recursive:true,force:true,maxRetries:20,retryDelay:300});
   console.log(JSON.stringify({passed:report.passed,workerOnly,qualitySamples:report.qualitySamples,screenIpc:report.screenIpc||false,artifacts:destination},null,2));
 });

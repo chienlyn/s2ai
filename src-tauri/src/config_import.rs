@@ -189,12 +189,16 @@ fn read_summary(path: &Path) -> Result<(Vec<u8>, AppConfig, ConfigSummary), Stri
     let bytes = fs::read(path).map_err(|e| format!("无法读取配置文件：{e}"))?;
     let text = std::str::from_utf8(&bytes).map_err(|_| "配置文件不是 UTF-8 文本")?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let config: AppConfig =
-        serde_json::from_str(text).map_err(|e| format!("不是有效的 Select2AI 配置：{e}"))?;
-    for action in &config.action_items {
-        crate::obsidian_capture::validate_action(action)
-            .map_err(|e| format!("配置中的动作“{}”无效：{e}", action.name))?;
+    let value: serde_json::Value = serde_json::from_str(text)
+        .map_err(|e| format!("不是有效的 Select2AI 配置：{e}"))?;
+    if !value.is_object() {
+        return Err("配置根节点必须是 JSON 对象".into());
     }
+    // Import is a storage operation. Module availability and business rules are
+    // reconciled by the caller; an unavailable Pro implementation cannot veto
+    // importing an otherwise valid shared configuration.
+    let config: AppConfig = serde_json::from_value(value)
+        .map_err(|e| format!("不是有效的 Select2AI 配置：{e}"))?;
     let summary = ConfigSummary {
         source_path: path.to_string_lossy().into_owned(),
         source_kind: kind(path).into(),
@@ -270,8 +274,8 @@ fn backup_path(directory: &Path) -> PathBuf {
     directory.join(format!("config.backup-{stamp}-{}.json", std::process::id()))
 }
 
-/// Validate the whole source before touching the current configuration.
-/// The raw JSON is preserved so unknown/future fields survive an import.
+/// Validate JSON and the shared DTO before touching the current configuration.
+/// Preserve the raw document; module business validation belongs to reconcile.
 pub fn import(folder: &Path, data_directory: &Path) -> Result<ImportOutcome, String> {
     let source = resolve_config(folder)?;
     import_path(&source, data_directory)
@@ -417,6 +421,24 @@ mod tests {
     }
 
     #[test]
+    fn import_preserves_inactive_pro_business_config_and_future_nested_fields() {
+        let f = Fixture::new();
+        let original = serde_json::json!({
+            "actionItems":[{"id":"capture","prompt":"conflicts while inactive","obsidianCapture":{"notePath":"../escape.md","future":{"nested":[{"keep":true}]}}},{"id":"local","cli":{"launcher":"missing.exe","future":{"keep":1}}}],
+            "obsidian":{"enabled":true,"vaultPath":"","future":{"keep":2}},
+            "screenshot":{"enabled":true,"hotkey":"invalid shortcut","actionId":"missing","future":{"keep":3}},
+            "mcpServers":[{"id":"future","name":"Future","transport":"future-transport","future":{"keep":4}}]
+        });
+        f.config("pro-source", &original.to_string());
+        let outcome = import(&f.base.join("pro-source"), &f.current()).unwrap();
+        assert_eq!(outcome.summary.action_count, 2);
+        let disk: serde_json::Value = serde_json::from_slice(&fs::read(f.current().join("config.json")).unwrap()).unwrap();
+        assert_eq!(disk, original);
+        let summary = inspect(&f.base.join("pro-source")).unwrap();
+        assert_eq!(summary.mcp_count, 1);
+    }
+
+    #[test]
     fn invalid_or_unsafe_sources_leave_current_configuration_untouched() {
         let f = Fixture::new();
         let current = f.current();
@@ -426,10 +448,7 @@ mod tests {
         for (name, body) in [
             ("bad-json", "{not json"),
             ("wrong-root", "[]"),
-            (
-                "bad-action",
-                r#"{"actionItems":[{"id":"x","obsidianCapture":{"notePath":"../escape.md"}}]}"#,
-            ),
+            ("wrong-type", r#"{"actionItems":"not-an-array"}"#),
         ] {
             f.config(name, body);
             assert!(import(&f.base.join(name), &current).is_err(), "{name}");
