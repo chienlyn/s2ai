@@ -1,0 +1,52 @@
+{
+  "id": "cargo-dlopen2-0.8.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "dlopen2",
+  "version": "0.8.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "5e2c5bd4158e66d1e215c49b837e11d62f3267b30c92f1d171c4d3105e3dc4d4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/dlopen2/dlopen2-0.8.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#5e2c5bd4158e66d1e215c49b837e11d62f3267b30c92f1d171c4d3105e3dc4d4",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-dlopen2-0.8.2-c19b7c6f/Cargo.toml",
+      "sha256": "f6d596541d0293eb91794a2fb9fe75ca3d0d12886027d5fa8de9c8d117453130",
+      "bytes": 2652,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-dlopen2-0.8.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ed795da0aa7789a000ca4c8708d047c26148b3938d44897c45c9acce4d3ae015",
+      "bytes": 101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "upstream/LICENSE",
+      "path": "texts/cargo-dlopen2-0.8.2-c19b7c6f/upstream/LICENSE",
+      "sha256": "39fa265207450e77c62e90c5594a06c085b655d8374c7ced4bf7894b6bd95dd2",
+      "bytes": 1184,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [
+    {
+      "file": "upstream/LICENSE",
+      "url": "https://raw.githubusercontent.com/OpenByteDev/dlopen2/cc80e4a0a90d499b677fdf7743699b4b3a43a989/LICENSE",
+      "sha256": "39fa265207450e77c62e90c5594a06c085b655d8374c7ced4bf7894b6bd95dd2",
+      "commit": "cc80e4a0a90d499b677fdf7743699b4b3a43a989"
+    }
+  ],
+  "repository": "https://github.com/OpenByteDev/dlopen2",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

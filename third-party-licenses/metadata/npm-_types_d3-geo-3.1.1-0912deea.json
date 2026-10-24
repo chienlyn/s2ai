@@ -1,0 +1,64 @@
+{
+  "id": "npm-_types_d3-geo-3.1.1-0912deea",
+  "ecosystem": "npm",
+  "name": "@types/d3-geo",
+  "version": "3.1.1",
+  "location": "node_modules/@types/d3-geo",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-geo/-/d3-geo-3.1.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-geo/-/d3-geo-3.1.1.tgz",
+  "integrity": "sha512-65Emv9fQiQQqphLlRkuQ5ypPsOmWPhtBGCMv61JDPEPMvsx+gzhGf74yw1a78xFKPj6zw4AgQICJoQv0vK9M2w==",
+  "lockIdentity": "sha512-65Emv9fQiQQqphLlRkuQ5ypPsOmWPhtBGCMv61JDPEPMvsx+gzhGf74yw1a78xFKPj6zw4AgQICJoQv0vK9M2w==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-geo-3.1.1-0912deea/package.json",
+      "sha256": "7016a956b83ad7df3a29b6bbcebcdadcaf8d1633af0fdbf9d6611e78b77b9821",
+      "bytes": 1468,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-geo-3.1.1-0912deea/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Hugues Stefanski",
+        "githubUsername": "ledragon",
+        "url": "https://github.com/ledragon"
+      },
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

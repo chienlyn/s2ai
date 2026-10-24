@@ -1,0 +1,45 @@
+{
+  "id": "cargo-x11-2.21.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "x11",
+  "version": "2.21.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "502da5464ccd04011667b11c435cb992822c2c0dbde1770c988480d312a0db2e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/x11/x11-2.21.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#502da5464ccd04011667b11c435cb992822c2c0dbde1770c988480d312a0db2e",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-x11-2.21.0-c19b7c6f/Cargo.toml",
+      "sha256": "5cda06af607265aa8a7a9d99d9e40c1bb0674da0d1cc9c4c494d9068adb46186",
+      "bytes": 1427,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-x11-2.21.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "54c358df63be82fa85913c4ea8f6515b8615df886e05fb0915593342dde965a6",
+      "bytes": 97,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-x11-2.21.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/AltF02/x11-rs.git",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "cargo-alloc-no-stdlib-3.0.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "alloc-no-stdlib",
+  "version": "3.0.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/alloc-no-stdlib/alloc-no-stdlib-3.0.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-alloc-no-stdlib-3.0.0-c19b7c6f/Cargo.toml",
+      "sha256": "ef2c3293379bd2d7b80ad7882cadb8e5ffc1e6a87a70ef771c617382d7f9f620",
+      "bytes": 1378,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-alloc-no-stdlib-3.0.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "7cd11c433a627fae4a3a967b5bc33c6374e0a5faebee752ecdc9f255337e8e62",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-alloc-no-stdlib-3.0.0-c19b7c6f/LICENSE",
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "bytes": 1483,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dropbox/rust-alloc-no-stdlib",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

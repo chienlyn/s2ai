@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-7.9.0-11f1a9a3",
+  "ecosystem": "npm",
+  "name": "d3",
+  "version": "7.9.0",
+  "location": "node_modules/d3",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3/-/d3-7.9.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3/-/d3-7.9.0.tgz",
+  "integrity": "sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==",
+  "lockIdentity": "sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-7.9.0-11f1a9a3/package.json",
+      "sha256": "7b8169c299e9b62e31dd518dfff1f5cc456856f0fd6a1afcfcd5f260317beb88",
+      "bytes": 2231,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-7.9.0-11f1a9a3/LICENSE",
+      "sha256": "3e6849627f74ff73c257a3ae1efb574015d94fc1035c05ec3c15805165efcbc4",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

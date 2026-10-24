@@ -1,0 +1,59 @@
+{
+  "id": "cargo-winapi-util-0.1.11-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "winapi-util",
+  "version": "0.1.11",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/winapi-util/winapi-util-0.1.11.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
+  "license": "Unlicense OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-winapi-util-0.1.11-c19b7c6f/Cargo.toml",
+      "sha256": "90ba2d06ba1317a8807c94508ecf576a2c10ebc6b2445f3d842ba734415a6a68",
+      "bytes": 1450,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-winapi-util-0.1.11-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "140946cfffbe55e0d12174361f24c6636c1b91dbbdf45d56e918bdc26f87ab59",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-winapi-util-0.1.11-c19b7c6f/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "bytes": 126,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-winapi-util-0.1.11-c19b7c6f/LICENSE-MIT",
+      "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14",
+      "bytes": 1081,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "UNLICENSE",
+      "path": "texts/cargo-winapi-util-0.1.11-c19b7c6f/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "bytes": 1211,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/BurntSushi/winapi-util",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "npm-iconv-lite-0.6.3-b5c92220",
+  "ecosystem": "npm",
+  "name": "iconv-lite",
+  "version": "0.6.3",
+  "location": "node_modules/iconv-lite",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.6.3.tgz",
+  "archiveUrl": "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.6.3.tgz",
+  "integrity": "sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==",
+  "lockIdentity": "sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-iconv-lite-0.6.3-b5c92220/package.json",
+      "sha256": "3a9582fd121f841c245d1fcf84ef0b9e41c94b785b8d7eb63f9f5aec9bad0b98",
+      "bytes": 1131,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-iconv-lite-0.6.3-b5c92220/LICENSE",
+      "sha256": "ac779f7314c74f232ef847ea86e714abe25cf6eeb5cc97b69451b74e2af6492d",
+      "bytes": 1064,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git://github.com/ashtuchkin/iconv-lite.git",
+  "attributionMetadata": {
+    "author": "Alexander Shtuchkin <ashtuchkin@gmail.com>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

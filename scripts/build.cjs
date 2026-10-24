@@ -5,7 +5,7 @@ const esbuild = require('esbuild');
 const acorn = require('acorn');
 
 const root = path.resolve(__dirname, '..');
-const coreFiles = Object.freeze(['action.html','artifacts.css','artifacts.js','chat.html','extension-registry.js','index.html','markdown.css','markdown.js','message-actions.css','message-actions.js','modules.js','settings.html','toolbar-controller.js','toolbar.html']);
+const coreFiles = Object.freeze(['action.html','artifacts.css','artifacts.js','background-gestures.js','chat.html','extension-registry.js','index.html','markdown.css','markdown.js','message-actions.css','message-actions.js','modules.js','settings.html','toolbar-controller.js','toolbar.html']);
 const defaultOverlay = path.resolve(root, '..', 'hupomnema-pro', 'frontend-overlay.json');
 const hash = content => crypto.createHash('sha256').update(content).digest('hex');
 // A slot is an append-only extension point. No edition may replace shared fallback code.

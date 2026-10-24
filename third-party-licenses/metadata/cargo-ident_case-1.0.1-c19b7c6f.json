@@ -1,0 +1,45 @@
+{
+  "id": "cargo-ident_case-1.0.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "ident_case",
+  "version": "1.0.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/ident_case/ident_case-1.0.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39",
+  "license": "MIT/Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-ident_case-1.0.1-c19b7c6f/Cargo.toml",
+      "sha256": "560eba8d5cf4f2c71cc06ef9145eb8f4c163a616cd6d08b031b1eae3448d8203",
+      "bytes": 900,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-ident_case-1.0.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ccd628cbfe516145200dbdf5634f604a0bb5d3d7a5b215ea633f6508887a4340",
+      "bytes": 74,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-ident_case-1.0.1-c19b7c6f/LICENSE",
+      "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+      "bytes": 1036,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/TedDriggs/ident_case",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

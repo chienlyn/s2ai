@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-color-3.1.0-e73223f6",
+  "ecosystem": "npm",
+  "name": "d3-color",
+  "version": "3.1.0",
+  "location": "node_modules/d3-color",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-color/-/d3-color-3.1.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-color/-/d3-color-3.1.0.tgz",
+  "integrity": "sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==",
+  "lockIdentity": "sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-color-3.1.0-e73223f6/package.json",
+      "sha256": "3de1c3c467f09ffc0372c8b765f8981535c22e1d9f944d17a35ee37df1033516",
+      "bytes": 1616,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-color-3.1.0-e73223f6/LICENSE",
+      "sha256": "faa682e3e430941f958d26180458f5934a62f58dac4d70ccdd15608c15d0f884",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-color.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

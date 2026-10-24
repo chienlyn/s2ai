@@ -135,6 +135,9 @@ $exeHash = Get-Sha256 $ExePath
 $provenance = Verify-ExecutableSource $ExePath
 if ($provenance.exeSha256 -cne $exeHash) { throw 'Executable changed during provenance validation.' }
 if ($provenance.identity.productVersion -cne $version) { throw 'Executable provenance product version does not match package authority.' }
+$guidePath = Join-Path $root 'README_core.md'
+Require-File $guidePath
+$guideHash = Get-Sha256 $guidePath
 # Core never reads OCR inputs; Pro keeps the complete source-pinned OCR checks.
 $runtimeFiles = @()
 $runtimeHashes = @{}
@@ -215,6 +218,9 @@ Configure an API provider and model in Settings. Select text in another app and
 use the selection shortcut to open an action. Open Chat for normal conversations;
 profiles and context settings are available in the app.
 
+Read README_core.md for the shared UI, background gestures, keyboard shortcuts,
+configuration, backup and upgrade instructions (Chinese).
+
 The extension folder contains the optional browser extension. In a Chromium-based
 browser, enable developer mode on the extensions page and load that folder unpacked.
 
@@ -230,6 +236,7 @@ validation run locally and are not evidence that source migration is complete.
 "@
 if ($Edition -eq 'pro') { $readme += "`nThis package also contains the pinned OCR runtime. Pro terms are in PRO-LICENSE.txt.`nPro capabilities require a valid offline-signed license.`n" }
 $readme | Set-Content (Join-Path $folder 'README.md') -Encoding UTF8
+Copy-Verified $guidePath (Join-Path $folder 'README_core.md') $guideHash
 # An explicit allowlist avoids importing docs, source trees, or browser/user data.
 foreach ($relative in @('manifest.json', 'background.js', 'content.js')) {
     $source = Join-Path (Join-Path $root 'extension') $relative
@@ -260,6 +267,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($folder, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
 $finalProvenance = Verify-ExecutableSource (Join-Path $folder 'Select2AI.exe')
 if ((Get-Sha256 (Join-Path $folder 'frontend-build-variant.json')) -cne $metadataHash) { throw 'Packaged frontend manifest changed during ZIP creation.' }
+if ((Get-Sha256 (Join-Path $folder 'README_core.md')) -cne $guideHash) { throw 'Packaged usage guide changed during ZIP creation.' }
 foreach ($entry in $legalFiles) { if ((Get-Sha256 (Join-Path $folder $entry.path)) -cne $entry.sha256) { throw 'Packaged legal input changed during ZIP creation.' } }
 foreach ($relative in $runtimeFiles) { if ((Get-Sha256 (Join-Path (Join-Path $folder 'ocr-runtime') $relative)) -cne $runtimeHashes[$relative]) { throw 'Packaged OCR input changed during ZIP creation.' } }
 if ($finalProvenance.exeSha256 -cne $exeHash -or (Get-Sha256 $ExePath) -cne $exeHash -or ($finalProvenance.identity | ConvertTo-Json -Compress) -cne ($provenance.identity | ConvertTo-Json -Compress)) {

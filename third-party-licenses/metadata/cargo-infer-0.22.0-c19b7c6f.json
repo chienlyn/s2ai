@@ -1,0 +1,45 @@
+{
+  "id": "cargo-infer-0.22.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "infer",
+  "version": "0.22.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/infer/infer-0.22.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-infer-0.22.0-c19b7c6f/Cargo.toml",
+      "sha256": "5c33b69c16984114cd78f971cb99d34c287b20dc0c10f75be28f27d6084fcd7b",
+      "bytes": 1335,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-infer-0.22.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "3b2588dedbc8debf9514b134810426f0885e9ba593186533d8b0d40fedd2737f",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-infer-0.22.0-c19b7c6f/LICENSE",
+      "sha256": "270b0d81891aa44c7e8726cf9432dade9556a01c848bacd2f3ef839c9c1a1859",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/bojand/infer",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

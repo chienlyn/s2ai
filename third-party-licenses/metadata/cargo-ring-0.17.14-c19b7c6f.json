@@ -1,0 +1,80 @@
+{
+  "id": "cargo-ring-0.17.14-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "ring",
+  "version": "0.17.14",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/ring/ring-0.17.14.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7",
+  "license": "Apache-2.0 AND ISC",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/Cargo.toml",
+      "sha256": "b81a19b27cc744410b056eb1d1195ecd41e25a163acadfca3c6457e96b797d3f",
+      "bytes": 8680,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "814e1ce7f5a67f2e37d5f9a9e566defa89961b32cce17d1b4da028673929b5b8",
+      "bytes": 113,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/LICENSE",
+      "sha256": "b3d734001a94efff3579978d953391aa7115f877657d25eb54037a43875d078a",
+      "bytes": 499,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-BoringSSL",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/LICENSE-BoringSSL",
+      "sha256": "005fc765ddc5115da796cca915baa9557abae13ff35e0a47c47affc56f6c414d",
+      "bytes": 14870,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-other-bits",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/LICENSE-other-bits",
+      "sha256": "f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f",
+      "bytes": 731,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "src/polyfill/once_cell/LICENSE-APACHE",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/src/polyfill/once_cell/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "src/polyfill/once_cell/LICENSE-MIT",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/src/polyfill/once_cell/LICENSE-MIT",
+      "sha256": "6ee2ed6c77710de911761acd5fc1ad1da00f476beb1a7ef27e78c2d1858deafc",
+      "bytes": 1022,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "third_party/fiat/LICENSE",
+      "path": "texts/cargo-ring-0.17.14-c19b7c6f/third_party/fiat/LICENSE",
+      "sha256": "9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f",
+      "bytes": 638,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/briansmith/ring",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

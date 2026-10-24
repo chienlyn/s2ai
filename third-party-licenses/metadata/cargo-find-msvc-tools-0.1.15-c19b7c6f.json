@@ -1,0 +1,51 @@
+{
+  "id": "cargo-find-msvc-tools-0.1.15-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "find-msvc-tools",
+  "version": "0.1.15",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.15.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-find-msvc-tools-0.1.15-c19b7c6f/Cargo.toml",
+      "sha256": "d71ae71febecc514eaacb932c7ffecd9dce4ba3a935dce5c619dbb7114793625",
+      "bytes": 1360,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-find-msvc-tools-0.1.15-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f43c4ca58b60c268aa501f44a83fcbe5d421af1182656127c2206010f1724743",
+      "bytes": 109,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-find-msvc-tools-0.1.15-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-find-msvc-tools-0.1.15-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-lang/cc-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

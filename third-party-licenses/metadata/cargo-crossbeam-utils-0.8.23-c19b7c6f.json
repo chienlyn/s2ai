@@ -1,0 +1,52 @@
+{
+  "id": "cargo-crossbeam-utils-0.8.23-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "crossbeam-utils",
+  "version": "0.8.23",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/crossbeam-utils/crossbeam-utils-0.8.23.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-crossbeam-utils-0.8.23-c19b7c6f/Cargo.toml",
+      "sha256": "e7a383373c60dea49a5c0dd2558aebbdae26ba9b07878d4f8fa004a5538e2b80",
+      "bytes": 2053,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-crossbeam-utils-0.8.23-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d8883b211ee172b0004de6b68b3778154ef38e36b487e5c15ad266edf95d45d4",
+      "bytes": 109,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-crossbeam-utils-0.8.23-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-crossbeam-utils-0.8.23-c19b7c6f/LICENSE-MIT",
+      "sha256": "5734ed989dfca1f625b40281ee9f4530f91b2411ec01cb748223e7eb87e201ab",
+      "bytes": 1099,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/crossbeam-rs/crossbeam",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-pxfm-0.1.30-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "pxfm",
+  "version": "0.1.30",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/pxfm/pxfm-0.1.30.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea",
+  "license": "BSD-3-Clause OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-pxfm-0.1.30-c19b7c6f/Cargo.toml",
+      "sha256": "9260684ebef37231391bd46c3aaa628fd034746ffba5154a5544791810382966",
+      "bytes": 1219,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-pxfm-0.1.30-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "9f48424f529abde8d0a29874fbd73110253884a638ad49d8b87fd309c2de0083",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE.md",
+      "path": "texts/cargo-pxfm-0.1.30-c19b7c6f/LICENSE-APACHE.md",
+      "sha256": "90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5",
+      "bytes": 11348,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/cargo-pxfm-0.1.30-c19b7c6f/LICENSE.md",
+      "sha256": "2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff",
+      "bytes": 1506,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/awxkee/pxfm",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

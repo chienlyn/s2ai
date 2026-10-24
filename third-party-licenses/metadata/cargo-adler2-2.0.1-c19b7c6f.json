@@ -1,0 +1,59 @@
+{
+  "id": "cargo-adler2-2.0.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "adler2",
+  "version": "2.0.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/adler2/adler2-2.0.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa",
+  "license": "0BSD OR MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-adler2-2.0.1-c19b7c6f/Cargo.toml",
+      "sha256": "8f30dbd092f3acc475b9d339736cd7b64c6489bc47cd234a7f2232fc52e2d490",
+      "bytes": 2148,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-adler2-2.0.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "08071a308400282ad18ca2de0df6d1f2dc270475f69aa483740ce311af3f63e0",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-0BSD",
+      "path": "texts/cargo-adler2-2.0.1-c19b7c6f/LICENSE-0BSD",
+      "sha256": "861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17",
+      "bytes": 665,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-adler2-2.0.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+      "bytes": 10860,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-adler2-2.0.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/oyvindln/adler2",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,59 @@
+{
+  "id": "cargo-same-file-1.0.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "same-file",
+  "version": "1.0.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/same-file/same-file-1.0.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502",
+  "license": "Unlicense/MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-same-file-1.0.6-c19b7c6f/Cargo.toml",
+      "sha256": "991f8df8fa5a259801900a56908cf21a66c5cf7b238bc81ba9bdf348e233252e",
+      "bytes": 1116,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-same-file-1.0.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6dd5cd03c25ddfc57cd9bd43fcd964b24fecb903f60fd1568f092121b22fee93",
+      "bytes": 74,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-same-file-1.0.6-c19b7c6f/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "bytes": 126,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-same-file-1.0.6-c19b7c6f/LICENSE-MIT",
+      "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14",
+      "bytes": 1081,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "UNLICENSE",
+      "path": "texts/cargo-same-file-1.0.6-c19b7c6f/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "bytes": 1211,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/BurntSushi/same-file",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

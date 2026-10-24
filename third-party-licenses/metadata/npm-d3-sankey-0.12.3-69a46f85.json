@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-sankey-0.12.3-69a46f85",
+  "ecosystem": "npm",
+  "name": "d3-sankey",
+  "version": "0.12.3",
+  "location": "node_modules/d3-sankey",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-sankey/-/d3-sankey-0.12.3.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-sankey/-/d3-sankey-0.12.3.tgz",
+  "integrity": "sha512-nQhsBRmM19Ax5xEIPLMY9ZmJ/cDvd1BG3UVvt5h3WRxKg5zGRbvnteTyWAbzeSvlh3tW7ZEmq4VwR5mB3tutmQ==",
+  "lockIdentity": "sha512-nQhsBRmM19Ax5xEIPLMY9ZmJ/cDvd1BG3UVvt5h3WRxKg5zGRbvnteTyWAbzeSvlh3tW7ZEmq4VwR5mB3tutmQ==",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-sankey-0.12.3-69a46f85/package.json",
+      "sha256": "aa6b0219ffc5d7c957d3a47b063cea5e40dd1cb6427d04308e15634dcf2b22a2",
+      "bytes": 1109,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-sankey-0.12.3-69a46f85/LICENSE",
+      "sha256": "2bf785e778d67a4f5266cffcd4f2cc5bb98cde73791666e7efeb8002ba32dfa5",
+      "bytes": 1471,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-sankey.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike/"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

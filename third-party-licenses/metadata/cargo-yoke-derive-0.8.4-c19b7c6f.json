@@ -1,0 +1,45 @@
+{
+  "id": "cargo-yoke-derive-0.8.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "yoke-derive",
+  "version": "0.8.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-yoke-derive-0.8.4-c19b7c6f/Cargo.toml",
+      "sha256": "dd192215953d1b2e6ece053276be2e292bb7a3aebf6b331c57d5153facce681d",
+      "bytes": 2865,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-yoke-derive-0.8.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ba42be7c2cffb469125c8afb3d909f9a2caa78f416674b5cfed9b829ea730ce0",
+      "bytes": 111,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-yoke-derive-0.8.4-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

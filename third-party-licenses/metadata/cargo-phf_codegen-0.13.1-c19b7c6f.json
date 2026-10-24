@@ -1,0 +1,45 @@
+{
+  "id": "cargo-phf_codegen-0.13.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "phf_codegen",
+  "version": "0.13.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "49aa7f9d80421bca176ca8dbfebe668cc7a2684708594ec9f3c0db0805d5d6e1",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/phf_codegen/phf_codegen-0.13.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#49aa7f9d80421bca176ca8dbfebe668cc7a2684708594ec9f3c0db0805d5d6e1",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-phf_codegen-0.13.1-c19b7c6f/Cargo.toml",
+      "sha256": "e60b819dc0d390ddaaeaa0646b495e4aab3f4cf68b7bd158f928f18892eba2e7",
+      "bytes": 1038,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-phf_codegen-0.13.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "67b35d3ef5d5e57a00d986458582b98821c674697f003c6b4bfb3b487679e621",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-phf_codegen-0.13.1-c19b7c6f/LICENSE",
+      "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38",
+      "bytes": 1099,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-phf/rust-phf",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

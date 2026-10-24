@@ -1,0 +1,50 @@
+{
+  "id": "cargo-selectors-0.38.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "selectors",
+  "version": "0.38.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8adfa1c298912827b8a28b223b3b874357397ae706e6190acd9bf28cee99114d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/selectors/selectors-0.38.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8adfa1c298912827b8a28b223b3b874357397ae706e6190acd9bf28cee99114d",
+  "license": "MPL-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-selectors-0.38.0-c19b7c6f/Cargo.toml",
+      "sha256": "83630f5e117638281303f757127dfffc3f621c8d2ff03f99ff7f7589748bacd8",
+      "bytes": 1705,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-selectors-0.38.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1ddc4845786a1b1ebc7fb2f940878d9b923c4385d7d66841f25c765d1312fe74",
+      "bytes": 103,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "lib.rs.initial-comment.txt",
+      "path": "texts/cargo-selectors-0.38.0-c19b7c6f/lib.rs.initial-comment.txt",
+      "sha256": "766674381e88a468d55e07de3596987391cf0e8beebe51baf4fddf11078785b3",
+      "bytes": 206,
+      "kind": "license",
+      "evidenceSourcePath": "lib.rs",
+      "evidenceSourceSha256": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+      "extraction": "first legal block comment, verbatim plus terminal newline"
+    }
+  ],
+  "missing": [
+    "FULL_MPL_LICENSE_TEXT_NOT_FOUND: exact crate contains MPL source headers; pinned upstream tree contains no selectors MPL license file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/stylo",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

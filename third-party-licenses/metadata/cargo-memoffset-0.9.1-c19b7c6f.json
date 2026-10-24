@@ -1,0 +1,45 @@
+{
+  "id": "cargo-memoffset-0.9.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "memoffset",
+  "version": "0.9.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/memoffset/memoffset-0.9.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-memoffset-0.9.1-c19b7c6f/Cargo.toml",
+      "sha256": "772e523da630871e710cc229f36282205713bba853d4d3f78e5a5d099bb3a814",
+      "bytes": 970,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-memoffset-0.9.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "bbe9cfc2cbcfd2c989a1f770f4b57a4ecc81907c4d57ccdc9ff9bfdb776cbc69",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-memoffset-0.9.1-c19b7c6f/LICENSE",
+      "sha256": "3234ac55816264ee7b6c7ee27efd61cf0a1fe775806870e3d9b4c41ea73c5cb1",
+      "bytes": 1055,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Gilnaa/memoffset",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-cargo-cache"
+}

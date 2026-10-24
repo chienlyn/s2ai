@@ -1,0 +1,59 @@
+{
+  "id": "cargo-regex-syntax-0.8.11-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "regex-syntax",
+  "version": "0.8.11",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/regex-syntax/regex-syntax-0.8.11.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-regex-syntax-0.8.11-c19b7c6f/Cargo.toml",
+      "sha256": "10c3f14629c0900ac452dd6d55a62aab561bbabbdf5774a802c8d223933cfa3b",
+      "bytes": 2094,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-regex-syntax-0.8.11-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "aa8fc3d365726a6e5bb590b3ba7e84de64e4faaa0adcc9c1039570daeafe9018",
+      "bytes": 106,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-regex-syntax-0.8.11-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-regex-syntax-0.8.11-c19b7c6f/LICENSE-MIT",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+      "bytes": 1071,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "src/unicode_tables/LICENSE-UNICODE",
+      "path": "texts/cargo-regex-syntax-0.8.11-c19b7c6f/src/unicode_tables/LICENSE-UNICODE",
+      "sha256": "74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3",
+      "bytes": 2847,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-lang/regex",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

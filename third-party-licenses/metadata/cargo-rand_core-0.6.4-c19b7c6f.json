@@ -1,0 +1,59 @@
+{
+  "id": "cargo-rand_core-0.6.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "rand_core",
+  "version": "0.6.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/rand_core/rand_core-0.6.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-rand_core-0.6.4-c19b7c6f/Cargo.toml",
+      "sha256": "4a6762f8364d1a60f1436f4ba7d710de22465722340d2028101fcbd68e89396f",
+      "bytes": 1367,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-rand_core-0.6.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "45401c4c14a283565d8be2110e9d7d62f4d4c95e59bf00ba263f4e5858dfa8dc",
+      "bytes": 103,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-rand_core-0.6.4-c19b7c6f/COPYRIGHT",
+      "sha256": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
+      "bytes": 569,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-rand_core-0.6.4-c19b7c6f/LICENSE-APACHE",
+      "sha256": "6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51",
+      "bytes": 10282,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-rand_core-0.6.4-c19b7c6f/LICENSE-MIT",
+      "sha256": "209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b",
+      "bytes": 1117,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-random/rand",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

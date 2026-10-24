@@ -1,0 +1,59 @@
+{
+  "id": "cargo-tray-icon-0.25.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tray-icon",
+  "version": "0.25.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b2b9c52859a94554803ccd4a24b98f74148ebc73b90676d783f3490b1bff9d72",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tray-icon/tray-icon-0.25.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b2b9c52859a94554803ccd4a24b98f74148ebc73b90676d783f3490b1bff9d72",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tray-icon-0.25.1-c19b7c6f/Cargo.toml",
+      "sha256": "072c36b82748f750781ec50bb7a367a30c2cd738a268dbf8db4c1039c09ad1ee",
+      "bytes": 4368,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tray-icon-0.25.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "72aaa0659e4493eb739c0b5559014dc2098b79063965b2cd47a6d1cc2b7eed18",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-tray-icon-0.25.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-tray-icon-0.25.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "2ab5537b8c0cb1d475e2145b6a7994b04e7c71e6e5bd836f7f9c47c221a5ad9a",
+      "bytes": 1108,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.spdx",
+      "path": "texts/cargo-tray-icon-0.25.1-c19b7c6f/LICENSE.spdx",
+      "sha256": "6c1e5d0ccf5e8951401cb964036ae664d52fc8d1148173b53bc54fc534f5d404",
+      "bytes": 832,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/tray-icon",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

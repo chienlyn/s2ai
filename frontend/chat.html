@@ -5,6 +5,7 @@
   <link rel="stylesheet" href="markdown.css"/>
   <script src="modules.js"></script>
   <script src="extension-registry.js"></script>
+  <script src="background-gestures.js"></script>
   <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
   <script src="markdown.js"></script>
   <link rel="stylesheet" href="message-actions.css"/>
@@ -30,15 +31,11 @@
     .group { padding:8px 12px 2px; font-size:11px; color:#999; }
     .sitem:hover { background:#f0f0f4; } .sitem.on { background:#ececf2; border-left-color:#666; }
     .main { flex:1; min-width:0; display:flex; flex-direction:column; }
-    .titlebar { height:30px; display:flex; align-items:stretch; border-bottom:1px solid #eee; flex:none; user-select:none; }
-    .tb-gesture, #tb-left { flex:1; }
-    #tb-right { flex:2; }
-    #title-text { display:flex; align-items:center; padding:0 12px; font-size:12px; color:#999; letter-spacing:.02em; flex:none; }
     #mcp-info { color:#999; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:30%; }
-    .profile-quick { padding:10px 14px; border-bottom:1px solid #eee; flex:none; }
+    .profile-quick { padding:8px 14px; border-bottom:1px solid #eee; flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
     .top { padding:8px 14px; border-bottom:1px solid #eee; display:flex; align-items:center; gap:8px; }
     .top button { background:none; border:1px solid #ddd; color:#666; border-radius:6px; cursor:pointer; padding:4px 8px; }
-    .profile-quick h3 { margin:0 0 7px; font-size:12px; font-weight:500; color:#777; }
+    .profile-quick h3 { margin:0; font-size:12px; font-weight:500; color:#777; }
     #profile-choices { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; padding:2px; }
     #profile-choices button { max-width:100%; overflow-wrap:anywhere; border:1px solid #ddd; border-radius:6px; padding:5px 10px; background:#fff; color:#555; font:inherit; font-size:12px; cursor:pointer; }
     #profile-choices button[aria-pressed=true] { background:#ececf2; border-color:#b8b8c8; color:#333; }
@@ -83,11 +80,6 @@
   </style>
 </head>
 <body>
-  <div class="titlebar">
-    <span id="title-text" data-tauri-drag-region>Select2AI</span>
-    <div id="tb-left" data-tauri-drag-region></div>
-    <div class="tb-gesture" id="tb-right"></div>
-  </div>
   <div id="chat-view" class="view">
   <div class="body">
   <div class="side" hidden>
@@ -113,7 +105,7 @@
   <section id="settings-view" class="view" aria-label="设置" hidden>
     <div class="top"><button id="back-chat" onclick="showChat()">← 返回聊天</button><h2>设置</h2></div>
     <section class="profile-quick" aria-labelledby="profile-choice-heading">
-      <h3 id="profile-choice-heading">新会话使用 · 选择后返回聊天</h3>
+      <h3 id="profile-choice-heading">新会话</h3>
       <div id="profile-choices" role="group" aria-label="新会话 Profile"></div>
       <div id="profile-choice-error" role="alert" hidden></div>
     </section>
@@ -213,42 +205,20 @@
 
     function setSide(visible) { document.querySelector('.side').hidden = !visible; }
     function toggleSide() { setSide(document.querySelector('.side').hidden); }
-    document.querySelector('.titlebar').addEventListener('click', e => {
-      if (!e.target.classList.contains('tb-gesture')) return;
-      toggleSide();
+    BackgroundGestures.mount({
+      background:'#chat-view, #chat-view > .body, .side, .slist, .main, #workspace, .conversation, #msgs, #settings-view, #settings-view > .top, .profile-quick, #profile-choices',
+      onClick:() => { if (document.getElementById('settings-view').hidden) toggleSide(); },
+      onContextMenu:() => { if (document.getElementById('settings-view').hidden) showSettings(); else showChat(); },
     });
-    document.querySelector('.titlebar').addEventListener('contextmenu', e => {
-      e.preventDefault();
-      if (e.target.classList.contains('tb-gesture')) {
-        if (document.getElementById('settings-view').hidden) showSettings(); else showChat();
-        return;
-      }
-      if (e.target.id === 'title-text') { window.__TAURI__.window.getCurrentWindow().close().catch(showError); }
-    });
-    const statusBar = document.getElementById('session-status');
-    statusBar.addEventListener('click', e => {
-      if (e.target.closest('button, a, input, select')) return;
-      newSession();
-    });
-    statusBar.addEventListener('contextmenu', e => {
-      if (e.target.closest('button, a, input, select')) return;
-      e.preventDefault();
-      if (document.getElementById('settings-view').hidden) showSettings(); else showChat();
-    });
-    document.querySelector('.side').addEventListener('contextmenu', e => {
-      const side = document.querySelector('.side');
-      if (side.hidden || e.target.closest('a, input, textarea, select')) return;
-      e.preventDefault();
-      setSide(false);
-    });
-    document.addEventListener('keydown', e => {
+    function chatKeydown(e) {
       if (e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && !e.repeat) {
         const key = e.key.toLowerCase();
         if (key === 'b') { e.preventDefault(); toggleSide(); }
         else if (key === 'n') { e.preventDefault(); newSession(); }
         else if (key === ',') { e.preventDefault(); if (document.getElementById('settings-view').hidden) showSettings(); else showChat(); }
       }
-    });
+    }
+    document.addEventListener('keydown', chatKeydown);
     function showError(error = '') { const el = document.getElementById('err'); el.textContent = String(error); el.hidden = !error; }
     let progressTimer = null, progressStart = 0, progressStage = '';
     function setPhase(stage) { progressStage = String(stage || '').slice(0, 120); renderProgress(); }

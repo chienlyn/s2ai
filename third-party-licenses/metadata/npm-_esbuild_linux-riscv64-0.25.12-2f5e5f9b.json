@@ -1,0 +1,19 @@
+{
+  "id": "npm-_esbuild_linux-riscv64-0.25.12-2f5e5f9b",
+  "ecosystem": "npm",
+  "name": "@esbuild/linux-riscv64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/linux-riscv64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.25.12.tgz",
+  "integrity": "sha512-Zr7KR4hgKUpWAwb1f3o5ygT04MzqVrGEGXGLnj15YQDJErYu/BGg+wmFlIDOdJp0PmB0lLvxFIOXZgFRrdjR0w==",
+  "lockIdentity": "sha512-Zr7KR4hgKUpWAwb1f3o5ygT04MzqVrGEGXGLnj15YQDJErYu/BGg+wmFlIDOdJp0PmB0lLvxFIOXZgFRrdjR0w==",
+  "license": "MIT",
+  "files": [],
+  "missing": [
+    "COLLECTION_ERROR: Source manifest identity does not match lock"
+  ],
+  "warnings": [],
+  "upstreamSources": []
+}

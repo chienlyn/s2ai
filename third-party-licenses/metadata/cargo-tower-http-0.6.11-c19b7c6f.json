@@ -1,0 +1,45 @@
+{
+  "id": "cargo-tower-http-0.6.11-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tower-http",
+  "version": "0.6.11",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tower-http/tower-http-0.6.11.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tower-http-0.6.11-c19b7c6f/Cargo.toml",
+      "sha256": "b005c4ea79f240e38150bc6c8928342f18ba1c002ec735283fd03437a7a8eedd",
+      "bytes": 7196,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tower-http-0.6.11-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "371c74edfda4e6ac148e318f52d84029cda9625b322b3d69fa03528efd01f6f2",
+      "bytes": 104,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tower-http-0.6.11-c19b7c6f/LICENSE",
+      "sha256": "5049cf464977eff4b4fcfa7988d84e74116956a3eb9d5f1d451b3f828f945233",
+      "bytes": 1067,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tower-rs/tower-http",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

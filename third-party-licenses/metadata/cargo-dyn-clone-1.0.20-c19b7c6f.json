@@ -1,0 +1,52 @@
+{
+  "id": "cargo-dyn-clone-1.0.20-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "dyn-clone",
+  "version": "1.0.20",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/dyn-clone/dyn-clone-1.0.20.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-dyn-clone-1.0.20-c19b7c6f/Cargo.toml",
+      "sha256": "6753280e066f943c3569ef818b09e1400cca53501dcd462fa1aa25d4f516c162",
+      "bytes": 1721,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-dyn-clone-1.0.20-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5bdef671e0900d9ee84d1ea3a3199e267052fe2e2e13ffe35d349853df03027a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-dyn-clone-1.0.20-c19b7c6f/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-dyn-clone-1.0.20-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dtolnay/dyn-clone",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

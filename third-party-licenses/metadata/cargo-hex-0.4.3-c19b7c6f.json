@@ -1,0 +1,52 @@
+{
+  "id": "cargo-hex-0.4.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "hex",
+  "version": "0.4.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/hex/hex-0.4.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-hex-0.4.3-c19b7c6f/Cargo.toml",
+      "sha256": "85a822957796d1aa30bd28d695fae3dc86ca8832d6879a8f71e323cc4a130174",
+      "bytes": 1578,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-hex-0.4.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "99b421178459616d6bf8286229acf14f20221fc9e6e7d7a74541ff980798ccb5",
+      "bytes": 74,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-hex-0.4.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-hex-0.4.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9",
+      "bytes": 1125,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/KokaKiwi/rust-hex",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

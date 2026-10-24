@@ -1,0 +1,52 @@
+{
+  "id": "cargo-idna_adapter-1.2.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "idna_adapter",
+  "version": "1.2.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/idna_adapter/idna_adapter-1.2.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-idna_adapter-1.2.2-c19b7c6f/Cargo.toml",
+      "sha256": "a5be3efe6b6b3ee7823820c9a3d47f318234f6a5fd48ab878d33cac9bc3ee573",
+      "bytes": 1381,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-idna_adapter-1.2.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "05e7d549a305c6b1ea4e05aa42bea27703fdac8eeaec51663d3798ad61348e7f",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-idna_adapter-1.2.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-idna_adapter-1.2.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/hsivonen/idna_adapter",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

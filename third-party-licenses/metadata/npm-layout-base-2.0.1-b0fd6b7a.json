@@ -1,0 +1,38 @@
+{
+  "id": "npm-layout-base-2.0.1-b0fd6b7a",
+  "ecosystem": "npm",
+  "name": "layout-base",
+  "version": "2.0.1",
+  "location": "node_modules/cytoscape-fcose/node_modules/layout-base",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/layout-base/-/layout-base-2.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/layout-base/-/layout-base-2.0.1.tgz",
+  "integrity": "sha512-dp3s92+uNI1hWIpPGH3jK2kxE2lMjdXdr+DH8ynZHpd6PUlH6x6cbuXnoMmiNumznqaNO31xu9e79F0uuZ0JFg==",
+  "lockIdentity": "sha512-dp3s92+uNI1hWIpPGH3jK2kxE2lMjdXdr+DH8ynZHpd6PUlH6x6cbuXnoMmiNumznqaNO31xu9e79F0uuZ0JFg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-layout-base-2.0.1-b0fd6b7a/package.json",
+      "sha256": "99d1ba119dbd99ca770d7ce03ebc57e6f1721b944ae02d2a1d65cf2843d33ed2",
+      "bytes": 1051,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-layout-base-2.0.1-b0fd6b7a/LICENSE",
+      "sha256": "eabb762d8a95109a39c9be3247325529a5239a7aca327d909c3ccdc41f3a06bf",
+      "bytes": 1069,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/iVis-at-Bilkent/layout-base.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

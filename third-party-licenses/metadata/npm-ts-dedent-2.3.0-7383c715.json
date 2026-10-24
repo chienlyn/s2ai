@@ -1,0 +1,38 @@
+{
+  "id": "npm-ts-dedent-2.3.0-7383c715",
+  "ecosystem": "npm",
+  "name": "ts-dedent",
+  "version": "2.3.0",
+  "location": "node_modules/ts-dedent",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/ts-dedent/-/ts-dedent-2.3.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/ts-dedent/-/ts-dedent-2.3.0.tgz",
+  "integrity": "sha512-JfJeIHke7y2egdGGgRAvpCwYFUsHlM2gPcrVOxFkznt/4uzQ7HFmvE63iFHVLBJNDuyDOQgijDK/tXH/f6Msjg==",
+  "lockIdentity": "sha512-JfJeIHke7y2egdGGgRAvpCwYFUsHlM2gPcrVOxFkznt/4uzQ7HFmvE63iFHVLBJNDuyDOQgijDK/tXH/f6Msjg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-ts-dedent-2.3.0-7383c715/package.json",
+      "sha256": "a801e4a43bbb717224ee7e1326dfc4dfacf4bb63a0abb71900a297c171a45de1",
+      "bytes": 2013,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-ts-dedent-2.3.0-7383c715/LICENSE",
+      "sha256": "eff13095d9d762c3bd9dda74370c81e2130c28f2691bc455603abf973bac25b9",
+      "bytes": 1073,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tamino-martinius/node-ts-dedent.git",
+  "attributionMetadata": {
+    "author": "Tamino Martinius <dev@zaku.eu>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

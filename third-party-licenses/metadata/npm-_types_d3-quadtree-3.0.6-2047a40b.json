@@ -1,0 +1,64 @@
+{
+  "id": "npm-_types_d3-quadtree-3.0.6-2047a40b",
+  "ecosystem": "npm",
+  "name": "@types/d3-quadtree",
+  "version": "3.0.6",
+  "location": "node_modules/@types/d3-quadtree",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-quadtree/-/d3-quadtree-3.0.6.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-quadtree/-/d3-quadtree-3.0.6.tgz",
+  "integrity": "sha512-oUzyO1/Zm6rsxKRHA1vH0NEDG58HrT5icx/azi9MF1TWdtttWl0UIUsjEQBBh+SIkrpd21ZjEv7ptxWys1ncsg==",
+  "lockIdentity": "sha512-oUzyO1/Zm6rsxKRHA1vH0NEDG58HrT5icx/azi9MF1TWdtttWl0UIUsjEQBBh+SIkrpd21ZjEv7ptxWys1ncsg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-quadtree-3.0.6-2047a40b/package.json",
+      "sha256": "0eff23c2369d7731fc6b2be5f0da323439837d71850801962e79a273b81411d4",
+      "bytes": 1420,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-quadtree-3.0.6-2047a40b/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "denisname",
+        "githubUsername": "denisname",
+        "url": "https://github.com/denisname"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

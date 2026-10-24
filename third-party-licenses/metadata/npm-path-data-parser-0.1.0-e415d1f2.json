@@ -1,0 +1,38 @@
+{
+  "id": "npm-path-data-parser-0.1.0-e415d1f2",
+  "ecosystem": "npm",
+  "name": "path-data-parser",
+  "version": "0.1.0",
+  "location": "node_modules/path-data-parser",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/path-data-parser/-/path-data-parser-0.1.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/path-data-parser/-/path-data-parser-0.1.0.tgz",
+  "integrity": "sha512-NOnmBpt5Y2RWbuv0LMzsayp3lVylAHLPUTut412ZA3l+C4uw4ZVkQbjShYCQ8TCpUMdPapr4YjUqLYD6v68j+w==",
+  "lockIdentity": "sha512-NOnmBpt5Y2RWbuv0LMzsayp3lVylAHLPUTut412ZA3l+C4uw4ZVkQbjShYCQ8TCpUMdPapr4YjUqLYD6v68j+w==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-path-data-parser-0.1.0-e415d1f2/package.json",
+      "sha256": "1884945b4f9fd552dcca06898c56499ed4a898684a436bbc849a3c6097c7d082",
+      "bytes": 854,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-path-data-parser-0.1.0-e415d1f2/LICENSE",
+      "sha256": "e9754a00aebde654e80f40bcf41dab667d6a41dfbbd2912bcf14fb07d468bf71",
+      "bytes": 1068,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/pshihn/path-data-parser.git",
+  "attributionMetadata": {
+    "author": "Preet Shihn",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

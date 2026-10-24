@@ -1,0 +1,59 @@
+{
+  "id": "cargo-jiff-0.2.38-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "jiff",
+  "version": "0.2.38",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b2b005715dcbeb0089a3c0dab99f2ff1cc3b2525323552703d648585d342a383",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/jiff/jiff-0.2.38.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b2b005715dcbeb0089a3c0dab99f2ff1cc3b2525323552703d648585d342a383",
+  "license": "Unlicense OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-jiff-0.2.38-c19b7c6f/Cargo.toml",
+      "sha256": "f6c22ad65a367c083edbb1edb98207e6e838f9cfbcfdb8caef78fca7f83fbd23",
+      "bytes": 5075,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-jiff-0.2.38-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6a6ceb1cff53926c29f312310addf50e4fcc5f9f32fe08bb9db4da1793434ee6",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-jiff-0.2.38-c19b7c6f/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "bytes": 126,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-jiff-0.2.38-c19b7c6f/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "bytes": 1081,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "UNLICENSE",
+      "path": "texts/cargo-jiff-0.2.38-c19b7c6f/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "bytes": 1211,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/BurntSushi/jiff",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

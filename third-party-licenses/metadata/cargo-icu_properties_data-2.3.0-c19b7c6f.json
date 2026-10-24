@@ -1,0 +1,44 @@
+{
+  "id": "cargo-icu_properties_data-2.3.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "icu_properties_data",
+  "version": "2.3.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/icu_properties_data/icu_properties_data-2.3.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e590f038c1464a96894fd6d10127e90a8be4509f56ff7ecef851b15cee0b7caa",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-icu_properties_data-2.3.0-c19b7c6f/Cargo.toml",
+      "sha256": "a1daca899288d4f0b78ba1ae2d78d6d754ff6fd906558761908e7b2421de2895",
+      "bytes": 1572,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-icu_properties_data-2.3.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6f090fa01fd98772e567f38994d4d87e24ba188811e356012a332b2af48b3810",
+      "bytes": 118,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-icu_properties_data-2.3.0-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

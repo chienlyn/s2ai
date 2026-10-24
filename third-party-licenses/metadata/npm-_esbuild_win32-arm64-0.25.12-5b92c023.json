@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_win32-arm64-0.25.12-5b92c023",
+  "ecosystem": "npm",
+  "name": "@esbuild/win32-arm64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/win32-arm64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.25.12.tgz",
+  "integrity": "sha512-rMmLrur64A7+DKlnSuwqUdRKyd3UE7oPJZmnljqEptesKM8wx9J8gx5u0+9Pq0fQQW8vqeKebwNXdfOyP+8Bsg==",
+  "lockIdentity": "sha512-rMmLrur64A7+DKlnSuwqUdRKyd3UE7oPJZmnljqEptesKM8wx9J8gx5u0+9Pq0fQQW8vqeKebwNXdfOyP+8Bsg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_win32-arm64-0.25.12-5b92c023/package.json",
+      "sha256": "b0fa01844857ffca111529f4cec21757d89db052a4f5cf7b19b8709f764d66dd",
+      "bytes": 383,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

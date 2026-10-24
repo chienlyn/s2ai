@@ -1,0 +1,52 @@
+{
+  "id": "cargo-system-configuration-sys-0.6.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "system-configuration-sys",
+  "version": "0.6.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8e1d1b10ced5ca923a1fcb8d03e96b8d3268065d724548c0211415ff6ac6bac4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/system-configuration-sys/system-configuration-sys-0.6.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8e1d1b10ced5ca923a1fcb8d03e96b8d3268065d724548c0211415ff6ac6bac4",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-system-configuration-sys-0.6.0-c19b7c6f/Cargo.toml",
+      "sha256": "c5e723aacfb3f5ec8f051fa4ea528d5bc71ae38fcde0260f72e05c95c312eb18",
+      "bytes": 986,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-system-configuration-sys-0.6.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c439be135d96f5d7aa4a3865eed746f4601c413f1553ba5d8d459c26eb04cccf",
+      "bytes": 118,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-system-configuration-sys-0.6.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-system-configuration-sys-0.6.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "000cbb5bea6f21829c8f0d9e1fe87410bd5ef0453412ffc017845982a3e19824",
+      "bytes": 1058,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mullvad/system-configuration-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

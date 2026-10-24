@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-force-3.0.0-4224611e",
+  "ecosystem": "npm",
+  "name": "d3-force",
+  "version": "3.0.0",
+  "location": "node_modules/d3-force",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-force/-/d3-force-3.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-force/-/d3-force-3.0.0.tgz",
+  "integrity": "sha512-zxV/SsA+U4yte8051P4ECydjD/S+qeYtnaIyAs9tgHCqfguma/aAQDjo85A9Z6EKhBirHRJHXIgJUlffT4wdLg==",
+  "lockIdentity": "sha512-zxV/SsA+U4yte8051P4ECydjD/S+qeYtnaIyAs9tgHCqfguma/aAQDjo85A9Z6EKhBirHRJHXIgJUlffT4wdLg==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-force-3.0.0-4224611e/package.json",
+      "sha256": "ca4e64d4d988c7e9e6cbb9c095a1f6ec76b7d246e175fa76b3af76341d45924b",
+      "bytes": 1730,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-force-3.0.0-4224611e/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-force.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

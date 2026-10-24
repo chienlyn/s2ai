@@ -1,0 +1,45 @@
+{
+  "id": "cargo-darling_macro-0.24.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "darling_macro",
+  "version": "0.24.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "2ac7135c3ef02b2f7833bbeb1be5ba7f966dcde8a87c6b87f65a778d71a02785",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/darling_macro/darling_macro-0.24.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#2ac7135c3ef02b2f7833bbeb1be5ba7f966dcde8a87c6b87f65a778d71a02785",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-darling_macro-0.24.1-c19b7c6f/Cargo.toml",
+      "sha256": "921d0e4bf10de02a9cbae1cc2410d257886ee1af36f71d52c0152d7e8ed1fd0f",
+      "bytes": 1180,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-darling_macro-0.24.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ad6ce552c1d141aa2eb2a1a5acb6eea867fe2e9bc88fe3eb1b5a522069947958",
+      "bytes": 99,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-darling_macro-0.24.1-c19b7c6f/LICENSE",
+      "sha256": "8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6",
+      "bytes": 1067,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/TedDriggs/darling",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

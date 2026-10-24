@@ -1,0 +1,52 @@
+{
+  "id": "cargo-moxcms-0.8.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "moxcms",
+  "version": "0.8.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/moxcms/moxcms-0.8.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b",
+  "license": "BSD-3-Clause OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-moxcms-0.8.1-c19b7c6f/Cargo.toml",
+      "sha256": "290c7622a797623db3c35105061673a1231ee462e529fe717bde96b96ff49679",
+      "bytes": 2361,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-moxcms-0.8.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "facb6ff36cfb47e365a8c4b428bd3f80e7566b5cc41a01ee855544b3d86d391c",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE.md",
+      "path": "texts/cargo-moxcms-0.8.1-c19b7c6f/LICENSE-APACHE.md",
+      "sha256": "90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5",
+      "bytes": 11348,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/cargo-moxcms-0.8.1-c19b7c6f/LICENSE.md",
+      "sha256": "2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff",
+      "bytes": 1506,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/awxkee/moxcms.git",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,66 @@
+{
+  "id": "cargo-rustix-1.1.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "rustix",
+  "version": "1.1.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/rustix/rustix-1.1.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d",
+  "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-rustix-1.1.5-c19b7c6f/Cargo.toml",
+      "sha256": "f57824af546c008210d8d6d63bc0fe866a3887d06100469448de3432ffa108ec",
+      "bytes": 10296,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-rustix-1.1.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d766d6d4817f42bf7f7b9bcee48065d461050af04e1042a6b56d67eba21c6eeb",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-rustix-1.1.5-c19b7c6f/COPYRIGHT",
+      "sha256": "377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9",
+      "bytes": 853,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-rustix-1.1.5-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "path": "texts/cargo-rustix-1.1.5-c19b7c6f/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "bytes": 12243,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-rustix-1.1.5-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/bytecodealliance/rustix",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

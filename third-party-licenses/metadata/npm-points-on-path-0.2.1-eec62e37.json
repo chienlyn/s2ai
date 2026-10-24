@@ -1,0 +1,38 @@
+{
+  "id": "npm-points-on-path-0.2.1-eec62e37",
+  "ecosystem": "npm",
+  "name": "points-on-path",
+  "version": "0.2.1",
+  "location": "node_modules/points-on-path",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/points-on-path/-/points-on-path-0.2.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/points-on-path/-/points-on-path-0.2.1.tgz",
+  "integrity": "sha512-25ClnWWuw7JbWZcgqY/gJ4FQWadKxGWk+3kR/7kD0tCaDtPPMj7oHu2ToLaVhfpnHrZzYby2w6tUA0eOIuUg8g==",
+  "lockIdentity": "sha512-25ClnWWuw7JbWZcgqY/gJ4FQWadKxGWk+3kR/7kD0tCaDtPPMj7oHu2ToLaVhfpnHrZzYby2w6tUA0eOIuUg8g==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-points-on-path-0.2.1-eec62e37/package.json",
+      "sha256": "98809bf45b801b635d4e552d4782982d294f1383542f14f1ef8eca1c8ad62813",
+      "bytes": 845,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-points-on-path-0.2.1-eec62e37/LICENSE",
+      "sha256": "b6fc1f7f1d96a48bc97176f3dcef959e364c5c17ba44167511de421500a86c6c",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/pshihn/points-on-path.git",
+  "attributionMetadata": {
+    "author": "Preet Shihn",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

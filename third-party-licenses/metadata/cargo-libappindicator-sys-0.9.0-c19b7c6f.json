@@ -1,0 +1,40 @@
+{
+  "id": "cargo-libappindicator-sys-0.9.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "libappindicator-sys",
+  "version": "0.9.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "6e9ec52138abedcc58dc17a7c6c0c00a2bdb4f3427c7f63fa97fd0d859155caf",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/libappindicator-sys/libappindicator-sys-0.9.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#6e9ec52138abedcc58dc17a7c6c0c00a2bdb4f3427c7f63fa97fd0d859155caf",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-libappindicator-sys-0.9.0-c19b7c6f/Cargo.toml",
+      "sha256": "5f1a49e786206ea35dca5d45a82b84cfb99839ecaff47f579ae3b63496586e86",
+      "bytes": 883,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-libappindicator-sys-0.9.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "2eb6d78db3efbbb1c498618238bad1377e08f43f12e9ba7e1fb128a8aedfe2c5",
+      "bytes": 97,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": null,
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

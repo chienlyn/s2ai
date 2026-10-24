@@ -1,0 +1,58 @@
+{
+  "id": "cargo-rand-0.10.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "rand",
+  "version": "0.10.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/rand/rand-0.10.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-rand-0.10.3-c19b7c6f/Cargo.toml",
+      "sha256": "9d9a2f6f49bb8d49ef1761e183d0d4fd4ad66dfd225b77815ba83775cf48de67",
+      "bytes": 2308,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-rand-0.10.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "9dae9e97e48ed78dd0fc4ecf6bd71a31cfcb8e78013a40e159e2073d27851dda",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-rand-0.10.3-c19b7c6f/COPYRIGHT",
+      "sha256": "90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5",
+      "bytes": 569,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-rand-0.10.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "35242e7a83f69875e6edeff02291e688c97caafe2f8902e4e19b49d3e78b4cab",
+      "bytes": 9724,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-rand-0.10.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b",
+      "bytes": 1117,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-random/rand",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

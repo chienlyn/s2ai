@@ -1,0 +1,19 @@
+{
+  "id": "npm-_esbuild_openharmony-arm64-0.25.12-6fb7d399",
+  "ecosystem": "npm",
+  "name": "@esbuild/openharmony-arm64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/openharmony-arm64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/openharmony-arm64/-/openharmony-arm64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/openharmony-arm64/-/openharmony-arm64-0.25.12.tgz",
+  "integrity": "sha512-rm0YWsqUSRrjncSXGA7Zv78Nbnw4XL6/dzr20cyrQf7ZmRcsovpcRBdhD43Nuk3y7XIoW2OxMVvwuRvk9XdASg==",
+  "lockIdentity": "sha512-rm0YWsqUSRrjncSXGA7Zv78Nbnw4XL6/dzr20cyrQf7ZmRcsovpcRBdhD43Nuk3y7XIoW2OxMVvwuRvk9XdASg==",
+  "license": "MIT",
+  "files": [],
+  "missing": [
+    "COLLECTION_ERROR: Source manifest identity does not match lock"
+  ],
+  "warnings": [],
+  "upstreamSources": []
+}

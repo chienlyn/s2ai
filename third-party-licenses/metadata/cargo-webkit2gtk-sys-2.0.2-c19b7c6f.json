@@ -1,0 +1,45 @@
+{
+  "id": "cargo-webkit2gtk-sys-2.0.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "webkit2gtk-sys",
+  "version": "2.0.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "916a5f65c2ef0dfe12fff695960a2ec3d4565359fdbb2e9943c974e06c734ea5",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/webkit2gtk-sys/webkit2gtk-sys-2.0.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#916a5f65c2ef0dfe12fff695960a2ec3d4565359fdbb2e9943c974e06c734ea5",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-webkit2gtk-sys-2.0.2-c19b7c6f/Cargo.toml",
+      "sha256": "df606562f1939bb47f616e177193830cafbb4877d277ff3c8b207d906bf9387c",
+      "bytes": 3691,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-webkit2gtk-sys-2.0.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e0ff0ece1dcbb3af8607d1434e000c912e49042c09d9a6c00d75c33003ff84f1",
+      "bytes": 97,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-webkit2gtk-sys-2.0.2-c19b7c6f/LICENSE",
+      "sha256": "281b72cb008466810da31680e72005b9899c7e9d7705b909c86098260e12aa7d",
+      "bytes": 1078,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/webkit2gtk-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

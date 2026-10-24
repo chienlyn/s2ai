@@ -1,0 +1,23 @@
+{
+  "id": "cargo-linux-raw-sys-0.12.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "linux-raw-sys",
+  "version": "0.12.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/linux-raw-sys/linux-raw-sys-0.12.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+  "license": null,
+  "files": [],
+  "missing": [
+    "COLLECTION_ERROR: Source manifest identity does not match lock",
+    "LICENSE_DECLARATION_NOT_FOUND"
+  ],
+  "warnings": [],
+  "upstreamSources": []
+}

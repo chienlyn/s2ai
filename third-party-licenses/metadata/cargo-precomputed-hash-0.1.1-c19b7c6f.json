@@ -1,0 +1,38 @@
+{
+  "id": "cargo-precomputed-hash-0.1.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "precomputed-hash",
+  "version": "0.1.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/precomputed-hash/precomputed-hash-0.1.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-precomputed-hash-0.1.1-c19b7c6f/Cargo.toml",
+      "sha256": "594bc4437727edbf58c7cb9f88c3c1d80e89439dd4a505ef4771f9f344819386",
+      "bytes": 812,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-precomputed-hash-0.1.1-c19b7c6f/LICENSE",
+      "sha256": "7ca6700600dfa9c9497bf5556365067daa802c871ea78239f129309c7a2048f7",
+      "bytes": 1078,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/emilio/precomputed-hash",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

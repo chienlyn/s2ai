@@ -1,0 +1,52 @@
+{
+  "id": "cargo-wasm-bindgen-macro-0.2.129-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "wasm-bindgen-macro",
+  "version": "0.2.129",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/wasm-bindgen-macro/wasm-bindgen-macro-0.2.129.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-wasm-bindgen-macro-0.2.129-c19b7c6f/Cargo.toml",
+      "sha256": "a5d61198c3fc14bdf36f57f0e6bffedc824570358329cd4059693471cff958f8",
+      "bytes": 1950,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-wasm-bindgen-macro-0.2.129-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "70acdcee41771b3c028499770db96d885e545ee4f4fa7c1ead5c91c461fb0a75",
+      "bytes": 106,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-wasm-bindgen-macro-0.2.129-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-wasm-bindgen-macro-0.2.129-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

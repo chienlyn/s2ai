@@ -1,0 +1,51 @@
+{
+  "id": "cargo-crc32fast-1.5.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "crc32fast",
+  "version": "1.5.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-crc32fast-1.5.2-c19b7c6f/Cargo.toml",
+      "sha256": "30261035ec5967fb1560c961b2d5205dd1e54d2b2a2e07151e40b0749ca9d080",
+      "bytes": 1483,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-crc32fast-1.5.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d61e09953d5863ca2383f9d48d50db0ae4b9bdc8dc85473ca4ecbf345b87325d",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-crc32fast-1.5.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-crc32fast-1.5.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "61d383b05b87d78f94d2937e2580cce47226d17823c0430fbcad09596537efcf",
+      "bytes": 1097,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/srijs/rust-crc32fast",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

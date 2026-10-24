@@ -1,0 +1,38 @@
+{
+  "id": "npm-_antfu_install-pkg-2.1.0-2d959bb5",
+  "ecosystem": "npm",
+  "name": "@antfu/install-pkg",
+  "version": "2.1.0",
+  "location": "node_modules/@antfu/install-pkg",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@antfu/install-pkg/-/install-pkg-2.1.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@antfu/install-pkg/-/install-pkg-2.1.0.tgz",
+  "integrity": "sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==",
+  "lockIdentity": "sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_antfu_install-pkg-2.1.0-2d959bb5/package.json",
+      "sha256": "7a044ecb6127f32a4cbd7ed8b25183a59ee3e92ea73f1da8013a62d7d63faa97",
+      "bytes": 1238,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_antfu_install-pkg-2.1.0-2d959bb5/LICENSE",
+      "sha256": "67cd5e903c1f908edfa27c25606fa806ce629d9a8ddb7d83019d9fd1f83f7fde",
+      "bytes": 1094,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/antfu-collective/install-pkg.git",
+  "attributionMetadata": {
+    "author": "Anthony Fu <anthonyfu117@hotmail.com>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

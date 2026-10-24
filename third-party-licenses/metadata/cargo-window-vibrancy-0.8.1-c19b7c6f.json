@@ -1,0 +1,59 @@
+{
+  "id": "cargo-window-vibrancy-0.8.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "window-vibrancy",
+  "version": "0.8.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "111e51caca442cafd9bab396628ac4d814880eaea4e63dfd76a12e9f342b5580",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/window-vibrancy/window-vibrancy-0.8.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#111e51caca442cafd9bab396628ac4d814880eaea4e63dfd76a12e9f342b5580",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-window-vibrancy-0.8.1-c19b7c6f/Cargo.toml",
+      "sha256": "5df6d90ae8da4bac38f64a07c92414dae3934c98ba178462ead063504424bf5c",
+      "bytes": 2732,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-window-vibrancy-0.8.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "295d73cc0c011961e98e5983daa70fc7d079f21d459fb5de9dcf99a4924c664e",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-window-vibrancy-0.8.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-window-vibrancy-0.8.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "617b85f62a4f1b6a62d3d9f28f6d7003b7f68a70b7675a8174bbcc68401ac62d",
+      "bytes": 1108,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.spdx",
+      "path": "texts/cargo-window-vibrancy-0.8.1-c19b7c6f/LICENSE.spdx",
+      "sha256": "7ccef0d35e8507fa02d7e904a5277d62723f9ec576d52f6a865cab7b4dbf12ad",
+      "bytes": 840,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/tauri-plugin-vibrancy",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

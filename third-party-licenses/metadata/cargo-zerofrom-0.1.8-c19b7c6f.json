@@ -1,0 +1,45 @@
+{
+  "id": "cargo-zerofrom-0.1.8-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zerofrom",
+  "version": "0.1.8",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zerofrom/zerofrom-0.1.8.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zerofrom-0.1.8-c19b7c6f/Cargo.toml",
+      "sha256": "df8e84cb1898a8daae112228b118fed4861c8c3e9174bb761baf041790c1235a",
+      "bytes": 2884,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zerofrom-0.1.8-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "7d2d0356ffb28fb2513764d6f21dd3b058b65fc3537c18886d47373d818b9128",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-zerofrom-0.1.8-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

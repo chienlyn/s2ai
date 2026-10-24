@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-polygon-3.0.1-9f11ce97",
+  "ecosystem": "npm",
+  "name": "d3-polygon",
+  "version": "3.0.1",
+  "location": "node_modules/d3-polygon",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-polygon/-/d3-polygon-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-polygon/-/d3-polygon-3.0.1.tgz",
+  "integrity": "sha512-3vbA7vXYwfe1SYhED++fPUQlWSYTTGmFmQiany/gdbiWgU/iEyQzyymwL9SkJjFFuCS4902BSzewVGsHHmHtXg==",
+  "lockIdentity": "sha512-3vbA7vXYwfe1SYhED++fPUQlWSYTTGmFmQiany/gdbiWgU/iEyQzyymwL9SkJjFFuCS4902BSzewVGsHHmHtXg==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-polygon-3.0.1-9f11ce97/package.json",
+      "sha256": "278d338397a74243df7f4f54faac606c0180e93971202e6f1d90f88abf9d5f62",
+      "bytes": 1589,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-polygon-3.0.1-9f11ce97/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-polygon.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

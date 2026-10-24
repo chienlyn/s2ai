@@ -6,6 +6,10 @@ Profiles, local history and browser/native context. Advanced workflows are built
 by the separate local `hupomnema-pro` assembly; the core does not include their implementations.
 Both remain unsigned local builds, not a newly published release.
 
+Core 用户操作、空白区手势、快捷键、设置与数据导入说明见 [Core 使用指南](README_core.md)。
+
+本轮本地迭代版本为 **0.5.3**：AI 端点、划词动作和 Profiles 使用左侧条目列表、右侧单项详情，窄窗口上下排列，切换保留未保存草稿；保留标准聊天标题栏、空白背景手势及精简文案。共享改动同时用于 Core 和 Pro，两个便携包均附 `README_core.md`。本轮输出目录为 `.amp/in/release-0.5.3/`，不覆盖旧的 0.5.2 平铺版本；构建、联合验证及打包是否通过，以该目录中的交付记录和 Pro 本地 gate 的 `passed.json` 为准，不代表已提交或发布。
+
 ## Core and Pro builds
 
 The public core is Apache-2.0 and builds independently of private sources:

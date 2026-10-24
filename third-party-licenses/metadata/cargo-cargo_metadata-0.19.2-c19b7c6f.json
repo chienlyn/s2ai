@@ -1,0 +1,45 @@
+{
+  "id": "cargo-cargo_metadata-0.19.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "cargo_metadata",
+  "version": "0.19.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "dd5eb614ed4c27c5d706420e4320fbe3216ab31fa1c33cd8246ac36dae4479ba",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/cargo_metadata/cargo_metadata-0.19.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#dd5eb614ed4c27c5d706420e4320fbe3216ab31fa1c33cd8246ac36dae4479ba",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-cargo_metadata-0.19.2-c19b7c6f/Cargo.toml",
+      "sha256": "69b8d90a5855062a89a81138122eca95bb0ba67280a3eccf17e5972f89921727",
+      "bytes": 1643,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-cargo_metadata-0.19.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b542309ea3e93977264537fe536c2f224fd0319af3193f0ee674bfc8aaed2fb3",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-cargo_metadata-0.19.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/oli-obk/cargo_metadata",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

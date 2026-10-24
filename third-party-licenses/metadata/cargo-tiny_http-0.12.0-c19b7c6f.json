@@ -1,0 +1,52 @@
+{
+  "id": "cargo-tiny_http-0.12.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tiny_http",
+  "version": "0.12.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "389915df6413a2e74fb181895f933386023c71110878cd0825588928e64cdc82",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tiny_http/tiny_http-0.12.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#389915df6413a2e74fb181895f933386023c71110878cd0825588928e64cdc82",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tiny_http-0.12.0-c19b7c6f/Cargo.toml",
+      "sha256": "03c7dfc1df0bbf4274890d33e256baddd4c77e0f9eaee1035ef07a250d229db8",
+      "bytes": 1657,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tiny_http-0.12.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d2a5c2966bca9bcb96f1fb22d7839be5e6dc329dd4e3237696b5c0682720faef",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-tiny_http-0.12.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-tiny_http-0.12.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "e69bb98ae371fc43e5ef9cb1fc648762faf92edd93a8afd71411fac419b1b550",
+      "bytes": 1075,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tiny-http/tiny-http",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

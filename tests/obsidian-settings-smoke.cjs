@@ -67,9 +67,11 @@ class Element {
   replaceChildren(...children) { this.children = []; this.append(...children); }
   get lastElementChild() { return this.children.filter(c => c instanceof Element).at(-1); }
   add(option) { this.append(option); }
+  set innerHTML(value) { this.html = value; this.children = []; }
+  get innerHTML() { return this.html || ''; }
   querySelectorAll(selector) {
     const nodes = this.children.filter(c => c instanceof Element).flatMap(c => [c, ...c.querySelectorAll('*')]);
-    return nodes.filter(c => selector === '*' || selector === 'details[open]' && c.tagName === 'DETAILS' && c.open || selector === '[data-field=modelOverride]' && c.dataset.field === 'modelOverride');
+    return nodes.filter(c => selector === '*' || selector === 'h4' && c.tagName === 'H4' || selector === 'details[open]' && c.tagName === 'DETAILS' && c.open || selector === '[data-field=modelOverride]' && c.dataset.field === 'modelOverride');
   }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   setCustomValidity(message) { this.validationMessage = message; }
@@ -89,6 +91,8 @@ async function harness(obsidian = null, omit = false, extra = {}) {
   const nav = new Element('nav');
   const document = {
     activeElement: null,
+    listeners: {},
+    addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); },
     getElementById(id) {
       assert.ok(elements.has(id), 'Missing DOM element: ' + id);
       return elements.get(id);
@@ -132,6 +136,8 @@ async function harness(obsidian = null, omit = false, extra = {}) {
     return handlers[command](args);
   };
   const window = {
+    listeners: {},
+    addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); },
     parent: { __TAURI__: { core: { invoke }, event: { listen: () => {} } } },
     confirm: text => { confirmations.push(text); return false; }
   };

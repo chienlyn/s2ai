@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-ease-3.0.1-779dc8df",
+  "ecosystem": "npm",
+  "name": "d3-ease",
+  "version": "3.0.1",
+  "location": "node_modules/d3-ease",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-ease/-/d3-ease-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-ease/-/d3-ease-3.0.1.tgz",
+  "integrity": "sha512-wR/XK3D3XcLIZwpbvQwQ5fK+8Ykds1ip7A2Txe0yxncXSdq1L9skcG7blcedkOX+ZcgxGAmLX1FrRGbADwzi0w==",
+  "lockIdentity": "sha512-wR/XK3D3XcLIZwpbvQwQ5fK+8Ykds1ip7A2Txe0yxncXSdq1L9skcG7blcedkOX+ZcgxGAmLX1FrRGbADwzi0w==",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-ease-3.0.1-779dc8df/package.json",
+      "sha256": "393518c7886852c8cdeae42a54065c3ba54eddb701dd2da98c6d048f92cbc91c",
+      "bytes": 1580,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-ease-3.0.1-779dc8df/LICENSE",
+      "sha256": "b989d9085148d21ff64a75e14462aefa06b2589a55553b07b1460c70081c7d08",
+      "bytes": 1504,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-ease.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

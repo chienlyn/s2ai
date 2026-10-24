@@ -1,0 +1,45 @@
+{
+  "id": "cargo-version-compare-0.2.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "version-compare",
+  "version": "0.2.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/version-compare/version-compare-0.2.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-version-compare-0.2.1-c19b7c6f/Cargo.toml",
+      "sha256": "2f85f557b31c4fa3a232317843adda223d603662217f19401278b74924370b1f",
+      "bytes": 1556,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-version-compare-0.2.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e8ec2573d26db8e4b2183d1d21d4cc837d91b9709618b585aaf8eba658c49a9c",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-version-compare-0.2.1-c19b7c6f/LICENSE",
+      "sha256": "cedfcc7ace1639adb054bd4a19b6f8585ccb2429a60b4bf51bfeb0601058c22c",
+      "bytes": 1055,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://gitlab.com/timvisee/version-compare",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

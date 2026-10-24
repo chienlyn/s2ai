@@ -1,0 +1,59 @@
+{
+  "id": "cargo-siphasher-1.0.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "siphasher",
+  "version": "1.0.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/siphasher/siphasher-1.0.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-siphasher-1.0.4-c19b7c6f/Cargo.toml",
+      "sha256": "9bb292607e9e7e24505707b1a8ddde8604040a690b5b7812b2f507ba24be1fb3",
+      "bytes": 1502,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-siphasher-1.0.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1cd05e9d359ebea819510eaf51b37c99157bd3dd78b1b904c45f3da8cd312224",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-siphasher-1.0.4-c19b7c6f/COPYING",
+      "sha256": "c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365",
+      "bytes": 281,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-siphasher-1.0.4-c19b7c6f/LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-siphasher-1.0.4-c19b7c6f/LICENSE-MIT",
+      "sha256": "f9c4c77baa3828004ee54b8a4f2db2e88ed44a6237a493965bf551fac0fcb62d",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/jedisct1/rust-siphash",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

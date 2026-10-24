@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-fetch-3.0.1-fd38d222",
+  "ecosystem": "npm",
+  "name": "d3-fetch",
+  "version": "3.0.1",
+  "location": "node_modules/d3-fetch",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-fetch/-/d3-fetch-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-fetch/-/d3-fetch-3.0.1.tgz",
+  "integrity": "sha512-kpkQIM20n3oLVBKGg6oHrUchHM3xODkTzjMoj7aWQFq5QEM+R6E4WkzT5+tojDY7yjez8KgCBRoj4aEr99Fdqw==",
+  "lockIdentity": "sha512-kpkQIM20n3oLVBKGg6oHrUchHM3xODkTzjMoj7aWQFq5QEM+R6E4WkzT5+tojDY7yjez8KgCBRoj4aEr99Fdqw==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-fetch-3.0.1-fd38d222/package.json",
+      "sha256": "a7724256da7509e817d69ccaf5d4fe434a209f56930c4e9165c350ee07ec0cb9",
+      "bytes": 1601,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-fetch-3.0.1-fd38d222/LICENSE",
+      "sha256": "ffdc17dc9040006bddeb891c95bfbb492e86d6bc64a4a4233666febab1be35e0",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-fetch.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

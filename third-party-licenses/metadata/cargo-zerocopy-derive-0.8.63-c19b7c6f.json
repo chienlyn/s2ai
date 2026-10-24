@@ -1,0 +1,59 @@
+{
+  "id": "cargo-zerocopy-derive-0.8.63-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zerocopy-derive",
+  "version": "0.8.63",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zerocopy-derive/zerocopy-derive-0.8.63.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#863ad3ac83293fb4d740aedbfdc9240dd8d1a50c1099acd76ce80ce7c7230c7f",
+  "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zerocopy-derive-0.8.63-c19b7c6f/Cargo.toml",
+      "sha256": "f8b9128d66324adf3b6af5542fae833e3d370533f5a782ca785874f706209d16",
+      "bytes": 4362,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zerocopy-derive-0.8.63-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f30c91344d8e4701903f6e8b80a5bbed531d4843d2fb55c1bfac9336726c613f",
+      "bytes": 118,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-zerocopy-derive-0.8.63-c19b7c6f/LICENSE-APACHE",
+      "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3",
+      "bytes": 11350,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-BSD",
+      "path": "texts/cargo-zerocopy-derive-0.8.63-c19b7c6f/LICENSE-BSD",
+      "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32",
+      "bytes": 1275,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-zerocopy-derive-0.8.63-c19b7c6f/LICENSE-MIT",
+      "sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df",
+      "bytes": 1060,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/google/zerocopy",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "cargo-mio-1.2.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "mio",
+  "version": "1.2.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/mio/mio-1.2.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-mio-1.2.4-c19b7c6f/Cargo.toml",
+      "sha256": "a8842f7fd53967d0f6b3faa359c4354c60ad6fd2927a5e0c4894933fdca55768",
+      "bytes": 3184,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-mio-1.2.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b8ae62c2e384cbccbff55a866b5c500aaa7423e0379ffc92fac1b534adb17689",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-mio-1.2.4-c19b7c6f/LICENSE",
+      "sha256": "07919255c7e04793d8ea760d6c2ce32d19f9ff02bdbdde3ce90b1e1880929a9b",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tokio-rs/mio",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

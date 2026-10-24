@@ -1,0 +1,45 @@
+{
+  "id": "cargo-rusqlite-0.32.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "rusqlite",
+  "version": "0.32.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7753b721174eb8ff87a9a0e799e2d7bc3749323e773db92e0984debb00019d6e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/rusqlite/rusqlite-0.32.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7753b721174eb8ff87a9a0e799e2d7bc3749323e773db92e0984debb00019d6e",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-rusqlite-0.32.1-c19b7c6f/Cargo.toml",
+      "sha256": "c9766cee23342d0e29197ab11978056349e7ac6cadf21bacf8356fba1417b0ab",
+      "bytes": 5137,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-rusqlite-0.32.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "bacd592de696c74d7ad89876089bf4d2a8327820a110f4a4f2a961509ffe5101",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-rusqlite-0.32.1-c19b7c6f/LICENSE",
+      "sha256": "f59ba65550f2a5adff98ec6478d783402c8e0a3eb515025c0b3438f3d30dc39e",
+      "bytes": 1072,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rusqlite/rusqlite",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

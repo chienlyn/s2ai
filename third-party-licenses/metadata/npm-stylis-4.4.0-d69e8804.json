@@ -1,0 +1,38 @@
+{
+  "id": "npm-stylis-4.4.0-d69e8804",
+  "ecosystem": "npm",
+  "name": "stylis",
+  "version": "4.4.0",
+  "location": "node_modules/stylis",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/stylis/-/stylis-4.4.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/stylis/-/stylis-4.4.0.tgz",
+  "integrity": "sha512-5Z9ZpRzfuH6l/UAvCPAPUo3665Nk2wLaZU3x+TLHKVzIz33+sbJqbtrYoC3KD4/uVOr2Zp+L0LySezP9OHV9yA==",
+  "lockIdentity": "sha512-5Z9ZpRzfuH6l/UAvCPAPUo3665Nk2wLaZU3x+TLHKVzIz33+sbJqbtrYoC3KD4/uVOr2Zp+L0LySezP9OHV9yA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-stylis-4.4.0-d69e8804/package.json",
+      "sha256": "cc5379e3eef2d7ea3d3a6c5732dd5d263609cbf32eaa3974b1a2e584e1c5091a",
+      "bytes": 3451,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-stylis-4.4.0-d69e8804/LICENSE",
+      "sha256": "88c579c6ee44b41137a21321190d177982e5b17d4fa1b83a4a2e3ea325a8fc9a",
+      "bytes": 1078,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/thysultan/stylis.js",
+  "attributionMetadata": {
+    "author": "Sultan Tarimo <sultantarimo@me.com>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

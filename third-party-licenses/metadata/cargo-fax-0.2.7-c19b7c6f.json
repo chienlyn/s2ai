@@ -1,0 +1,45 @@
+{
+  "id": "cargo-fax-0.2.7-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "fax",
+  "version": "0.2.7",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "caf1079563223d5d59d83c85886a56e586cfd5c1a26292e971a0fa266531ac5a",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/fax/fax-0.2.7.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#caf1079563223d5d59d83c85886a56e586cfd5c1a26292e971a0fa266531ac5a",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-fax-0.2.7-c19b7c6f/Cargo.toml",
+      "sha256": "60d52f46e11adccef92a5b4d01b8c41632f4f030c496b4f7ce2680d02dffd42c",
+      "bytes": 1728,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-fax-0.2.7-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6425a187e7ee9f8c0f53d81851cbe49003f454a1c10d47d081712d767c8f5aa8",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-fax-0.2.7-c19b7c6f/LICENSE",
+      "sha256": "7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff",
+      "bytes": 1075,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/pdf-rs/fax",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

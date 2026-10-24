@@ -1,0 +1,74 @@
+{
+  "id": "npm-_types_d3-selection-3.0.12-3d4d0333",
+  "ecosystem": "npm",
+  "name": "@types/d3-selection",
+  "version": "3.0.12",
+  "location": "node_modules/@types/d3-selection",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-selection/-/d3-selection-3.0.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-selection/-/d3-selection-3.0.12.tgz",
+  "integrity": "sha512-Qe/KWYhEiIIxGs7HrAAjMfShxKldx19SJtr5zu53f3afPsdZNz7HHtdTLXo/kqeiWNXVycI24kSnfzBYkTzpgw==",
+  "lockIdentity": "sha512-Qe/KWYhEiIIxGs7HrAAjMfShxKldx19SJtr5zu53f3afPsdZNz7HHtdTLXo/kqeiWNXVycI24kSnfzBYkTzpgw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-selection-3.0.12-3d4d0333/package.json",
+      "sha256": "4f8dc655fb0f7d3f90d70679c91771dc3bb822ee73d86f22aaf1f389d67fa021",
+      "bytes": 1747,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-selection-3.0.12-3d4d0333/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "denisname",
+        "githubUsername": "denisname",
+        "url": "https://github.com/denisname"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      },
+      {
+        "name": "Ambar Mutha",
+        "githubUsername": "ambar-arkin",
+        "url": "https://github.com/ambar-arkin"
+      },
+      {
+        "name": "Kyle Hensel",
+        "githubUsername": "k-yle",
+        "url": "https://github.com/k-yle"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

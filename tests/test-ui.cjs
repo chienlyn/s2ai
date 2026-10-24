@@ -255,9 +255,9 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'session history sidebar hidden on startup');
   assert.equal(await chat.evaluate('document.querySelector("#progress-text").textContent'), '就绪', 'persistent status is ready on startup');
   assert.equal(await chat.evaluate('!!document.querySelector(".side .history-icon, .side .head")'),false,'history decoration and empty header removed');
-  assert.equal(await chat.evaluate('!!document.querySelector("#chat-view .top")'), false, 'header removed for slim titlebar');
-  assert.equal(await chat.evaluate('document.querySelector(".titlebar .tb-gesture")?.id'), 'tb-right', 'only the right half keeps gesture clicks');
-  assert.equal(await chat.evaluate('document.querySelector("#title-text").previousElementSibling'), null, 'title text anchored to the left edge');
+  assert.equal(await chat.evaluate('!!document.querySelector("#chat-view .top")'), false, 'chat has no extra toolbar');
+  assert.equal(await chat.evaluate('!!document.querySelector(".titlebar")'), false, 'native titlebar replaces custom gesture regions');
+  assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isDecorated()'), true, 'chat has native window controls');
   assert.equal(await chat.evaluate('!!document.querySelector("#tb-close")'), false, 'tray-hide icon removed');
   assert.equal(await chat.evaluate('document.querySelector(".side").parentElement.className'), 'body', 'history panel sits below the titlebar');
   await checkIconControls(chat, {send:'发送',save:'存到 Obsidian'}, '消息');
@@ -319,7 +319,7 @@ const server = http.createServer(async (req, res) => {
   const scrollBeforeSettings = await chat.evaluate('document.querySelector("#msgs").scrollTop=70; document.querySelector("#msgs").scrollTop');
   await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'open settings after history load');
-  await settings.evaluate('const name=document.querySelectorAll("#provs input")[1]; name.value="Unsaved form draft"; name.dispatchEvent(new Event("change")); document.querySelector("#content").scrollTop=100');
+  await settings.evaluate('const name=document.querySelector("#provs input"); name.value="Unsaved form draft"; name.dispatchEvent(new Event("change")); document.querySelector("#content").scrollTop=100');
   const settingsScroll = await settings.evaluate('document.querySelector("#content").scrollTop');
   assert.ok(settingsScroll > 0, 'settings form can scroll');
   await chat.evaluate('document.querySelector("#back-chat").click()');
@@ -327,19 +327,18 @@ const server = http.createServer(async (req, res) => {
   assert.equal(await chat.evaluate('document.querySelector(".sitem.on").dataset.id'), sid, 'same conversation remains selected');
   await chat.evaluate('showSettings()');
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'reopen embedded settings');
-  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'), 'Unsaved form draft');
+  assert.equal(await settings.evaluate('document.querySelector("#provs input").value'), 'Unsaved form draft');
   assert.equal(await settings.evaluate('document.querySelector("#content").scrollTop'), settingsScroll, 'unsaved form and its scroll survive page switching');
   await settings.evaluate('document.querySelector("#tab-actions").click()');
   assert.deepEqual(await settings.evaluate('[...document.querySelectorAll("[role=tabpanel]")].filter(p=>!p.hidden).map(p=>p.id)'), ['panel-actions']);
   await settings.evaluate('document.querySelector("#tab-mcp").click()');
   assert.deepEqual(await settings.evaluate('[...document.querySelectorAll("[role=tabpanel]")].filter(p=>!p.hidden).map(p=>p.id)'), ['panel-mcp']);
   await settings.evaluate('document.querySelector("#tab-ai").click()');
-  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'), 'Unsaved form draft', 'category switching keeps edits');
+  assert.equal(await settings.evaluate('document.querySelector("#provs input").value'), 'Unsaved form draft', 'category switching keeps edits');
   assert.equal(await settings.evaluate('document.querySelector("#content").scrollTop'), settingsScroll, 'categories keep their reading positions');
-  await settings.evaluate('document.querySelector("#provs summary").click()');
-  assert.equal(await settings.evaluate('document.querySelector("#provs details").open'), false);
-  await settings.screenshot('parity-settings-collapsed');
-  await settings.evaluate('document.querySelector("#provs summary").click(); const name=document.querySelectorAll("#provs input")[1]; name.value="Local fixture"; name.dispatchEvent(new Event("change")); document.querySelector("#content").scrollTop=0');
+  assert.equal(await settings.evaluate('document.querySelector("#provs details")'), null, 'endpoint forms have no collapse step');
+  await settings.screenshot('parity-settings-flat');
+  await settings.evaluate('const name=document.querySelector("#provs input"); name.value="Local fixture"; name.dispatchEvent(new Event("change")); document.querySelector("#content").scrollTop=0');
   await chat.evaluate('document.querySelector("#back-chat").click()');
   await chat.evaluate('document.querySelector("#msgs").scrollTop = 0');
   assert.equal(await chat.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(255, 255, 255)');
@@ -362,38 +361,20 @@ const server = http.createServer(async (req, res) => {
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:'b',code:'KeyB',modifiers:2,windowsVirtualKeyCode:66});
   assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'Ctrl+B expands the hidden sidebar');
   await chat.screenshot('parity-chat-sidebar');
-  await chat.evaluate(`document.querySelector('#tb-left').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left half of the titlebar is drag-only, no gesture');
-  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'left click on right half hides history');
-  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'left click on right half shows history');
-  await chat.evaluate(`document.querySelector('#title-text').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'drag title text does not toggle history');
-  assert.equal(await chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), true, 'chat is visible before gesture-zone settings');
-  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
-  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'right click on right half opens settings');
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".titlebar")).display'), 'flex', 'titlebar stays visible over settings');
-  await chat.evaluate(`document.querySelector('#tb-right').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
-  await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), 'right click on right half toggles settings closed');
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'history panel state survives settings round-trip');
-  assert.ok(await chat.evaluate('document.querySelector("#tb-right").getBoundingClientRect().width > document.querySelector("#tb-left").getBoundingClientRect().width * 1.5'), 'titlebar right zone is about twice the left');
+  // Background pointer hit testing is covered in test-core-pro-ui.cjs with real CDP input.
   const sidBeforeStatus = await chat.evaluate('sid');
   await chat.evaluate(`document.querySelector('#session-status').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
-  assert.equal(await chat.evaluate('sid'), null, 'left click on status bar starts a new session');
-  if (sidBeforeStatus) await chat.evaluate(`openS(${JSON.stringify(sidBeforeStatus)})`);
+  assert.equal(await chat.evaluate('sid'), sidBeforeStatus, 'status bar does not start a new session');
   await chat.evaluate(`document.querySelector('#session-status').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
-  await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'right click on status bar opens settings');
+  assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'),true,'status bar does not open settings');
+  await chat.evaluate('showSettings()');
   await chat.call('Input.dispatchKeyEvent', {type:'keyDown',key:',',code:'Comma',modifiers:2,windowsVirtualKeyCode:188});
   await until(() => chat.evaluate('document.querySelector("#settings-view").hidden'), 'Ctrl+, toggles settings closed');
-  await chat.evaluate(`document.querySelector('#title-text').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
-  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'right click on title text hides chat to tray');
+  await chat.evaluate('window.__TAURI__.window.getCurrentWindow().close()');
+  await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'native close hides chat to tray');
   await chat.evaluate('window.__TAURI__.core.invoke("show_chat")');
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'chat restores after titlebar close');
-  await chat.evaluate(`document.querySelector('.side').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'none', 'right-click on history panel hides it');
-  await chat.evaluate('toggleSide()');
-  assert.equal(await chat.evaluate('getComputedStyle(document.querySelector(".side")).display'), 'flex', 'sidebar toggles back open');
+  await chat.evaluate('setSide(false)');
   await chat.screenshot('parity-chat-collapsed');
   // ---------- Hermes Bots: real tests/fixtures/hermes-ws.js, never the SSE port ----------
   {
@@ -1096,7 +1077,7 @@ const server = http.createServer(async (req, res) => {
     {id:'off',name:'停用服务器',enabled:false,transport:'http',url:'http://127.0.0.1:${port}/mcp-off'}
   ];return invoke('save_config',{config:c})})`);
   await chat.evaluate('showSettings()');
-  await settings.evaluate(`load().then(()=>{setTab('profiles');addProfile();const card=document.querySelector('#profiles > details:last-child');
+  await settings.evaluate(`load().then(()=>{setTab('profiles');addProfile();const card=document.querySelector('#profiles > .prov:last-child');
     for(const [key,value] of Object.entries({name:'MCP 研究',systemPrompt:'Use only configured tools.',userPromptTemplate:'任务：{{text}}',modelOverride:'tool-model'})){
       const input=card.querySelector('[data-field='+key+']');input.value=value;input.dispatchEvent(new Event('input'));
     }
@@ -1104,10 +1085,10 @@ const server = http.createServer(async (req, res) => {
   const mcpProfile=JSON.parse(fs.readFileSync(configPath,'utf8')).promptProfiles.at(-1);
   assert.deepEqual(mcpProfile.mcpServerIds,['math']);
   await settings.evaluate('load().then(()=>setTab("profiles"))');
-  assert.equal(await settings.evaluate('document.querySelector("#profiles > details:last-child [data-server=math]").checked'),true,'association survives saved reload');
-  await settings.evaluate('document.querySelector("#profiles > details:first-child").open=false;document.querySelector("#profiles > details:last-child").open=true;document.querySelector("#profiles > details:last-child [data-group=resources]").open=true');
+  assert.equal(await settings.evaluate('document.querySelector("#profiles > .prov:last-child [data-server=math]").checked'),true,'association survives saved reload');
+  await settings.evaluate('document.querySelector("#profiles > .prov:last-child [data-group=resources]").open=true');
   await settings.screenshot('mcp-profile-settings');
-  await settings.evaluate('document.querySelector("#profiles > details:last-child [data-server=math]").scrollIntoView({block:"center"})');
+  await settings.evaluate('document.querySelector("#profiles > .prov:last-child [data-server=math]").scrollIntoView({block:"center"})');
   await settings.screenshot('mcp-profile-association');
   await chat.call('Emulation.setDeviceMetricsOverride',{width:480,height:640,deviceScaleFactor:1,mobile:false});
   assert.equal(await settings.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
@@ -1119,8 +1100,8 @@ const server = http.createServer(async (req, res) => {
   await chat.screenshot('chat-icons-default');
   assert.equal(await chat.evaluate('document.querySelector("#profile-button, #profile-menu")===null'),true,'chat no longer exposes a Profile icon/popover');
   const configBeforeQuick=fs.readFileSync(configPath,'utf8');
-  const nameBeforeQuick=await settings.evaluate('document.querySelectorAll("#provs input")[1].value');
-  await settings.evaluate('document.querySelectorAll("#provs input")[1].value="Unsaved quick-choice draft";document.querySelectorAll("#provs input")[1].dispatchEvent(new Event("change"))');
+  const nameBeforeQuick=await settings.evaluate('document.querySelector("#provs input").value');
+  await settings.evaluate('document.querySelector("#provs input").value="Unsaved quick-choice draft";document.querySelector("#provs input").dispatchEvent(new Event("change"))');
   await chat.evaluate('showSettings()');
   await until(()=>chat.evaluate('!document.querySelector("#settings-view").hidden'),'first click opens settings with immediately visible choices');
   assert.equal(await chat.evaluate('document.querySelector("#profile-choices button").getBoundingClientRect().height>0'),true);
@@ -1134,8 +1115,8 @@ const server = http.createServer(async (req, res) => {
   await until(()=>chat.evaluate('!profileSwitching && document.querySelector("#profile").value==="keep" && document.querySelector("#msgs").children.length===0 && document.querySelector("#settings-view").hidden'),'second click starts a fresh conversation and returns to chat');
   assert.equal(await chat.evaluate('sid===null && document.activeElement.id==="inp"'),true,'fresh chat focuses composer');
   assert.equal(fs.readFileSync(configPath,'utf8'),configBeforeQuick,'quick choice never saves configuration/drafts');
-  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'),'Unsaved quick-choice draft','settings draft survives choice');
-  await settings.evaluate(`document.querySelectorAll('#provs input')[1].value=${JSON.stringify(nameBeforeQuick)};document.querySelectorAll('#provs input')[1].dispatchEvent(new Event('change'))`);
+  assert.equal(await settings.evaluate('document.querySelector("#provs input").value'),'Unsaved quick-choice draft','settings draft survives choice');
+  await settings.evaluate(`document.querySelector('#provs input').value=${JSON.stringify(nameBeforeQuick)};document.querySelector('#provs input').dispatchEvent(new Event('change'))`);
   assert.equal(await chat.evaluate('document.querySelector("#profile").value'),'keep');
   await chat.evaluate('showSettings();document.querySelector("#profile-choices button:last-child").focus()');
   assert.equal(await chat.evaluate('document.activeElement===document.querySelector("#profile-choices button:last-child")'),true);
@@ -1422,16 +1403,16 @@ const server = http.createServer(async (req, res) => {
   // Discovery reuses known fixture configurations; it never executes their launchers.
   const defaults=await chat.evaluate(`invoke('get_backend_defaults')`);
   assert.equal(defaults.opencode.launcher,ocConfig.launcher);assert.equal(defaults.opencode.model,ocConfig.model);
-  await settings.evaluate(`load().then(()=>{setTab('actions');addAction();const card=document.querySelector('#actions details:last-child');card.querySelector('input[type=checkbox]').checked=false;card.querySelector('input[type=checkbox]').dispatchEvent(new Event('change'));const b=card.querySelector('[data-field=backend]');b.value='opencode';return b.onchange()})`);
-  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=opencode-launcher]').value`),ocConfig.launcher);
-  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=opencode-model]').value`),ocConfig.model);
-  await settings.evaluate(`(()=>{const card=document.querySelector('#actions details:last-child');card.querySelector('[data-field=backend]').scrollIntoView({block:'start'})})()`);
+  await settings.evaluate(`load().then(()=>{setTab('actions');addAction();const card=document.querySelector('#actions > .prov:last-child');card.querySelector('input[type=checkbox]').checked=false;card.querySelector('input[type=checkbox]').dispatchEvent(new Event('change'));const b=card.querySelector('[data-field=backend]');b.value='opencode';return b.onchange()})`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions > .prov:last-child [data-field=opencode-launcher]').value`),ocConfig.launcher);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions > .prov:last-child [data-field=opencode-model]').value`),ocConfig.model);
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions > .prov:last-child');card.querySelector('[data-field=backend]').scrollIntoView({block:'start'})})()`);
   await settings.screenshot('backend-autofill-opencode');
-  await settings.evaluate(`(()=>{const card=document.querySelector('#actions details:last-child');const m=card.querySelector('[data-field=opencode-model]');m.value='custom/preserved';m.dispatchEvent(new Event('input'));const b=card.querySelector('[data-field=backend]');return b.onchange()})()`);
-  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=opencode-model]').value`),'custom/preserved');
-  await settings.evaluate(`(()=>{const b=document.querySelector('#actions details:last-child [data-field=backend]');b.value='pi';return b.onchange()})()`);
-  assert.equal(await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=pi-launcher]').value`),defaults.pi.launcher);
-  await settings.evaluate(`document.querySelector('#actions details:last-child [data-field=backend]').scrollIntoView({block:'start'})`);
+  await settings.evaluate(`(()=>{const card=document.querySelector('#actions > .prov:last-child');const m=card.querySelector('[data-field=opencode-model]');m.value='custom/preserved';m.dispatchEvent(new Event('input'));const b=card.querySelector('[data-field=backend]');return b.onchange()})()`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions > .prov:last-child [data-field=opencode-model]').value`),'custom/preserved');
+  await settings.evaluate(`(()=>{const b=document.querySelector('#actions > .prov:last-child [data-field=backend]');b.value='pi';return b.onchange()})()`);
+  assert.equal(await settings.evaluate(`document.querySelector('#actions > .prov:last-child [data-field=pi-launcher]').value`),defaults.pi.launcher);
+  await settings.evaluate(`document.querySelector('#actions > .prov:last-child [data-field=backend]').scrollIntoView({block:'start'})`);
   await settings.screenshot('backend-autofill-pi');
   await settings.evaluate(`cfg.actionItems.pop();renderActions()`);
   await settings.evaluate('load().then(()=>{setTab("actions");const card=document.querySelector("#actions [data-id=oc-demo]");card.open=true;card.querySelector("[data-field=backend]").closest("label").scrollIntoView({block:"start"})})');
@@ -1701,7 +1682,7 @@ const server = http.createServer(async (req, res) => {
   for(const p of fixtureProfiles){
     assert.equal(await settings.evaluate(`document.querySelector('#profiles [data-id="${p.id}"] [data-field=backend]')?.value`),p.id.slice(4));
   }
-  await settings.evaluate(`document.querySelectorAll('#profiles > details').forEach(c=>c.open=c.dataset.id==='a17-opencode');const c=document.querySelector('#profiles [data-id=a17-opencode]');c.querySelector('[data-group=backend]').open=true;c.querySelector('[data-group=backend]').scrollIntoView({block:'start'})`);
+  await settings.evaluate(`const c=document.querySelector('#profiles [data-id=a17-opencode]');c.querySelector('[data-group=backend]').open=true;c.querySelector('[data-group=backend]').scrollIntoView({block:'start'})`);
   await settings.screenshot('alpha17-profile-opencode-backend');
   const nativeNames=await chat.evaluate(`invoke('list_opencode_mcp',{profileDirectory:${JSON.stringify(ocSource)}})`);
   assert.deepEqual(nativeNames,[{name:'disabled',disabled:true},{name:'docs',disabled:false},{name:'remote',disabled:false},{name:'unselected',disabled:false}]);
@@ -1927,9 +1908,9 @@ const server = http.createServer(async (req, res) => {
   console.log('PASS: alpha17/18 fixture-backed Profile backends/snapshots, filtered message menus, selected/whole-message child tasks dispatched to the action window, Stop and history restoration, parent isolation and asynchronous Profile switching.');
   fs.writeFileSync(configPath, '{broken');
   await chat.evaluate('showSettings()');
-  await settings.evaluate('document.querySelector("#tab-ai").click(); const name=document.querySelectorAll("#provs input")[1]; name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');
+  await settings.evaluate('document.querySelector("#tab-ai").click(); const name=document.querySelector("#provs input"); name.value="Must not publish"; name.dispatchEvent(new Event("change")); save()');
   await until(() => settings.evaluate('document.querySelector("#msg").textContent.startsWith("保存失败:")'), 'save failure visible in integrated form');
-  assert.equal(await settings.evaluate('document.querySelectorAll("#provs input")[1].value'), 'Must not publish', 'failed save keeps form edits');
+  assert.equal(await settings.evaluate('document.querySelector("#provs input").value'), 'Must not publish', 'failed save keeps form edits');
   assert.equal(await settings.evaluate(`invoke('get_config').then(c => c.aiProviders[0].name)`), 'Edited');
   assert.equal(fs.readFileSync(configPath, 'utf8'), '{broken');
   await settings.evaluate('document.querySelector(".bar").scrollIntoView()');

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-openssl-probe-0.2.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "openssl-probe",
+  "version": "0.2.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/openssl-probe/openssl-probe-0.2.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-openssl-probe-0.2.1-c19b7c6f/Cargo.toml",
+      "sha256": "824a7f131938faa9c6f5587ffbbed8b2f10758f774a1ce866abd7d39ce1ea4c8",
+      "bytes": 1133,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-openssl-probe-0.2.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c4dd5abda47e90e822440965280656050f6ef945bdd515fb84e3b30ad3397d8f",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-openssl-probe-0.2.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-openssl-probe-0.2.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rustls/openssl-probe",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

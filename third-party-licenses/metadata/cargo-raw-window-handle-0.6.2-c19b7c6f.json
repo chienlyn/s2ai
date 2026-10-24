@@ -1,0 +1,59 @@
+{
+  "id": "cargo-raw-window-handle-0.6.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "raw-window-handle",
+  "version": "0.6.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/raw-window-handle/raw-window-handle-0.6.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539",
+  "license": "MIT OR Apache-2.0 OR Zlib",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-raw-window-handle-0.6.2-c19b7c6f/Cargo.toml",
+      "sha256": "16454e56cca25a5d66d5cfb070db6e3741138334e4f2546e9c5010e5221889f5",
+      "bytes": 1414,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-raw-window-handle-0.6.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "96ee131d64d86938a01dec51c19c6fcf500bff52e0ff8591c204b07d103d1ff6",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE.md",
+      "path": "texts/cargo-raw-window-handle-0.6.2-c19b7c6f/LICENSE-APACHE.md",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT.md",
+      "path": "texts/cargo-raw-window-handle-0.6.2-c19b7c6f/LICENSE-MIT.md",
+      "sha256": "9c5a80639a57c1c945570e7ebbca0706305849ce3c098021325cca9db2f7acc4",
+      "bytes": 1064,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-ZLIB.md",
+      "path": "texts/cargo-raw-window-handle-0.6.2-c19b7c6f/LICENSE-ZLIB.md",
+      "sha256": "ae895c8576e682f310fb70d93d9f99b1dd82872094c54a8f6cdfe2ca5c2d6ecb",
+      "bytes": 836,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-windowing/raw-window-handle",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

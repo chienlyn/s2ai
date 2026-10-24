@@ -1,0 +1,52 @@
+{
+  "id": "cargo-fdeflate-0.3.7-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "fdeflate",
+  "version": "0.3.7",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/fdeflate/fdeflate-0.3.7.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-fdeflate-0.3.7-c19b7c6f/Cargo.toml",
+      "sha256": "d5f832103c61c132a406b738c55d0fbc31de926186ded715816bc56ee04e3c53",
+      "bytes": 1350,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-fdeflate-0.3.7-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "2d015f7408904d9dbe4613dc70ae57f8c4974123aae9887a0529d7c93c8b2811",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-fdeflate-0.3.7-c19b7c6f/LICENSE-APACHE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-fdeflate-0.3.7-c19b7c6f/LICENSE-MIT",
+      "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3",
+      "bytes": 1036,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/image-rs/fdeflate",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

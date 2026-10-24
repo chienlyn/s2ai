@@ -1,0 +1,52 @@
+{
+  "id": "cargo-lock_api-0.4.14-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "lock_api",
+  "version": "0.4.14",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/lock_api/lock_api-0.4.14.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-lock_api-0.4.14-c19b7c6f/Cargo.toml",
+      "sha256": "dd67edbeff9cee46c3ea6411098aeec7363cb4fe865006c8eca321d321332484",
+      "bytes": 1501,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-lock_api-0.4.14-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d75d7acedc185dd8715e9fdcfb7d4dd7ad32c92eb8927db7736552c0aaecd872",
+      "bytes": 102,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-lock_api-0.4.14-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-lock_api-0.4.14-c19b7c6f/LICENSE-MIT",
+      "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
+      "bytes": 1071,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Amanieu/parking_lot",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

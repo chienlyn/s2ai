@@ -1,0 +1,52 @@
+{
+  "id": "cargo-keyboard-types-0.8.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "keyboard-types",
+  "version": "0.8.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "0fbe853b403ae61a04233030ae8a79d94975281ed9770a1f9e246732b534b28d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/keyboard-types/keyboard-types-0.8.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#0fbe853b403ae61a04233030ae8a79d94975281ed9770a1f9e246732b534b28d",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-keyboard-types-0.8.3-c19b7c6f/Cargo.toml",
+      "sha256": "d73d909ecebf12013328fe82550db73577db34215490ec89c4e41aa82a9c50dd",
+      "bytes": 1435,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-keyboard-types-0.8.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1ad136add4511d01cad594cf9bbbd777b27850293fcda8936ec6985d077749e7",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-keyboard-types-0.8.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb",
+      "bytes": 10846,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-keyboard-types-0.8.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "31dbbab009f1b2e59a1622d5955dfafc38ebe834000215b49d954c6f85fe927c",
+      "bytes": 1050,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-windowing/keyboard-types",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

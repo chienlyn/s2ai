@@ -1,0 +1,51 @@
+{
+  "id": "cargo-defmt-macros-1.2.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "defmt-macros",
+  "version": "1.2.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "840bb056bd99c495c9188198a258ab787c79f306d864db3e6e8451442d6d8366",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/defmt-macros/defmt-macros-1.2.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#840bb056bd99c495c9188198a258ab787c79f306d864db3e6e8451442d6d8366",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-defmt-macros-1.2.0-c19b7c6f/Cargo.toml",
+      "sha256": "87398c4dd57042d160f544a5a9e9c471e63725e00cb3f08fa5db77b7c296636b",
+      "bytes": 1329,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-defmt-macros-1.2.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1e4a2d26362c2cd505265860c6f469436fa3b020b4483c65d07e25a1f6cfba63",
+      "bytes": 100,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-defmt-macros-1.2.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+      "bytes": 10850,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-defmt-macros-1.2.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50",
+      "bytes": 1053,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/knurling-rs/defmt",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

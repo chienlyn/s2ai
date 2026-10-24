@@ -1,0 +1,59 @@
+{
+  "id": "cargo-jiff-tzdb-platform-0.1.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "jiff-tzdb-platform",
+  "version": "0.1.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/jiff-tzdb-platform/jiff-tzdb-platform-0.1.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8",
+  "license": "Unlicense OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-jiff-tzdb-platform-0.1.3-c19b7c6f/Cargo.toml",
+      "sha256": "c6e01bfffc327f617522eeb2b4f26db55a427263269469f2e6cc0fc33e2900e1",
+      "bytes": 1355,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-jiff-tzdb-platform-0.1.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "59361010f84679379d28b06ffe1038d8d0c297cab8fa8eb30cb4e79000cf4a19",
+      "bytes": 119,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-jiff-tzdb-platform-0.1.3-c19b7c6f/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "bytes": 126,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-jiff-tzdb-platform-0.1.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "bytes": 1081,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "UNLICENSE",
+      "path": "texts/cargo-jiff-tzdb-platform-0.1.3-c19b7c6f/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "bytes": 1211,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/BurntSushi/jiff",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

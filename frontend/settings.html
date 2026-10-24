@@ -4,6 +4,7 @@
   <meta charset="utf-8"/>
   <script src="modules.js"></script>
   <script src="extension-registry.js"></script>
+  <script src="background-gestures.js"></script>
   <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
   <style>
     * { box-sizing:border-box; }
@@ -39,20 +40,24 @@
     #panel-obsidian .row { flex-wrap:wrap; }
     #panel-obsidian .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
     #panel-obsidian button:disabled { cursor:wait; opacity:.55; }
-    :root { --accent:#4f6bed; --ink:#1b1d24; --muted:#6f7480; --line:#e4e7ef; --card:#fff; }
-    body { background:linear-gradient(180deg,#f8f9fc,#f3f5fa); }
-    .nav { background:rgba(255,255,255,.86); border-right:1px solid var(--line); }
-    .nav button { border-radius:10px; transition:background .15s ease,color .15s ease,box-shadow .15s ease; }
-    .nav button[aria-selected=true] { background:linear-gradient(135deg,#e8edff,#f1eaff); color:#2c3d8f; box-shadow:inset 0 0 0 1px rgba(79,107,237,.14); }
-    #content { padding:24px 28px; }
-    h3 { letter-spacing:.01em; }
-    .prov { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 22px -20px rgba(16,24,40,.45); }
-    .prov input, .prov select, .prov textarea { border-color:#dfe3ec; border-radius:9px; transition:border-color .15s ease,box-shadow .15s ease; }
-    .prov input:focus, .prov select:focus, .prov textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,107,237,.14); }
-    button { background:linear-gradient(180deg,#2a2e38,#171a21); border-radius:9px; box-shadow:0 1px 2px rgba(16,24,40,.18); transition:transform .12s ease,filter .12s ease; }
-    button:hover { filter:brightness(1.08); opacity:1; }
-    button:active { transform:translateY(1px); }
-    button.ghost, button.test { background:#eef0f6; box-shadow:none; }
+    :root { --accent:#4f6bed; }
+    #content { container-type:inline-size; }
+    .prov { background:#fff; min-width:0; margin:0 0 16px; }
+    .prov h4 { margin:0 0 10px; font-size:13px; overflow-wrap:anywhere; }
+    .prov textarea { resize:vertical; min-height:80px; }
+    .prov input:focus, .prov select:focus, .prov textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .panel-heading h3 { margin:0; }
+    .entry-editor { display:grid; grid-template-columns:clamp(120px,28%,180px) minmax(0,1fr); gap:20px; align-items:start; }
+    .entry-list { min-width:0; position:sticky; top:0; display:flex; flex-direction:column; gap:4px; max-height:calc(100vh - 220px); overflow:auto; }
+    .entry-list button { flex:none; background:transparent; color:#555; text-align:left; padding:9px 10px; border-radius:6px; overflow-wrap:anywhere; }
+    .entry-list button[aria-current=true] { background:#e9ecf5; color:#334578; }
+    .entry-detail { min-width:0; }
+    #provs > .prov, #actions > .prov, #profiles > .prov { margin:0; }
+    .entry-empty { color:#777; margin:0; font-size:13px; }
+    .action-choices { margin-top:14px; border-top:1px solid #eee; padding-top:10px; }
+    .action-choices h4 { margin-bottom:6px; }
+    @container (max-width:480px) { .entry-editor { grid-template-columns:minmax(0,1fr); gap:12px; } .entry-list { position:static; max-height:140px; } }
     .import-hint { border-left:3px solid var(--accent); background:#f1f4ff; border-radius:9px; padding:10px 12px; margin:2px 0 10px; color:#2c3d8f; }
     .import-hint[hidden] { display:none; }
     .import-hint p { color:#3d4a78; margin:0 0 8px; }
@@ -74,22 +79,18 @@
   </nav>
   <main id="content">
   <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
-  <h3>AI 端点</h3>
-  <div id="provs"></div>
-  <button class="ghost" onclick="addProv()">+ 添加端点</button>
+  <div class="panel-heading"><h3>AI 端点</h3><button class="ghost" onclick="addProv()">+ 添加端点</button></div>
+  <div class="entry-editor"><nav id="provs-list" class="entry-list" aria-label="端点列表"></nav><div id="provs" class="entry-detail"></div></div>
   </section>
   <section id="panel-actions" role="tabpanel" aria-labelledby="tab-actions" hidden>
-  <h3 id="actions-heading">划词动作</h3>
-  <div id="actions"></div>
-  <button class="ghost" onclick="addAction()">+ 添加动作</button>
+  <div class="panel-heading"><h3 id="actions-heading">划词动作</h3><button class="ghost" onclick="addAction()">+ 添加动作</button></div>
+  <div class="entry-editor"><nav id="actions-list" class="entry-list" aria-label="动作列表"></nav><div id="actions" class="entry-detail"></div></div>
     <!-- @pro-slot settings-pro-3 --><!-- @end-pro-slot settings-pro-3 -->
   </section>
     <!-- @pro-slot settings-pro-4 --><!-- @end-pro-slot settings-pro-4 -->
   <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
-    <h3>聊天 Profiles</h3>
-    <p>配置聊天提示词、模型与消息右键动作。切换 Profile 开始新会话；历史保留首次发送时的配置快照。</p>
-    <div id="profiles"></div>
-    <button class="ghost" onclick="addProfile()">+ 添加 Profile</button>
+    <div class="panel-heading"><h3>聊天 Profiles</h3><button class="ghost" onclick="addProfile()">+ 添加 Profile</button></div>
+    <div class="entry-editor"><nav id="profiles-list" class="entry-list" aria-label="Profile 列表"></nav><div id="profiles" class="entry-detail"></div></div>
   </section>
     <!-- @pro-slot settings-pro-5 --><!-- @end-pro-slot settings-pro-5 -->
   <section id="panel-modules" role="tabpanel" aria-labelledby="tab-modules" hidden>
@@ -99,18 +100,12 @@
     <!-- @pro-slot settings-pro-6 --><!-- @end-pro-slot settings-pro-6 -->
   </section>
   <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
-    <h3>窗口交互</h3>
-    <div class="prov">
-      <p>主窗口标题栏：文字区与左 1/3 可拖动窗口；右 2/3 左键切换历史面板（Ctrl+B）、右键开关本设置页（Ctrl+,）。Ctrl+N 新建会话。右键标题文字隐藏到托盘，托盘左键或热键恢复。底部状态栏：左键新建会话、右键开关设置页。</p>
-    </div>
     <h3>启动与数据</h3>
     <div class="prov">
       <p id="storage-mode" role="status">正在读取存储位置…</p>
       <label>配置与历史目录<p id="storage-data"></p></label>
       <label>WebView2 目录<p id="storage-webview"></p></label>
       <button class="test" id="open-data" onclick="openDataDirectory()" disabled>打开数据目录</button>
-      <p>统一双击 Select2AI.exe 启动。有 portable.ini 时使用 EXE 旁的 data；否则使用 Windows 用户目录。不会自动搬移或合并数据。更改标记须先完全退出程序；请先备份所需数据。Hermes 加密凭据仍绑定本机 Windows 用户。</p>
-      <p id="core-pro-note">Pro 工作流需另行下载安装；基础版的划词与普通聊天不受影响。</p>
     </div>
     <h3>导入旧版设置</h3>
     <div class="prov">
@@ -118,7 +113,6 @@
         <p id="migration-hint-text"></p>
         <button class="test" id="migration-use-normal" onclick="useNormalMigration()" hidden>检查普通版设置</button>
       </div>
-      <p>新版便携包只读取自己目录下的 data，不会自动读取旧版或其他文件夹的配置。选择旧版程序文件夹（含 portable.ini）或它的 data\Select2AI 目录，先检查来源，再确认导入。</p>
       <div class="row">
         <input id="migration-folder" type="text" placeholder="旧版文件夹或 data\Select2AI"/>
         <button class="test" id="migration-choose" onclick="chooseMigrationFolder()">选择文件夹</button>
@@ -129,22 +123,21 @@
       </div>
       <div id="migration-summary" class="import-summary" role="status" aria-live="polite" hidden></div>
       <p id="migration-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></p>
-      <p>只替换设置：AI 提供商、划词动作、Profile、MCP 与 Obsidian。聊天历史、WebView2 缓存和 Hermes 加密凭据不复制；当前配置会先备份为同目录的 config.backup-时间.json。导入后请核对密钥、路径和动作，再点击保存。</p>
+      <p>仅替换设置，先备份；不合并，不导入历史。</p>
     </div>
-    <h3>导入设置与本地历史（重启生效）</h3>
+    <h3>导入设置与历史</h3>
     <div class="prov">
-      <p>从旧版数据目录暂存设置、聊天历史与本地写入回执。来源存在的文件将整体替换当前文件，不合并；来源缺少的数据库保留当前数据。许可证、模块开关、系统凭据与外部 vault 不导入。</p>
+      <p>重启后生效；先备份，再替换，不合并。</p>
       <label for="data-import-folder">旧版文件夹或数据目录</label>
       <div class="row"><input id="data-import-folder" type="text"/><button class="test" id="data-import-choose" onclick="chooseDataImport()">选择文件夹</button></div>
-      <div class="row"><button class="test" id="data-import-inspect" onclick="inspectDataImport()">检查设置与历史</button><button class="test" id="data-import-stage" onclick="stageDataImport()" disabled>暂存导入，重启生效</button></div>
+      <div class="row"><button class="test" id="data-import-inspect" onclick="inspectDataImport()">检查来源</button><button class="test" id="data-import-stage" onclick="stageDataImport()" disabled>暂存导入</button></div>
       <pre id="data-import-summary" class="import-summary" hidden></pre>
       <p id="data-import-result" class="msg" role="status" aria-live="polite"></p>
     </div>
     <h3>文字选择</h3>
     <div class="prov">
-      <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 在聊天窗口选中消息正文后自动复制</label>
-      <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> 在 action 窗口选中消息正文后自动复制</label>
-      <p>默认关闭。拖选结束后复制纯文本；不影响输入框、焦点或选区。消息右键仅显示 Profile 关联动作；复制仍可使用 Ctrl+C。action 窗口右键关闭仅作用于空白背景。</p>
+      <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 聊天正文选中即复制</label>
+      <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> 回答浮窗正文选中即复制</label>
     </div>
   </section>
   </main>
@@ -155,8 +148,46 @@
   </div>
   <script>
     const invoke = Modules.invoke;
+    BackgroundGestures.mount({
+      background:'body, .workspace, .nav, #content, main > section, #provs, #actions, #profiles',
+      onContextMenu:() => { if (window.parent !== window) window.parent.showChat(); },
+    });
+    document.addEventListener('keydown', event => { if (window.parent !== window) window.parent.chatKeydown(event); });
     let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const entrySelection = {};
+    function selectEntry(id, itemId) {
+      const cards = [...document.getElementById(id).children];
+      const index = cards.findIndex(card => card.dataset.id === itemId);
+      if (index < 0) return;
+      Object.assign(entrySelection[id], {id:itemId, index});
+      cards.forEach((card, i) => card.hidden = i !== index);
+      for (const button of document.getElementById(id+'-list').children) button.setAttribute('aria-current', String(button.dataset.id === itemId));
+    }
+    function renameEntry(id, itemId, name) {
+      const button = [...document.getElementById(id+'-list').children].find(button => button.dataset.id === itemId);
+      if (button) button.textContent = name;
+    }
+    function renderEntryList(id) {
+      const detail = document.getElementById(id), list = document.getElementById(id+'-list');
+      const cards = [...detail.children], items = cfg[id === 'provs' ? 'aiProviders' : id === 'actions' ? 'actionItems' : 'promptProfiles'];
+      const state = entrySelection[id] ||= {id:null, index:0};
+      // Compare full config IDs, not visible cards: enabling a Pro module must
+      // not steal selection, while newly created entries should open directly.
+      const added = state.ids && cards.find(card => !state.ids.includes(card.dataset.id));
+      state.ids = items.map(item => item.id);
+      const current = added || cards.find(card => card.dataset.id === state.id) || cards[Math.min(state.index, cards.length-1)];
+      list.replaceChildren();
+      cards.forEach((card, index) => {
+        card.id = id+'-detail-'+index;
+        const button = document.createElement('button'); button.type='button'; button.dataset.id=card.dataset.id;
+        button.textContent=card.querySelector('h4').textContent; button.setAttribute('aria-controls', card.id);
+        button.onclick=()=>{ selectEntry(id, card.dataset.id); document.getElementById('content').scrollTop=0; };
+        list.append(button);
+      });
+      if (current) selectEntry(id, current.dataset.id);
+      else { const empty=document.createElement('p');empty.className='entry-empty';empty.textContent='暂无条目';detail.append(empty); }
+    }
     let tab = 'ai';
     const tabModules = {mcp:'mcp',bots:'hermes',obsidian:'obsidian',screenshot:'obsidian'};
     const tabIds = [...document.querySelectorAll('.nav [role=tab]')].map(button=>button.id.slice(4));
@@ -354,21 +385,23 @@
       const list = document.getElementById('profiles'); list.replaceChildren();
       cfg.promptProfiles.forEach((p,i) => {
         if(!Modules.permits(p))return;
-        const card = document.createElement('details'); card.className='prov'; card.dataset.id=p.id; card.open=i===0;
-        const summary = document.createElement('summary'); summary.textContent=p.name || p.id; card.append(summary);
+        const card = document.createElement('section'); card.className='prov'; card.dataset.id=p.id;
+        const summary = document.createElement('h4'); summary.textContent=p.name || p.id; card.append(summary);
         const remove = document.createElement('button'); remove.className='del'; remove.textContent='删除';
         remove.onclick=()=>{cfg.promptProfiles.splice(i,1); if(cfg.defaultProfileId===p.id) cfg.defaultProfileId=null; renderProfiles()}; card.append(remove);
-        for(const [key,title] of [['name','名称'],['systemPrompt','系统提示词'],['userPromptTemplate','用户模板（{{text}}）'],['modelOverride','模型覆盖（留空使用默认端点模型）']]) {
+        for(const [key,title] of [['name','名称'],['systemPrompt','系统提示词'],['userPromptTemplate','用户模板'],['modelOverride','模型覆盖']]) {
           const label=document.createElement('label'); label.textContent=title;
           const field=document.createElement(key==='systemPrompt'||key==='userPromptTemplate'?'textarea':'input');
           field.dataset.field=key; field.value=p[key]||''; if(field.tagName==='TEXTAREA') field.rows=3;
-          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id}; label.append(field); card.append(label);
+          if(key==='modelOverride')field.placeholder='使用端点默认模型';
+          if(key==='userPromptTemplate')field.placeholder='{{text}}';
+          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id;renameEntry('profiles',p.id,summary.textContent)}; label.append(field); card.append(label);
         }
         const defLabel=document.createElement('label'), radio=document.createElement('input'); radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
         radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 默认 Profile'); card.append(defLabel);
         /* @pro-slot settings-pro-8 *//* @end-pro-slot settings-pro-8 */
-        const actionsGroup=document.createElement('details');actionsGroup.dataset.group='actions';
-        const actionsTitle=document.createElement('summary');actionsTitle.textContent='消息右键动作';actionsGroup.append(actionsTitle);card.append(actionsGroup);
+        const actionsGroup=document.createElement('div');actionsGroup.dataset.group='actions';actionsGroup.className='action-choices';
+        const actionsTitle=document.createElement('h4');actionsTitle.textContent='消息右键动作';actionsGroup.append(actionsTitle);card.append(actionsGroup);
         const actionList=document.createElement('div');actionsGroup.append(actionList);
         function fillActions() {
           actionList.replaceChildren();p.actionIds=p.actionIds||[];
@@ -390,28 +423,29 @@
         fillActions();
         list.append(card);
       });
+      renderEntryList('profiles');
     }
     function addProfile() {
       cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:'新 Profile',systemPrompt:'',mcpServerIds:[]}); renderProfiles();
-      document.querySelector('#profiles > details:last-child').open=true;
+      const field=document.querySelector('#profiles > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
     }
     function renderActions() {
       const list = document.getElementById('actions');
-      const opened = new Set([...list.querySelectorAll('details[open]')].map(c=>c.dataset.id));
-      const initial = !list.children.length; list.replaceChildren();
+      list.replaceChildren();
       cfg.actionItems.forEach((action, i) => {
         if(!Modules.permits(action))return;
-        const card = document.createElement('details'); card.className = 'prov'; card.dataset.id = action.id; card.open = initial ? i === 0 : opened.has(action.id);
-        const summary = document.createElement('summary'); summary.textContent = action.name || action.id; card.append(summary);
+        const card = document.createElement('section'); card.className = 'prov'; card.dataset.id = action.id;
+        const summary = document.createElement('h4'); summary.textContent = action.name || action.id; card.append(summary);
         const remove = document.createElement('button'); remove.className = 'del'; remove.textContent = '删除'; remove.disabled = action.isBuiltIn;
         remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions(); }; card.append(remove);
-        const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; }; card.append(name);
+        const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; renameEntry('actions',action.id,summary.textContent); }; card.append(name);
         const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
         enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
         /* @pro-slot settings-pro-9 *//* @end-pro-slot settings-pro-9 */
         if (!Extensions.call('settings.actionEditor',action,card)) {
           const label = document.createElement('label'), field = document.createElement(action.searchEngine ? 'input' : 'textarea');
-          const search = field.tagName === 'INPUT'; label.textContent = search ? '搜索引擎（name|https://…{{queryString}}）' : '提示词（支持 {{text}}、{{context}}）';
+          const search = field.tagName === 'INPUT'; label.textContent = search ? '搜索链接' : '提示词';
+          field.placeholder=search?'name|https://…{{queryString}}':'{{text}} · {{context}}';
           if (!search) field.rows = 4;
           field.value = (search ? action.searchEngine : action.prompt) || '';
           field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
@@ -435,14 +469,15 @@
                   action.prompt = action.freeformPromptBackup; delete action.freeformPromptBackup; field.value = action.prompt;
                 }
               };
-              ffLabel.append(ff, ' 自由指令（打开后直接输入指令，附上选区原文）');
+              ffLabel.append(ff, ' 自由指令');
               card.append(ffLabel);
             }
           }
         }
         if (action.obsidianCapture == null && !action.searchEngine) {
-          const label=document.createElement('label');label.textContent='任务说明（可选，仅展示预期流程，不发送给模型）';
+          const label=document.createElement('label');label.textContent='任务说明';
           const field=document.createElement('textarea');field.dataset.field='briefing';field.rows=3;field.maxLength=2000;field.value=action.briefing||'';
+          field.placeholder='可选，仅展示，不发送给模型';
           field.oninput=()=>action.briefing=field.value.trim()?field.value:null;
           label.append(field);card.append(label);renderActionBackend(action, card);
         }
@@ -452,6 +487,7 @@
         }
         list.append(card);
       });
+      renderEntryList('actions');
     }
     function renderActionBackend(...args) { return Extensions.call('settings.actionBackend',...args); }
     function renderObsidian(...args) { return Extensions.call('settings.obsidian',...args); }
@@ -461,31 +497,30 @@
       const action=Extensions.createAction(cliExample ? 'cli-example' : 'default');
       /* @pro-slot settings-pro-11 *//* @end-pro-slot settings-pro-11 */
       cfg.actionItems.push(action); renderActions();
-      document.querySelector('#actions details:last-child').open = true;
+      const field=document.querySelector('#actions > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
     }
     function render() {
       document.getElementById('provs').innerHTML = cfg.aiProviders.map((p, i) => `
-        <details class="prov" ${i===0?'open':''}>
-          <summary></summary>
+        <section class="prov" data-id="${escapeHtml(p.id)}">
+          <h4></h4>
           <button class="del" onclick="delProv(${i})">删除</button>
-          <div class="row">
-            <input placeholder="id" value="${escapeHtml(p.id)}" onchange="u(${i},'id',this.value)"/>
-            <input placeholder="名称" value="${escapeHtml(p.name)}" onchange="u(${i},'name',this.value)"/>
-          </div>
+          <label>名称<input value="${escapeHtml(p.name)}" onchange="u(${i},'name',this.value)"/></label>
           <label>Base URL<input value="${escapeHtml(p.baseUrl)}" onchange="u(${i},'baseUrl',this.value)" placeholder="https://api.openai.com/v1"/></label>
           <label>API Key<input type="password" value="${escapeHtml(p.apiKey)}" onchange="u(${i},'apiKey',this.value)"/></label>
           <label>模型<input value="${escapeHtml(p.model)}" onchange="u(${i},'model',this.value)"/></label>
           <label><input type="radio" name="def" ${cfg.defaultProviderId===p.id?'checked':''} onchange="setDefault(cfg.aiProviders[${i}].id)"/> 默认</label>
           <button class="test" onclick="test(${i})">测试连接</button>
           <div class="models" id="models-${i}"></div>
-        </details>`).join('');
-      document.querySelectorAll('#provs summary').forEach((s,i) => s.textContent = cfg.aiProviders[i].name || cfg.aiProviders[i].id);
+        </section>`).join('');
+      document.querySelectorAll('#provs h4').forEach((s,i) => s.textContent = cfg.aiProviders[i].name || '新端点');
+      renderEntryList('provs');
     }
     function u(i, k, v) {
       const provider = cfg.aiProviders[i];
       /* @pro-slot settings-pro-12 *//* @end-pro-slot settings-pro-12 */
       provider[k] = v;
-      document.querySelectorAll('#provs summary')[i].textContent = provider.name || provider.id;
+      document.querySelectorAll('#provs h4')[i].textContent = provider.name || '新端点';
+      renameEntry('provs',provider.id,provider.name || '新端点');
     }
     function setDefault(id) {
       /* @pro-slot settings-pro-13 *//* @end-pro-slot settings-pro-13 */
@@ -494,7 +529,7 @@
     function addProv() {
       cfg.aiProviders.push({ id: 'prov'+Date.now(), name: '', baseUrl: '', apiKey: '', model: '' });
       render();
-      document.querySelector('#provs details:last-child').open = true;
+      const field=document.querySelector('#provs > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();
     }
     function delProv(i) { cfg.aiProviders.splice(i, 1); render(); }
     async function test(i) {
@@ -502,12 +537,18 @@
       el.textContent = '…';
       try {
         const models = await invoke('test_provider', { provider: cfg.aiProviders[i] });
-        el.textContent = models.length ? '✓ ' + models.join(', ') : '✓ connected (no models listed)';
+        el.textContent = models.length ? '✓ ' + models.join(', ') : '✓ 已连接（未返回模型列表）';
       } catch(e) { el.textContent = '✗ ' + e; }
     }
     async function save() {
       try {
-        for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea')) if(!field.checkValidity()) throw Error(field.validationMessage);
+        for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea')) if(!field.checkValidity()) {
+          const card=field.closest('.prov'), id=card?.parentElement.id;
+          if(id==='actions'||id==='profiles'){setTab(id);selectEntry(id,card.dataset.id);}
+          for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+          field.focus();
+          throw Error(field.validationMessage);
+        }
         /* @pro-slot settings-pro-14 *//* @end-pro-slot settings-pro-14 */
         const saved = JSON.parse(JSON.stringify(cfg));
         for(let index=0;index<(saved.actionItems||[]).length;index++)if(Modules.permits(cfg.actionItems[index]))delete saved.actionItems[index].freeformPromptBackup;
@@ -534,7 +575,6 @@
     function renderModules(snapshot) {
       const summary=document.getElementById('modules-summary');
       document.getElementById('tab-modules').hidden=snapshot.edition==='core';
-      document.getElementById('core-pro-note').hidden=snapshot.edition==='pro';
       summary.textContent=snapshot.edition==='core'?'基础版包含划词、自定义动作、API 聊天、Profile 与历史。Pro 模块需另行下载安装。':(snapshot.development?'Pro 开发构建':'Pro')+' · 许可证：'+(snapshot.license.state||'missing')+(snapshot.license.subject?' · '+snapshot.license.subject:'')+(snapshot.license.expiresAt?' · 到期 '+new Date(snapshot.license.expiresAt*1000).toLocaleString():'');
       const list=document.getElementById('modules-list');list.replaceChildren();
       /* @pro-slot settings-pro-16 *//* @end-pro-slot settings-pro-16 */

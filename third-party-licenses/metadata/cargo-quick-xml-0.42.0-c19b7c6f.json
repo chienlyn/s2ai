@@ -1,0 +1,45 @@
+{
+  "id": "cargo-quick-xml-0.42.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "quick-xml",
+  "version": "0.42.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/quick-xml/quick-xml-0.42.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-quick-xml-0.42.0-c19b7c6f/Cargo.toml",
+      "sha256": "7a9450da7c60dfff82bd9cd89453607ed135ad87da11312567c6abe00fad9ea2",
+      "bytes": 2211,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-quick-xml-0.42.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "07a6a173b89508d464b8fdafc6df83425f964665806e32734313b112d2cdc368",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT.md",
+      "path": "texts/cargo-quick-xml-0.42.0-c19b7c6f/LICENSE-MIT.md",
+      "sha256": "f0cf9b1c62bbe3bd3a69f5f79c7158f513f612b4940a0a812d1db39d605318bc",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tafia/quick-xml",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

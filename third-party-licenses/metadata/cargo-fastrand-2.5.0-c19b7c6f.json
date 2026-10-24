@@ -1,0 +1,52 @@
+{
+  "id": "cargo-fastrand-2.5.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "fastrand",
+  "version": "2.5.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/fastrand/fastrand-2.5.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-fastrand-2.5.0-c19b7c6f/Cargo.toml",
+      "sha256": "3f01725ad91d1a1705762821e9231ea15ddfa62648143516e68d64021ae31e08",
+      "bytes": 1994,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-fastrand-2.5.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "bf0436c95d52c5d45ee6c6e1b9c37397d8fca2e5af42189fea0fc42e0504d9c4",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-fastrand-2.5.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-fastrand-2.5.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/smol-rs/fastrand",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

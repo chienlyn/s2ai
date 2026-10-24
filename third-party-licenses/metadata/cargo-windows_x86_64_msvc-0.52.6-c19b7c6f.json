@@ -1,0 +1,52 @@
+{
+  "id": "cargo-windows_x86_64_msvc-0.52.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "windows_x86_64_msvc",
+  "version": "0.52.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/windows_x86_64_msvc/windows_x86_64_msvc-0.52.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-windows_x86_64_msvc-0.52.6-c19b7c6f/Cargo.toml",
+      "sha256": "cebfc4eefe4d2c0da8ab97e31e3f5a518fc9db453a131d31d84dcdb5c16acb26",
+      "bytes": 961,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-windows_x86_64_msvc-0.52.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d837ff4f46dcd9fa1e4c33e52e2727bec1de7302d262ca654b5cb01daea1b60f",
+      "bytes": 120,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "license-apache-2.0",
+      "path": "texts/cargo-windows_x86_64_msvc-0.52.6-c19b7c6f/license-apache-2.0",
+      "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+      "bytes": 11351,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "license-mit",
+      "path": "texts/cargo-windows_x86_64_msvc-0.52.6-c19b7c6f/license-mit",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/microsoft/windows-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

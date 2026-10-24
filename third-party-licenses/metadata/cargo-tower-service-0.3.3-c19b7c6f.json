@@ -1,0 +1,45 @@
+{
+  "id": "cargo-tower-service-0.3.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tower-service",
+  "version": "0.3.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tower-service/tower-service-0.3.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tower-service-0.3.3-c19b7c6f/Cargo.toml",
+      "sha256": "98a29ed09a717054bacd7ae7515e59000303932d04c5da5d5af0f4828f40453d",
+      "bytes": 1317,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tower-service-0.3.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c7bf3a79efb94009a5499c45a870cd702c9c3bd9f70ca43fbbb3b427d4500c8c",
+      "bytes": 107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tower-service-0.3.3-c19b7c6f/LICENSE",
+      "sha256": "4249c8e6c5ebb85f97c77e6457c6fafc1066406eb8f1ef61e796fbdc5ff18482",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tower-rs/tower",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

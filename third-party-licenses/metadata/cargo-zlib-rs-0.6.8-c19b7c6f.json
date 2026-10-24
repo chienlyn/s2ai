@@ -1,0 +1,45 @@
+{
+  "id": "cargo-zlib-rs-0.6.8-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zlib-rs",
+  "version": "0.6.8",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zlib-rs/zlib-rs-0.6.8.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+  "license": "Zlib",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zlib-rs-0.6.8-c19b7c6f/Cargo.toml",
+      "sha256": "85e89ef7d52508403f921caba72bb16545815e928083b6ab4ffecb8bf65c96b6",
+      "bytes": 1664,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zlib-rs-0.6.8-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ced9649de3ab976dba30abf4e7c5e60638f3b2c67e26d2a9f2dc64bcd04d5933",
+      "bytes": 101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-zlib-rs-0.6.8-c19b7c6f/LICENSE",
+      "sha256": "e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba",
+      "bytes": 856,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/trifectatechfoundation/zlib-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -41,7 +41,6 @@
     .execution summary > span:first-of-type { flex:none; }
     #tool-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#555; }
     #execution-log { max-height:112px; overflow-y:auto; overflow-wrap:anywhere; padding-left:24px; margin:6px 0; }
-    #execution-note { color:#888; margin:4px 0; }
     #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
     button.icon { width:34px; height:34px; padding:0; flex:none; align-items:center; justify-content:center; }
     button.icon:not([hidden]) { display:inline-flex; }
@@ -65,11 +64,10 @@
   <details class="src" id="src-panel" hidden><summary>原文</summary><div class="sel" id="sel"></div></details>
   <details class="src" id="context-panel" hidden><summary>上下文 <span id="context-source"></span></summary><div class="sel" id="context-text"></div></details>
   <div id="task-panels">
-    <details class="src" id="briefing-panel" hidden><summary>任务说明 · 预期流程，非实时进度</summary><div id="briefing-text"></div></details>
+    <details class="src" id="briefing-panel" hidden><summary>任务说明</summary><div id="briefing-text"></div></details>
     <details class="src execution" id="execution-panel" hidden>
       <summary><span>执行记录</span><span id="tool-status" role="status" aria-live="polite" hidden></span></summary>
       <ol id="execution-log" aria-label="本次任务执行记录"></ol>
-      <p id="execution-note">仅记录本次任务状态，最多保留最近 50 条；不保存到聊天历史。</p>
     </details>
   </div>
   <details class="src" id="retrieval-panel" hidden><summary>检索来源与结果</summary><div id="retrieval-text"></div></details>

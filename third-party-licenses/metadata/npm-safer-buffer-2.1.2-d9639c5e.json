@@ -1,0 +1,42 @@
+{
+  "id": "npm-safer-buffer-2.1.2-d9639c5e",
+  "ecosystem": "npm",
+  "name": "safer-buffer",
+  "version": "2.1.2",
+  "location": "node_modules/safer-buffer",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz",
+  "integrity": "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==",
+  "lockIdentity": "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-safer-buffer-2.1.2-d9639c5e/package.json",
+      "sha256": "4247a3a63c45a6a7ced1557fe4dd9d2a163af4915d594b95e5867b69a53edb52",
+      "bytes": 822,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-safer-buffer-2.1.2-d9639c5e/LICENSE",
+      "sha256": "4bc935e71be198c67ddf3c2b5fddb195f6edc182bfc155a96a6db61b44b494b9",
+      "bytes": 1094,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/ChALkeR/safer-buffer.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Nikita Skovoroda",
+      "email": "chalkerx@gmail.com",
+      "url": "https://github.com/ChALkeR"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

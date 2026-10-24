@@ -1,0 +1,52 @@
+{
+  "id": "cargo-servo_arc-0.4.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "servo_arc",
+  "version": "0.4.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/servo_arc/servo_arc-0.4.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-servo_arc-0.4.3-c19b7c6f/Cargo.toml",
+      "sha256": "9ab5a069f46a8d0122c464cf007abe362a3212e82ccfa1afd9dab3d969bf85a9",
+      "bytes": 1167,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-servo_arc-0.4.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "8867497eeb9f1bd1eea300c82e43c2e064fd3d9048e81e789b904271955f8066",
+      "bytes": 103,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-servo_arc-0.4.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-servo_arc-0.4.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/stylo",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

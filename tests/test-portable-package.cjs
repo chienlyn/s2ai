@@ -114,7 +114,7 @@ try {
     assetPaths.add(asset.path); assert.match(asset.sha256, /^[a-f0-9]{64}$/);
     assert.equal(sha(path.join(path.dirname(metadataPath), asset.path)), asset.sha256, 'Recorded frontend asset ' + asset.path);
   }
-  const allowed = new Set(['Select2AI.exe', 'portable.ini', 'README.md', 'BUILD.json', 'frontend-build-variant.json', 'extension/manifest.json', 'extension/background.js', 'extension/content.js']);
+  const allowed = new Set(['Select2AI.exe', 'portable.ini', 'README.md', 'README_core.md', 'BUILD.json', 'frontend-build-variant.json', 'extension/manifest.json', 'extension/background.js', 'extension/content.js']);
   assert.ok(Array.isArray(build.licenses) && build.licenses.length > 2);
   for (const license of build.licenses) {
     assert.ok(safePath(license.path) && !allowed.has(license.path), 'Unique safe license path');
@@ -127,6 +127,8 @@ try {
   assert.equal(fs.readFileSync(path.join(pkg, 'portable.ini'), 'utf8').trim(), '[portable]');
   const readme = fs.readFileSync(path.join(pkg, 'README.md'), 'utf8');
   assert.ok(readme.includes('Version: ' + version) && readme.includes('API provider') && readme.includes('extension'));
+  assert.ok(readme.includes('README_core.md'), 'Package entry guide links detailed instructions');
+  assert.equal(sha(path.join(pkg, 'README_core.md')), sha(path.join(coreRoot, 'README_core.md')), 'Both editions ship the exact current usage guide');
   assert.ok(!readme.includes('implementation/') && !readme.includes('＋ 添加摘录动作'), 'No wholesale Pro docs copied');
   let ocrManifest = null;
   const runtime = path.join(pkg, 'ocr-runtime');

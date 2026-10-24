@@ -1,0 +1,45 @@
+{
+  "id": "cargo-schemars-1.2.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "schemars",
+  "version": "1.2.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ab508826f74a77ca9d5aba6ff19b522583ee3eaf28a19384ff3d0e5835fadf6e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/schemars/schemars-1.2.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ab508826f74a77ca9d5aba6ff19b522583ee3eaf28a19384ff3d0e5835fadf6e",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-schemars-1.2.3-c19b7c6f/Cargo.toml",
+      "sha256": "2d26401484506d5d8ef9c566248faa2db4ccf6c1a2df2e3324d13c769f4b2e01",
+      "bytes": 6166,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-schemars-1.2.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "afd112bf3d9adce0065947c2140c237b861c525e64fc545e37b11685780b0001",
+      "bytes": 102,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-schemars-1.2.3-c19b7c6f/LICENSE",
+      "sha256": "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30",
+      "bytes": 1068,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/GREsau/schemars",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

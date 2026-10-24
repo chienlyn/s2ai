@@ -1,0 +1,52 @@
+{
+  "id": "cargo-pkcs8-0.10.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "pkcs8",
+  "version": "0.10.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "f950b2377845cebe5cf8b5165cb3cc1a5e0fa5cfa3e1f7f55707d8fd82e0a7b7",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/pkcs8/pkcs8-0.10.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f950b2377845cebe5cf8b5165cb3cc1a5e0fa5cfa3e1f7f55707d8fd82e0a7b7",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-pkcs8-0.10.2-c19b7c6f/Cargo.toml",
+      "sha256": "440cf271c696da0bcef123a4e005f9f47273d140b9b824f4b7b0d4fa4639cb12",
+      "bytes": 2095,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-pkcs8-0.10.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "917f92ae7b3b2533195821499fa2579f9214a9ff387c37174cb044aa68c509d4",
+      "bytes": 99,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-pkcs8-0.10.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+      "bytes": 10849,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-pkcs8-0.10.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "ad64fcb9589f162720f3cc5010ad76ca6ad3764e11861f9192c489df176bb71d",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/RustCrypto/formats/tree/master/pkcs8",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

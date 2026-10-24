@@ -1,0 +1,52 @@
+{
+  "id": "cargo-dpi-0.1.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "dpi",
+  "version": "0.1.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/dpi/dpi-0.1.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76",
+  "license": "Apache-2.0 AND MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-dpi-0.1.2-c19b7c6f/Cargo.toml",
+      "sha256": "18024fe0bac2c56cc85f3ffff1776a57abfe54d6dfd4aea28f4e6607fac1827e",
+      "bytes": 1529,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-dpi-0.1.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "825c237a9db0d2d32689ea6c86404fef17f207041614b6f69fbc62ad0033b3f6",
+      "bytes": 97,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-dpi-0.1.2-c19b7c6f/LICENSE",
+      "sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+      "bytes": 11323,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-LIBM-MIT",
+      "path": "texts/cargo-dpi-0.1.2-c19b7c6f/LICENSE-LIBM-MIT",
+      "sha256": "9eff396a99bafd208e7126602420d6864f6066c08b84485a5b032320a9c01997",
+      "bytes": 2444,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-windowing/winit",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-js-sys-0.3.106-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "js-sys",
+  "version": "0.3.106",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/js-sys/js-sys-0.3.106.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-js-sys-0.3.106-c19b7c6f/Cargo.toml",
+      "sha256": "cdd44598eabfed5a9ada1ab03c32445c2f895389997454e3f9901d4bb05db9c2",
+      "bytes": 2340,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-js-sys-0.3.106-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c039ca2e862816944b6b74f0e14dba5869368a1774d864896f3e0072e08c9fec",
+      "bytes": 107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-js-sys-0.3.106-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-js-sys-0.3.106-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

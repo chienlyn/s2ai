@@ -1,0 +1,52 @@
+{
+  "id": "cargo-heck-0.5.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "heck",
+  "version": "0.5.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/heck/heck-0.5.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-heck-0.5.0-c19b7c6f/Cargo.toml",
+      "sha256": "db0e63b72de157a2f5194458b73b6542c3f4e17e33ab34a71d0260bfc035467e",
+      "bytes": 892,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-heck-0.5.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "9fe8de8b6d00ac74ff6fd3e25edbed562193b0441d891bb005bcb6e94b983019",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-heck-0.5.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-heck-0.5.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
+      "bytes": 1071,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/withoutboats/heck",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

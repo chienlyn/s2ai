@@ -1,0 +1,52 @@
+{
+  "id": "cargo-iana-time-zone-0.1.65-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "iana-time-zone",
+  "version": "0.1.65",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/iana-time-zone/iana-time-zone-0.1.65.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-iana-time-zone-0.1.65-c19b7c6f/Cargo.toml",
+      "sha256": "d1ef413992ad304def4305f3127a047bfd5adbeb2c8fd73fd63886a2217cd361",
+      "bytes": 2433,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-iana-time-zone-0.1.65-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "24c82ae2a4cc517fb6e19cae9053325d4dd450b963b645890e7cd51cc445f414",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-iana-time-zone-0.1.65-c19b7c6f/LICENSE-APACHE",
+      "sha256": "696759d65dfe558ff7d9f031c76db19ec5c0767470fb67c4e8d990820d1e99c9",
+      "bytes": 10832,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-iana-time-zone-0.1.65-c19b7c6f/LICENSE-MIT",
+      "sha256": "da28ccc6b158fc2d8cccc74e99794b1cff1d29bd7bbeb019442fcf0c04c6cad9",
+      "bytes": 1059,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/strawlab/iana-time-zone",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

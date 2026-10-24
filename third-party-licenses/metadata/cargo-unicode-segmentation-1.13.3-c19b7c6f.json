@@ -1,0 +1,59 @@
+{
+  "id": "cargo-unicode-segmentation-1.13.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "unicode-segmentation",
+  "version": "1.13.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/unicode-segmentation/unicode-segmentation-1.13.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-unicode-segmentation-1.13.3-c19b7c6f/Cargo.toml",
+      "sha256": "86f0e8158aae32d3791f182cf50131f678462da65a713b18cab6c0b5638f1a50",
+      "bytes": 1926,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-unicode-segmentation-1.13.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b097b6f2be940cb52648843af7279db66a305750f0b30f342590f9a2c52fa62e",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-unicode-segmentation-1.13.3-c19b7c6f/COPYRIGHT",
+      "sha256": "23860c2a7b5d96b21569afedf033469bab9fe14a1b24a35068b8641c578ce24d",
+      "bytes": 321,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-unicode-segmentation-1.13.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-unicode-segmentation-1.13.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
+      "bytes": 1071,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-rs/unicode-segmentation",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

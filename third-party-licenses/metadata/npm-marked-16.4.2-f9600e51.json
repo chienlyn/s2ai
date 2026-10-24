@@ -1,0 +1,38 @@
+{
+  "id": "npm-marked-16.4.2-f9600e51",
+  "ecosystem": "npm",
+  "name": "marked",
+  "version": "16.4.2",
+  "location": "node_modules/marked",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/marked/-/marked-16.4.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/marked/-/marked-16.4.2.tgz",
+  "integrity": "sha512-TI3V8YYWvkVf3KJe1dRkpnjs68JUPyEa5vjKrp1XEEJUAOaQc+Qj+L1qWbPd0SJuAdQkFU0h73sXXqwDYxsiDA==",
+  "lockIdentity": "sha512-TI3V8YYWvkVf3KJe1dRkpnjs68JUPyEa5vjKrp1XEEJUAOaQc+Qj+L1qWbPd0SJuAdQkFU0h73sXXqwDYxsiDA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-marked-16.4.2-f9600e51/package.json",
+      "sha256": "78e27dac3c5de404026c6f703b8c0adf1900f9067c8bd16fa83b058f0fb34aa9",
+      "bytes": 3398,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/npm-marked-16.4.2-f9600e51/LICENSE.md",
+      "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+      "bytes": 2942,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git://github.com/markedjs/marked.git",
+  "attributionMetadata": {
+    "author": "Christopher Jeffrey",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

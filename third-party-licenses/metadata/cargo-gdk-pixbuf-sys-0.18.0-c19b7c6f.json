@@ -1,0 +1,45 @@
+{
+  "id": "cargo-gdk-pixbuf-sys-0.18.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "gdk-pixbuf-sys",
+  "version": "0.18.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "3f9839ea644ed9c97a34d129ad56d38a25e6756f99f3a88e15cd39c20629caf7",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/gdk-pixbuf-sys/gdk-pixbuf-sys-0.18.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#3f9839ea644ed9c97a34d129ad56d38a25e6756f99f3a88e15cd39c20629caf7",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-gdk-pixbuf-sys-0.18.0-c19b7c6f/Cargo.toml",
+      "sha256": "51623ca57007f6c59d41c4ddbcca4f41a7d666dcde77fef58c0b01e3d2a6a633",
+      "bytes": 1673,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-gdk-pixbuf-sys-0.18.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "20fe097aefb172bb8778f40786e9e32288ae4a3b18a4c4d3df8b4d49ddce7a58",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-gdk-pixbuf-sys-0.18.0-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk-rs-core",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-pango-0.18.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "pango",
+  "version": "0.18.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7ca27ec1eb0457ab26f3036ea52229edbdb74dee1edd29063f5b9b010e7ebee4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/pango/pango-0.18.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7ca27ec1eb0457ab26f3036ea52229edbdb74dee1edd29063f5b9b010e7ebee4",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-pango-0.18.3-c19b7c6f/Cargo.toml",
+      "sha256": "ee0cc1d60b5512b6725ea9c85d5d4d7de9d1ea66f0391b5b4c9c52edff23d18c",
+      "bytes": 1611,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-pango-0.18.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "749973269b732c5859c86ea01675c7ed6483c8f376b290c823ca04239bed82c4",
+      "bytes": 99,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-pango-0.18.3-c19b7c6f/COPYRIGHT",
+      "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
+      "bytes": 651,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-pango-0.18.3-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk-rs-core",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

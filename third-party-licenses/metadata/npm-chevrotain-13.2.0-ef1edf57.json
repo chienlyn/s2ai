@@ -1,0 +1,40 @@
+{
+  "id": "npm-chevrotain-13.2.0-ef1edf57",
+  "ecosystem": "npm",
+  "name": "chevrotain",
+  "version": "13.2.0",
+  "location": "node_modules/chevrotain",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/chevrotain/-/chevrotain-13.2.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/chevrotain/-/chevrotain-13.2.0.tgz",
+  "integrity": "sha512-GTouk5YzgBxlTPCaDn5q0q2EJKkrYmnPF+HmF8v0Qo4r3iyPG7HJivkN1wthCXZcm3sIcZFpGTRovLPNdJNRCA==",
+  "lockIdentity": "sha512-GTouk5YzgBxlTPCaDn5q0q2EJKkrYmnPF+HmF8v0Qo4r3iyPG7HJivkN1wthCXZcm3sIcZFpGTRovLPNdJNRCA==",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-chevrotain-13.2.0-ef1edf57/package.json",
+      "sha256": "3abdb65c84821d89750232a7c632fec546a91e00a1fe759bf83dd2e31d5d96eb",
+      "bytes": 2691,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.txt",
+      "path": "texts/npm-chevrotain-13.2.0-ef1edf57/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git://github.com/Chevrotain/chevrotain.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Shahar Soel"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

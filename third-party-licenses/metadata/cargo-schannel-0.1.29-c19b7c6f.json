@@ -1,0 +1,44 @@
+{
+  "id": "cargo-schannel-0.1.29-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "schannel",
+  "version": "0.1.29",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "91c1b7e4904c873ef0710c1f407dde2e6287de2bebc1bbbf7d430bb7cbffd939",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/schannel/schannel-0.1.29.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#91c1b7e4904c873ef0710c1f407dde2e6287de2bebc1bbbf7d430bb7cbffd939",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-schannel-0.1.29-c19b7c6f/Cargo.toml",
+      "sha256": "929f428ff42001e8c5f41d30b396d8c4995da4e25921987d33cf862d56eed633",
+      "bytes": 1695,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-schannel-0.1.29-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "85405a6dca13d8d585b4eedbf55643ee4d31988d92cc98c9bf30671d3a4c85b2",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/cargo-schannel-0.1.29-c19b7c6f/LICENSE.md",
+      "sha256": "aa72991ac35b4de0034da0afe943e62b48c4092fc2ba13ae47806d8e9a4ad551",
+      "bytes": 1053,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/steffengy/schannel-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

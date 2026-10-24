@@ -1,0 +1,40 @@
+{
+  "id": "npm-import-meta-resolve-4.2.0-1f66b453",
+  "ecosystem": "npm",
+  "name": "import-meta-resolve",
+  "version": "4.2.0",
+  "location": "node_modules/import-meta-resolve",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/import-meta-resolve/-/import-meta-resolve-4.2.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/import-meta-resolve/-/import-meta-resolve-4.2.0.tgz",
+  "integrity": "sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==",
+  "lockIdentity": "sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-import-meta-resolve-4.2.0-1f66b453/package.json",
+      "sha256": "41e75cac3cc4460b5e442cd4ab60907ba24a01b8a081c3fd8a84371b8f76d39b",
+      "bytes": 2237,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "license",
+      "path": "texts/npm-import-meta-resolve-4.2.0-1f66b453/license",
+      "sha256": "8770a1a4b69ee722636643e81340ce4a8f0b8415b1c568487edc9062338bfcc7",
+      "bytes": 3493,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "wooorm/import-meta-resolve",
+  "attributionMetadata": {
+    "author": "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)",
+    "contributors": [
+      "Titus Wormer <tituswormer@gmail.com> (https://wooorm.com)"
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

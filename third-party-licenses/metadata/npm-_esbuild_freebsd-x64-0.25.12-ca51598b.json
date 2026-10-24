@@ -1,0 +1,19 @@
+{
+  "id": "npm-_esbuild_freebsd-x64-0.25.12-ca51598b",
+  "ecosystem": "npm",
+  "name": "@esbuild/freebsd-x64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/freebsd-x64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.25.12.tgz",
+  "integrity": "sha512-TGbO26Yw2xsHzxtbVFGEXBFH0FRAP7gtcPE7P5yP7wGy7cXK2oO7RyOhL5NLiqTlBh47XhmIUXuGciXEqYFfBQ==",
+  "lockIdentity": "sha512-TGbO26Yw2xsHzxtbVFGEXBFH0FRAP7gtcPE7P5yP7wGy7cXK2oO7RyOhL5NLiqTlBh47XhmIUXuGciXEqYFfBQ==",
+  "license": "MIT",
+  "files": [],
+  "missing": [
+    "COLLECTION_ERROR: Source manifest identity does not match lock"
+  ],
+  "warnings": [],
+  "upstreamSources": []
+}

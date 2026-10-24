@@ -1,0 +1,45 @@
+{
+  "id": "cargo-zerotrie-0.2.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zerotrie",
+  "version": "0.2.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zerotrie/zerotrie-0.2.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zerotrie-0.2.5-c19b7c6f/Cargo.toml",
+      "sha256": "b9da7ef44f8fe9a47a64f019628f22c65f52c7e2a427891fee3b83ce7b646375",
+      "bytes": 5299,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zerotrie-0.2.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e09b06d39dd1aa7ad15674ae4192b3354412418fa6226608fe43671e3a74fd73",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-zerotrie-0.2.5-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

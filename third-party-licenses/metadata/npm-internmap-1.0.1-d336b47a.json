@@ -1,0 +1,41 @@
+{
+  "id": "npm-internmap-1.0.1-d336b47a",
+  "ecosystem": "npm",
+  "name": "internmap",
+  "version": "1.0.1",
+  "location": "node_modules/d3-sankey/node_modules/internmap",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/internmap/-/internmap-1.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/internmap/-/internmap-1.0.1.tgz",
+  "integrity": "sha512-lDB5YccMydFBtasVtxnZ3MRBHuaoE8GKsppq+EchKL2U4nK/DmEpPHNH8MZe5HkMtpSiTSOZwfN0tzYjO/lJEw==",
+  "lockIdentity": "sha512-lDB5YccMydFBtasVtxnZ3MRBHuaoE8GKsppq+EchKL2U4nK/DmEpPHNH8MZe5HkMtpSiTSOZwfN0tzYjO/lJEw==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-internmap-1.0.1-d336b47a/package.json",
+      "sha256": "a6efdf59894675406a01d1ddcc0a381889cab2a90ac55fd29e80e9138dbb3b35",
+      "bytes": 914,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-internmap-1.0.1-d336b47a/LICENSE",
+      "sha256": "9ea8903938dab5f12c4572d60725069bec2d1b0dc3bcc210b09bae946a5ebb1f",
+      "bytes": 726,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mbostock/internmap.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

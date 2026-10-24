@@ -1,0 +1,45 @@
+{
+  "id": "cargo-potential_utf-0.1.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "potential_utf",
+  "version": "0.1.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/potential_utf/potential_utf-0.1.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-potential_utf-0.1.6-c19b7c6f/Cargo.toml",
+      "sha256": "62824fe5126abde181302cc0e4054ab6939355645ab8f12dd939ca1105604560",
+      "bytes": 3318,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-potential_utf-0.1.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "2ecaa8b9aa724092db7157db87ab3ad5cbecbb163d4ab8f384b033fb43a6ccca",
+      "bytes": 113,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-potential_utf-0.1.6-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

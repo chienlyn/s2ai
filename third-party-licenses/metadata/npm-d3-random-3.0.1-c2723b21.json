@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-random-3.0.1-c2723b21",
+  "ecosystem": "npm",
+  "name": "d3-random",
+  "version": "3.0.1",
+  "location": "node_modules/d3-random",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-random/-/d3-random-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-random/-/d3-random-3.0.1.tgz",
+  "integrity": "sha512-FXMe9GfxTxqd5D6jFsQ+DJ8BJS4E/fT5mqqdjovykEB2oFbTMDVdg1MGFxfQW+FBOGoB++k8swBrgwSHT1cUXQ==",
+  "lockIdentity": "sha512-FXMe9GfxTxqd5D6jFsQ+DJ8BJS4E/fT5mqqdjovykEB2oFbTMDVdg1MGFxfQW+FBOGoB++k8swBrgwSHT1cUXQ==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-random-3.0.1-c2723b21/package.json",
+      "sha256": "20d46ca899a23c9c72a392f54715cab78dc01b3f6775a820a728eabeb9d0928f",
+      "bytes": 1604,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-random-3.0.1-c2723b21/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-random.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

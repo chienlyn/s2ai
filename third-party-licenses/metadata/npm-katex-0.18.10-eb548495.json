@@ -1,0 +1,38 @@
+{
+  "id": "npm-katex-0.18.10-eb548495",
+  "ecosystem": "npm",
+  "name": "katex",
+  "version": "0.18.10",
+  "location": "node_modules/katex",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/katex/-/katex-0.18.10.tgz",
+  "archiveUrl": "https://registry.npmjs.org/katex/-/katex-0.18.10.tgz",
+  "integrity": "sha512-/B6p9eY9DX7aHBfpkHdpirDTZ5QH9xTwL9y837PWuzuv41O5jFdqNQwVQEQsimY0/iVNkwBY4+4hMfhQ7d4Dbw==",
+  "lockIdentity": "sha512-/B6p9eY9DX7aHBfpkHdpirDTZ5QH9xTwL9y837PWuzuv41O5jFdqNQwVQEQsimY0/iVNkwBY4+4hMfhQ7d4Dbw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-katex-0.18.10-eb548495/package.json",
+      "sha256": "ad36604c3a1bbef9c09d0be004a35e23ac763b105d7de1b50c1ffa1f9ace5fe7",
+      "bytes": 7283,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-katex-0.18.10-eb548495/LICENSE",
+      "sha256": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
+      "bytes": 1107,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/KaTeX/KaTeX.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

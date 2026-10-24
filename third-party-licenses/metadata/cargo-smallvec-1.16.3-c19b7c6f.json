@@ -1,0 +1,52 @@
+{
+  "id": "cargo-smallvec-1.16.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "smallvec",
+  "version": "1.16.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/smallvec/smallvec-1.16.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-smallvec-1.16.3-c19b7c6f/Cargo.toml",
+      "sha256": "9783b4b8e7ddd67127e76640f29ee694045d48c09eb7ca3c3ed0f153684c05df",
+      "bytes": 1988,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-smallvec-1.16.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1c9cda22bcb40211ec20dcd863152c6a2fc0e0a865a8e4500a148a6b92177291",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-smallvec-1.16.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-smallvec-1.16.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9",
+      "bytes": 1072,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/rust-smallvec",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-ipnet-2.12.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "ipnet",
+  "version": "2.12.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/ipnet/ipnet-2.12.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-ipnet-2.12.2-c19b7c6f/Cargo.toml",
+      "sha256": "bdea4abbfc8d54f3b1ef43530abb5facd0bba113eee702a6a45439ad2cb23a07",
+      "bytes": 2292,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-ipnet-2.12.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5b1e3594acab060720ea2bee4be0a4e07307be85f3e09fc728f937bdb83f581a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-ipnet-2.12.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "87d9feb9238c6bd8e0024fc4733b06cff036f89f36d93b7df1c8a0549bbb7a5b",
+      "bytes": 11352,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-ipnet-2.12.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "47dc9ff29128ddfb4d6a0435383c9f89120bc374dbcc1dd00b933a0b28aa7865",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/krisprice/ipnet",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,59 @@
+{
+  "id": "cargo-zune-core-0.5.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zune-core",
+  "version": "0.5.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zune-core/zune-core-0.5.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b",
+  "license": "MIT OR Apache-2.0 OR Zlib",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zune-core-0.5.3-c19b7c6f/Cargo.toml",
+      "sha256": "c17da79ddd25919908712cdd9a9e7e0273d53bda0b5be554a08270431a325b28",
+      "bytes": 1143,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zune-core-0.5.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "049594709a0517a401fb6b9d58a9c04aa6ca9dc79a9cc13c9fc730d981f4d009",
+      "bytes": 110,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-zune-core-0.5.3-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-zune-core-0.5.3-c19b7c6f/LICENSE-MIT",
+      "sha256": "d30047bca3b516639339a3c279bb84c3483124fb5a9dafe3c75056a85090e745",
+      "bytes": 1073,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-ZLIB",
+      "path": "texts/cargo-zune-core-0.5.3-c19b7c6f/LICENSE-ZLIB",
+      "sha256": "d201d14804d3bcd3b944147173175e4abfbd838b7c8069b6bd3452496bf13e6c",
+      "bytes": 859,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/etemesi254/zune-image",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

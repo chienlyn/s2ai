@@ -1,0 +1,52 @@
+{
+  "id": "cargo-weezl-0.1.12-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "weezl",
+  "version": "0.1.12",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/weezl/weezl-0.1.12.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-weezl-0.1.12-c19b7c6f/Cargo.toml",
+      "sha256": "66fd92299a4c1ddb2027d51387c1e78e0839b94bba152bf482b90932122302d0",
+      "bytes": 2338,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-weezl-0.1.12-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b65026a35ec50a4da63f8998cf28192be7dfb9296fb3c485d3a0b43a51dffb8f",
+      "bytes": 113,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-weezl-0.1.12-c19b7c6f/LICENSE-APACHE",
+      "sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb",
+      "bytes": 10846,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-weezl-0.1.12-c19b7c6f/LICENSE-MIT",
+      "sha256": "573f5227db835cd30bbdd3aed3f82615f80119a4d5c82b4daf642dbfe2b6afde",
+      "bytes": 1080,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/image-rs/weezl",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

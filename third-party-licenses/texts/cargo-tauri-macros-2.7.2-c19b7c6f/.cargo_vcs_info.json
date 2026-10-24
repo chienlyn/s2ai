@@ -1,0 +1,6 @@
+{
+  "git": {
+    "sha1": "5b23c82ea5ba6b9aec420dd71f60493edc486aa9"
+  },
+  "path_in_vcs": "crates/tauri-macros"
+}

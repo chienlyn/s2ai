@@ -1,0 +1,51 @@
+{
+  "id": "cargo-tauri-build-2.7.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tauri-build",
+  "version": "2.7.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "adddb0e648752aaac5da9c3c3c6a68e1e87cab55e3b757b18a9441ef8c3ac614",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tauri-build/tauri-build-2.7.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#adddb0e648752aaac5da9c3c3c6a68e1e87cab55e3b757b18a9441ef8c3ac614",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tauri-build-2.7.4-c19b7c6f/Cargo.toml",
+      "sha256": "a1c758c1ebb0722d70c204bb7ed7ea96185cab27a35139e93085bc42a943dbf0",
+      "bytes": 2555,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tauri-build-2.7.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "70b55174cbd6a077f7f402ddfa28a24aae0c74fdd4151324415a3a196b32d4c1",
+      "bytes": 112,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE-2.0",
+      "path": "texts/cargo-tauri-build-2.7.4-c19b7c6f/LICENSE-APACHE-2.0",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-tauri-build-2.7.4-c19b7c6f/LICENSE-MIT",
+      "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d",
+      "bytes": 1090,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/tauri",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-android_system_properties-0.1.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "android_system_properties",
+  "version": "0.1.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/android_system_properties/android_system_properties-0.1.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-android_system_properties-0.1.6-c19b7c6f/Cargo.toml",
+      "sha256": "0c52534057878bdffb8edf8c142bdf2e78eaeb954dc50a85fe1e11e82c539f61",
+      "bytes": 1407,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-android_system_properties-0.1.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6033a5157b00f2f2a754b145d6a0b55235eb2f4d9c70c60e54c4202f28af1b15",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-android_system_properties-0.1.6-c19b7c6f/LICENSE-APACHE",
+      "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+      "bytes": 554,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-android_system_properties-0.1.6-c19b7c6f/LICENSE-MIT",
+      "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+      "bytes": 1080,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/nical/android_system_properties",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

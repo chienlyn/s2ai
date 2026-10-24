@@ -1,0 +1,52 @@
+{
+  "id": "npm-_iconify_utils-3.1.7-21174b55",
+  "ecosystem": "npm",
+  "name": "@iconify/utils",
+  "version": "3.1.7",
+  "location": "node_modules/@iconify/utils",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@iconify/utils/-/utils-3.1.7.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@iconify/utils/-/utils-3.1.7.tgz",
+  "integrity": "sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w==",
+  "lockIdentity": "sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_iconify_utils-3.1.7-21174b55/package.json",
+      "sha256": "2235aa624bf2b71beb98529fcf354bbaa6b156c68c7da9214a77c7b26369b499",
+      "bytes": 5355,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "lib/misc/licenses.d.ts",
+      "path": "texts/npm-_iconify_utils-3.1.7-21174b55/lib/misc/licenses.d.ts",
+      "sha256": "e9368e5ebf56835ef8345ea6767da98a1cae9550224ad640c1f701fd7160934b",
+      "bytes": 400,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "lib/misc/licenses.js",
+      "path": "texts/npm-_iconify_utils-3.1.7-21174b55/lib/misc/licenses.js",
+      "sha256": "8ea44900e9e81f48b95dc858af237e0c0a06d4d94a28db9e91e85fd1234f03e6",
+      "bytes": 1321,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "license.txt",
+      "path": "texts/npm-_iconify_utils-3.1.7-21174b55/license.txt",
+      "sha256": "a86793ac023162ce98b91899601c15f6712f44943163c4f92a0a4bf89152b3bf",
+      "bytes": 1083,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/iconify/iconify.git",
+  "attributionMetadata": {
+    "author": "Vjacheslav Trushkin",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

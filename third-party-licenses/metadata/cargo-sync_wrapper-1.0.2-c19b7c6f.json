@@ -1,0 +1,45 @@
+{
+  "id": "cargo-sync_wrapper-1.0.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "sync_wrapper",
+  "version": "1.0.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "0bf256ce5efdfa370213c1dabab5935a12e49f2c58d15e9eac2870d3b4f27263",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/sync_wrapper/sync_wrapper-1.0.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#0bf256ce5efdfa370213c1dabab5935a12e49f2c58d15e9eac2870d3b4f27263",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-sync_wrapper-1.0.2-c19b7c6f/Cargo.toml",
+      "sha256": "d6523f082d2ac59ffcdb22683a13b5804543141be28764e7d7a30063000767f9",
+      "bytes": 1187,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-sync_wrapper-1.0.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "0bc4ea2f623d8a663025841d235cd1beb2afafae323f2c6486eed429893443b5",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-sync_wrapper-1.0.2-c19b7c6f/LICENSE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Actyx/sync_wrapper",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

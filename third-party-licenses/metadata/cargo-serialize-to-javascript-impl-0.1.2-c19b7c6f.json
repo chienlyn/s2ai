@@ -1,0 +1,52 @@
+{
+  "id": "cargo-serialize-to-javascript-impl-0.1.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "serialize-to-javascript-impl",
+  "version": "0.1.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "772ee033c0916d670af7860b6e1ef7d658a4629a6d0b4c8c3e67f09b3765b75d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/serialize-to-javascript-impl/serialize-to-javascript-impl-0.1.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#772ee033c0916d670af7860b6e1ef7d658a4629a6d0b4c8c3e67f09b3765b75d",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-serialize-to-javascript-impl-0.1.2-c19b7c6f/Cargo.toml",
+      "sha256": "b0cc7cca5853379b6fbca35eebe18f7c0559d773594feca4fa283f486ea54e69",
+      "bytes": 1142,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-serialize-to-javascript-impl-0.1.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5695f5400236bfc7433c60b1d0045eae3bc502241830236b9293ff1f4cc17958",
+      "bytes": 98,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-serialize-to-javascript-impl-0.1.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-serialize-to-javascript-impl-0.1.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "e53a7165e8bc3ced5e5628404b3d2d28ecc14ad720f1c09ba28385d5151ecf93",
+      "bytes": 1066,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/chippers/serialize-to-javascript",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

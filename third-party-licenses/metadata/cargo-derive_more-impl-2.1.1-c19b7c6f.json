@@ -1,0 +1,45 @@
+{
+  "id": "cargo-derive_more-impl-2.1.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "derive_more-impl",
+  "version": "2.1.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "799a97264921d8623a957f6c3b9011f3b5492f557bbb7a5a19b7fa6d06ba8dcb",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/derive_more-impl/derive_more-impl-2.1.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#799a97264921d8623a957f6c3b9011f3b5492f557bbb7a5a19b7fa6d06ba8dcb",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-derive_more-impl-2.1.1-c19b7c6f/Cargo.toml",
+      "sha256": "a9c5ce200f3ea3822be272c1af53129a992b9e31f51b08c928ff340740d7c1c5",
+      "bytes": 3145,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-derive_more-impl-2.1.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "8ac2fc0a93c7942ad637ef4be09dd94f2c186530ac9c612dd0f3442dfe5d8e6e",
+      "bytes": 98,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-derive_more-impl-2.1.1-c19b7c6f/LICENSE",
+      "sha256": "8a35369f3ca263b3c62fbb5032947e53b6bfebc6c8a4d1bb982de1c069f6fba5",
+      "bytes": 1080,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/JelteF/derive_more",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

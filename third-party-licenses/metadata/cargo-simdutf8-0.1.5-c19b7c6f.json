@@ -1,0 +1,52 @@
+{
+  "id": "cargo-simdutf8-0.1.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "simdutf8",
+  "version": "0.1.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/simdutf8/simdutf8-0.1.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-simdutf8-0.1.5-c19b7c6f/Cargo.toml",
+      "sha256": "dc92a9d5ab620ca866e5b2e5a5ea0f356de3499e605ed7f14f69d9c6aed5028c",
+      "bytes": 1711,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-simdutf8-0.1.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "950900022b12ce900a335ccc7bc648276d3948a6d864e9ff0a875c9205ea6e75",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-Apache",
+      "path": "texts/cargo-simdutf8-0.1.5-c19b7c6f/LICENSE-Apache",
+      "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+      "bytes": 10173,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-simdutf8-0.1.5-c19b7c6f/LICENSE-MIT",
+      "sha256": "1847e0e0698142ed4347c1441a9fa81c8fbddd44b1d8bbcd5e3647f991759d7f",
+      "bytes": 1035,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rusticstuff/simdutf8",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

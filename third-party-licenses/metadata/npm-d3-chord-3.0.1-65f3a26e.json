@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-chord-3.0.1-65f3a26e",
+  "ecosystem": "npm",
+  "name": "d3-chord",
+  "version": "3.0.1",
+  "location": "node_modules/d3-chord",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-chord/-/d3-chord-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-chord/-/d3-chord-3.0.1.tgz",
+  "integrity": "sha512-VE5S6TNa+j8msksl7HwjxMHDM2yNK3XCkusIlpX5kwauBfXuyLAtNg9jCp/iHH61tgI4sb6R/EIMWCqEIdjT/g==",
+  "lockIdentity": "sha512-VE5S6TNa+j8msksl7HwjxMHDM2yNK3XCkusIlpX5kwauBfXuyLAtNg9jCp/iHH61tgI4sb6R/EIMWCqEIdjT/g==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-chord-3.0.1-65f3a26e/package.json",
+      "sha256": "391e64d2ddb978f71e3c6ef70a6b7c07aec76a3ef01a8b0cae0756ba095a2bf4",
+      "bytes": 1667,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-chord-3.0.1-65f3a26e/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-chord.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-parking_lot_core-0.9.12-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "parking_lot_core",
+  "version": "0.9.12",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/parking_lot_core/parking_lot_core-0.9.12.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-parking_lot_core-0.9.12-c19b7c6f/Cargo.toml",
+      "sha256": "617b6fd7c1133961c993fd5baa560180d688f6d42f59b73da11fb90089a93ca7",
+      "bytes": 1641,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-parking_lot_core-0.9.12-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1edadbff04fd94da2db69b5a2e34366f108be459beb7a8bc354d22d33c79e5ff",
+      "bytes": 98,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-parking_lot_core-0.9.12-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-parking_lot_core-0.9.12-c19b7c6f/LICENSE-MIT",
+      "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
+      "bytes": 1071,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Amanieu/parking_lot",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

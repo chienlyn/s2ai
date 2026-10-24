@@ -1,0 +1,45 @@
+{
+  "id": "cargo-vswhom-0.1.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "vswhom",
+  "version": "0.1.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "be979b7f07507105799e854203b470ff7c78a1639e330a58f183b5fea574608b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/vswhom/vswhom-0.1.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#be979b7f07507105799e854203b470ff7c78a1639e330a58f183b5fea574608b",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-vswhom-0.1.0-c19b7c6f/Cargo.toml",
+      "sha256": "a3ac2f682740dc45875a9593a9cc2bb1d104212648c2f8519cef8b7b20e7c8f5",
+      "bytes": 1065,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-vswhom-0.1.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "45ba0dd2ff0617037ef1eebb153ab1bb02c8763de2d39d4a758289b72aa155fe",
+      "bytes": 74,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-vswhom-0.1.0-c19b7c6f/LICENSE",
+      "sha256": "b9b7e5d4bf8857061fbecab39ef1923644eba639337af22d7ad0bb9b3ce59c49",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/nabijaczleweli/vswhom.rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

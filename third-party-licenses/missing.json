@@ -1,0 +1,420 @@
+{
+  "inputHashes": {
+    "package-lock.json": "8ada6acaa1ebaaa19d3e006ab13318fa47b387aa781f968e4b30701a9fd5a406",
+    "src-tauri/Cargo.lock": "f47e510c590168b3e6d5eaf0eedb76c39088cc2499398fa7beb6f6d11a70beb8",
+    "src-tauri/Cargo.toml": "b799ab3003579941440624c5611bc76c147ab4d6134af9cb1d0122a5d2430bd7",
+    "extra-cargo-lock/Cargo.lock": "9fd4835186be213782c8b5efa5fae62b45b437692caaed8018bc0725a9dee019"
+  },
+  "inputsChangedDuringCollection": [],
+  "missing": [
+    {
+      "id": "npm-_esbuild_aix-ppc64-0.25.12-907e5754",
+      "name": "@esbuild/aix-ppc64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/aix-ppc64/-/aix-ppc64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/aix-ppc64/-/aix-ppc64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_android-arm-0.25.12-072339cb",
+      "name": "@esbuild/android-arm",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_android-arm64-0.25.12-f44f96da",
+      "name": "@esbuild/android-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/android-arm64/-/android-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/android-arm64/-/android-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_android-x64-0.25.12-e4a6a822",
+      "name": "@esbuild/android-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_darwin-arm64-0.25.12-bd323057",
+      "name": "@esbuild/darwin-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_darwin-x64-0.25.12-2e107bf5",
+      "name": "@esbuild/darwin-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/darwin-x64/-/darwin-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/darwin-x64/-/darwin-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_freebsd-arm64-0.25.12-d6abb7e1",
+      "name": "@esbuild/freebsd-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_freebsd-x64-0.25.12-ca51598b",
+      "name": "@esbuild/freebsd-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/freebsd-x64/-/freebsd-x64-0.25.12.tgz",
+      "missing": [
+        "COLLECTION_ERROR: Source manifest identity does not match lock"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-arm-0.25.12-6a273b63",
+      "name": "@esbuild/linux-arm",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-arm/-/linux-arm-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-arm/-/linux-arm-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-arm64-0.25.12-41a02a5e",
+      "name": "@esbuild/linux-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-ia32-0.25.12-f8c335a1",
+      "name": "@esbuild/linux-ia32",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-ia32/-/linux-ia32-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-ia32/-/linux-ia32-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-loong64-0.25.12-1ccc90ce",
+      "name": "@esbuild/linux-loong64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-loong64/-/linux-loong64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-loong64/-/linux-loong64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-mips64el-0.25.12-2a3de2b4",
+      "name": "@esbuild/linux-mips64el",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-ppc64-0.25.12-7eeffd7e",
+      "name": "@esbuild/linux-ppc64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-riscv64-0.25.12-2f5e5f9b",
+      "name": "@esbuild/linux-riscv64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-riscv64/-/linux-riscv64-0.25.12.tgz",
+      "missing": [
+        "COLLECTION_ERROR: Source manifest identity does not match lock"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-s390x-0.25.12-81ca0ac9",
+      "name": "@esbuild/linux-s390x",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_linux-x64-0.25.12-9bd45583",
+      "name": "@esbuild/linux-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_netbsd-arm64-0.25.12-802042ae",
+      "name": "@esbuild/netbsd-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/netbsd-arm64/-/netbsd-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/netbsd-arm64/-/netbsd-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_netbsd-x64-0.25.12-b60d6f92",
+      "name": "@esbuild/netbsd-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/netbsd-x64/-/netbsd-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/netbsd-x64/-/netbsd-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_openbsd-arm64-0.25.12-03d06cb4",
+      "name": "@esbuild/openbsd-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/openbsd-arm64/-/openbsd-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/openbsd-arm64/-/openbsd-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_openbsd-x64-0.25.12-1e5e9613",
+      "name": "@esbuild/openbsd-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/openbsd-x64/-/openbsd-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/openbsd-x64/-/openbsd-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_openharmony-arm64-0.25.12-6fb7d399",
+      "name": "@esbuild/openharmony-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/openharmony-arm64/-/openharmony-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/openharmony-arm64/-/openharmony-arm64-0.25.12.tgz",
+      "missing": [
+        "COLLECTION_ERROR: Source manifest identity does not match lock"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_sunos-x64-0.25.12-4198d1e8",
+      "name": "@esbuild/sunos-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/sunos-x64/-/sunos-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/sunos-x64/-/sunos-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_win32-arm64-0.25.12-5b92c023",
+      "name": "@esbuild/win32-arm64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/win32-arm64/-/win32-arm64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_win32-ia32-0.25.12-0126b9cb",
+      "name": "@esbuild/win32-ia32",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/win32-ia32/-/win32-ia32-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/win32-ia32/-/win32-ia32-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-_esbuild_win32-x64-0.25.12-b31eaa2e",
+      "name": "@esbuild/win32-x64",
+      "version": "0.25.12",
+      "scope": "build-tool-only-superset",
+      "distributionClass": "build-only-not-shipped-in-Windows-application",
+      "source": "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.25.12.tgz",
+      "archiveUrl": "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.25.12.tgz",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "npm-khroma-2.1.0-56799267",
+      "name": "khroma",
+      "version": "2.1.0",
+      "scope": "core-and-pro-renderer-runtime-superset",
+      "distributionClass": "possible-Windows-runtime-review-required",
+      "source": "https://registry.npmjs.org/khroma/-/khroma-2.1.0.tgz",
+      "archiveUrl": "https://registry.npmjs.org/khroma/-/khroma-2.1.0.tgz",
+      "missing": [
+        "LICENSE_DECLARATION_NOT_FOUND"
+      ]
+    },
+    {
+      "id": "cargo-libappindicator-sys-0.9.0-c19b7c6f",
+      "name": "libappindicator-sys",
+      "version": "0.9.0",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "non-Windows-MSVC-target-lock-superset",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/libappindicator-sys/libappindicator-sys-0.9.0.crate",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "cargo-linux-raw-sys-0.12.1-c19b7c6f",
+      "name": "linux-raw-sys",
+      "version": "0.12.1",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "non-Windows-MSVC-target-lock-superset",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/linux-raw-sys/linux-raw-sys-0.12.1.crate",
+      "missing": [
+        "COLLECTION_ERROR: Source manifest identity does not match lock",
+        "LICENSE_DECLARATION_NOT_FOUND"
+      ]
+    },
+    {
+      "id": "cargo-r-efi-5.3.0-c19b7c6f",
+      "name": "r-efi",
+      "version": "5.3.0",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "non-Windows-MSVC-target-lock-superset",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/r-efi/r-efi-5.3.0.crate",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "cargo-r-efi-6.0.0-c19b7c6f",
+      "name": "r-efi",
+      "version": "6.0.0",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "non-Windows-MSVC-target-lock-superset",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/r-efi/r-efi-6.0.0.crate",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "cargo-selectors-0.38.0-c19b7c6f",
+      "name": "selectors",
+      "version": "0.38.0",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "possible-Windows-runtime-review-required",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/selectors/selectors-0.38.0.crate",
+      "missing": [
+        "FULL_MPL_LICENSE_TEXT_NOT_FOUND: exact crate contains MPL source headers; pinned upstream tree contains no selectors MPL license file"
+      ]
+    },
+    {
+      "id": "cargo-winapi-i686-pc-windows-gnu-0.4.0-c19b7c6f",
+      "name": "winapi-i686-pc-windows-gnu",
+      "version": "0.4.0",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "non-Windows-MSVC-target-lock-superset",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/winapi-i686-pc-windows-gnu/winapi-i686-pc-windows-gnu-0.4.0.crate",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    },
+    {
+      "id": "cargo-winapi-x86_64-pc-windows-gnu-0.4.0-c19b7c6f",
+      "name": "winapi-x86_64-pc-windows-gnu",
+      "version": "0.4.0",
+      "scope": "core-cargo-lock-superset-unresolved-features",
+      "distributionClass": "non-Windows-MSVC-target-lock-superset",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "archiveUrl": "https://static.crates.io/crates/winapi-x86_64-pc-windows-gnu/winapi-x86_64-pc-windows-gnu-0.4.0.crate",
+      "missing": [
+        "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-camino-1.2.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "camino",
+  "version": "1.2.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "bbbad30e4b4c14a39e3cc8aed085a12a327257c316619c93581e017bc52be591",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/camino/camino-1.2.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#bbbad30e4b4c14a39e3cc8aed085a12a327257c316619c93581e017bc52be591",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-camino-1.2.6-c19b7c6f/Cargo.toml",
+      "sha256": "16d7cce4843b2cd32a6a32cf949eef51acafd6d9cfd29cbfd2128a9b87131853",
+      "bytes": 2550,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-camino-1.2.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "dd960108e269399a4259753197991e1d559627a8ec783f1944b73d39e6dd3487",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-camino-1.2.6-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-camino-1.2.6-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/camino-rs/camino",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-dsv-3.0.1-b6805ef4",
+  "ecosystem": "npm",
+  "name": "d3-dsv",
+  "version": "3.0.1",
+  "location": "node_modules/d3-dsv",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-dsv/-/d3-dsv-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-dsv/-/d3-dsv-3.0.1.tgz",
+  "integrity": "sha512-UG6OvdI5afDIFP9w4G0mNq50dSOsXHJaRE8arAS5o9ApWnIElp8GZw1Dun8vP8OyHOZ/QJUKUJwxiiCCnUwm+Q==",
+  "lockIdentity": "sha512-UG6OvdI5afDIFP9w4G0mNq50dSOsXHJaRE8arAS5o9ApWnIElp8GZw1Dun8vP8OyHOZ/QJUKUJwxiiCCnUwm+Q==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-dsv-3.0.1-b6805ef4/package.json",
+      "sha256": "c68575e440326257ed202503f45acb60e4cc495aaabbff20fb378fe30b196285",
+      "bytes": 2047,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-dsv-3.0.1-b6805ef4/LICENSE",
+      "sha256": "7842a82012622e5a37bfe4f6c1b67cd3bae6350716b5bf87f36cea0bdc1319dc",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-dsv.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

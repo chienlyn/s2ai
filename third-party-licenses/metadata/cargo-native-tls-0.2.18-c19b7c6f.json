@@ -1,0 +1,52 @@
+{
+  "id": "cargo-native-tls-0.2.18-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "native-tls",
+  "version": "0.2.18",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/native-tls/native-tls-0.2.18.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-native-tls-0.2.18-c19b7c6f/Cargo.toml",
+      "sha256": "3cdcd2f06ca3cd71aac96d88f7048ce1dbd72440b5a76edc528054cdbb1db6dc",
+      "bytes": 2407,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-native-tls-0.2.18-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "cecffa46ecaf3515dacc4880a8cebc2a529fab00e3c7031971a1109f3391299a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-native-tls-0.2.18-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-native-tls-0.2.18-c19b7c6f/LICENSE-MIT",
+      "sha256": "f2ad7982ddbfa8c45eb965315718c55b70b9cc311b49afacb50d5fe84173ae2c",
+      "bytes": 1074,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-native-tls/rust-native-tls",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

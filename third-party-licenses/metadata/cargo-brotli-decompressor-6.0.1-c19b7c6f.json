@@ -1,0 +1,45 @@
+{
+  "id": "cargo-brotli-decompressor-6.0.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "brotli-decompressor",
+  "version": "6.0.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "941cd9bd4ddab83cb46fa5a2d428f1c857b24ac78cb876cf7beb710840934bd7",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/brotli-decompressor/brotli-decompressor-6.0.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#941cd9bd4ddab83cb46fa5a2d428f1c857b24ac78cb876cf7beb710840934bd7",
+  "license": "BSD-3-Clause/MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-brotli-decompressor-6.0.1-c19b7c6f/Cargo.toml",
+      "sha256": "a5b79b6d7b37757fba79866f8094cd572c44f5a6a2c19de2f66dbe25283f57e3",
+      "bytes": 2615,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-brotli-decompressor-6.0.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "be4f7861c12aa547901dbe090bb92ca743e1a8d099677a47dbc7193d94a5c395",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-brotli-decompressor-6.0.1-c19b7c6f/LICENSE",
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "bytes": 1483,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dropbox/rust-brotli-decompressor",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

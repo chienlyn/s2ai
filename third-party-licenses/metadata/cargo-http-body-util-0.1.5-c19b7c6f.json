@@ -1,0 +1,45 @@
+{
+  "id": "cargo-http-body-util-0.1.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "http-body-util",
+  "version": "0.1.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/http-body-util/http-body-util-0.1.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-http-body-util-0.1.5-c19b7c6f/Cargo.toml",
+      "sha256": "9802a7455d684d313cca788e7fc76d71978f29f50587f4487b8b1c0a04e2ca84",
+      "bytes": 1786,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-http-body-util-0.1.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "8597e55e676295ce0f9b719aac5f079723e361f83d06ada097a88ac3601b321c",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-http-body-util-0.1.5-c19b7c6f/LICENSE",
+      "sha256": "248378d0a3383c173fb925f17141b88e71580b3ba17ddc6ac3d2a344683232ab",
+      "bytes": 1083,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/hyperium/http-body",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

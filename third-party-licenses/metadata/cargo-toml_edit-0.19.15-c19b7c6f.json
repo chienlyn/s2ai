@@ -1,0 +1,52 @@
+{
+  "id": "cargo-toml_edit-0.19.15-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "toml_edit",
+  "version": "0.19.15",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1b5bb770da30e5cbfde35a2d7b9b8a2c4b8ef89548a7a6aeab5c9a576e3e7421",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/toml_edit/toml_edit-0.19.15.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1b5bb770da30e5cbfde35a2d7b9b8a2c4b8ef89548a7a6aeab5c9a576e3e7421",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-toml_edit-0.19.15-c19b7c6f/Cargo.toml",
+      "sha256": "ef86b549c9ede24848b38bf2f683ae1c90c43e04da97d29c78a7479c3b020d82",
+      "bytes": 3079,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-toml_edit-0.19.15-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "2fc2bcbae06b4112fe8ab17977be4f85fcda1e0758c840cbd8ae0ecfa01e011d",
+      "bytes": 110,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-toml_edit-0.19.15-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-toml_edit-0.19.15-c19b7c6f/LICENSE-MIT",
+      "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/toml-rs/toml",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-cargo-cache"
+}

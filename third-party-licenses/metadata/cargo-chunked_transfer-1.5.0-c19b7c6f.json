@@ -1,0 +1,52 @@
+{
+  "id": "cargo-chunked_transfer-1.5.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "chunked_transfer",
+  "version": "1.5.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "6e4de3bc4ea267985becf712dc6d9eed8b04c953b3fcfb339ebc87acd9804901",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/chunked_transfer/chunked_transfer-1.5.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#6e4de3bc4ea267985becf712dc6d9eed8b04c953b3fcfb339ebc87acd9804901",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-chunked_transfer-1.5.0-c19b7c6f/Cargo.toml",
+      "sha256": "7753964e6adfc969908ea8f54aaad4c4bfed26a05e44bedb0faf588b9961f746",
+      "bytes": 877,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-chunked_transfer-1.5.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6efd477ff120102f1e31ff8f7625366ab64d193a5f0bb5d70882c3413e89e00a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-chunked_transfer-1.5.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-chunked_transfer-1.5.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "5eda8c6538e7d543efe31ebad3fc0e66a7c4df056ddb901a5bdfbf5ef397e116",
+      "bytes": 1151,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/frewsxcv/rust-chunked-transfer",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

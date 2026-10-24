@@ -1,0 +1,43 @@
+//! Narrow assembly hooks. The public core owns configuration, sessions and cancellation.
+use crate::{ai, native_shared, request_manager::Request, modules::{CompiledModules, ModuleSnapshot}, entitlement::LicenseVerifier};
+use futures_util::future::BoxFuture;
+use std::sync::Arc;
+use tauri::AppHandle;
+
+pub struct BackendRequest {
+    pub app: AppHandle,
+    pub config: ai::AppConfig,
+    pub session_id: String,
+    pub history: Vec<crate::session::ChatMessage>,
+    pub profile: Option<ai::PromptProfile>,
+    pub action: Option<ai::ActionContext>,
+    pub provider: Option<ai::AiProvider>,
+    pub native_session: Option<native_shared::NativeSession>,
+    pub request: Arc<Request>,
+    pub emit: Arc<dyn Fn(ai::StreamEvent) + Send + Sync>,
+}
+pub struct BackendResult {
+    pub text: String,
+    pub native_session: Option<native_shared::NativeSession>,
+}
+
+pub trait HostExtension: Send + Sync + 'static {
+    fn setup(&self, _app: &AppHandle) -> Result<(), String> { Ok(()) }
+    fn reconcile(&self, _app: &AppHandle, _snapshot: &ModuleSnapshot) -> Result<(), String> { Ok(()) }
+    fn invoke(&self, _invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool { false }
+    /// Return None for the core API route; an extension must fail visibly for unsupported Pro routes.
+    fn answer(&self, _input: BackendRequest) -> Option<BoxFuture<'static, Result<BackendResult, String>>> { None }
+    fn capture(&self, _app: AppHandle, _config: ai::AppConfig, _action_id: String, _request_id: String, _text: String, _source: native_shared::SourceMetadata, _allow_ai: bool, _target: Option<native_shared::AiTarget>) -> BoxFuture<'static, Result<native_shared::WriteReceipt, String>> {
+        Box::pin(async { Err("Obsidian 模块不可用".into()) })
+    }
+    fn selection_active(&self) -> bool { false }
+    fn validate_config(&self, _config: &ai::AppConfig) -> Result<(), String> { Ok(()) }
+    fn forget_session(&self, _app: &AppHandle, _session_id: &str) {}
+}
+
+#[derive(Default)]
+pub struct AssemblyOptions {
+    pub compiled: Option<CompiledModules>,
+    pub verifier: Option<LicenseVerifier>,
+    pub extension: Option<Arc<dyn HostExtension>>,
+}

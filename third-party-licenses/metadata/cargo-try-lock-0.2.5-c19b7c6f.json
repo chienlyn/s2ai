@@ -1,0 +1,45 @@
+{
+  "id": "cargo-try-lock-0.2.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "try-lock",
+  "version": "0.2.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/try-lock/try-lock-0.2.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-try-lock-0.2.5-c19b7c6f/Cargo.toml",
+      "sha256": "b929e378a4dd54a76870264bb0b25d059c8a12ec1dda78a8017d7dbba96260fc",
+      "bytes": 902,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-try-lock-0.2.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c5f5a5732d2955e7363c9d9151e9683a721a91b9dfb71ac66ada77192468e1f5",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-try-lock-0.2.5-c19b7c6f/LICENSE",
+      "sha256": "c816a0749cdc6bf062a5111c159723de51b2bfac66a1dac2655abd9e6b1583eb",
+      "bytes": 1096,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/seanmonstar/try-lock",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

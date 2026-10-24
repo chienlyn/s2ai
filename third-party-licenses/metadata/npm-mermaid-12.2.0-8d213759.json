@@ -1,0 +1,38 @@
+{
+  "id": "npm-mermaid-12.2.0-8d213759",
+  "ecosystem": "npm",
+  "name": "mermaid",
+  "version": "12.2.0",
+  "location": "node_modules/mermaid",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/mermaid/-/mermaid-12.2.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/mermaid/-/mermaid-12.2.0.tgz",
+  "integrity": "sha512-w7nr/SFrLO7BaVTs3dQTvYSV6nYSBj0Yy9DjBhsIJtAcHqRzXSq4Pg32ujHZ/AdWsAMNEvvhbm5dt9E2tOiHzw==",
+  "lockIdentity": "sha512-w7nr/SFrLO7BaVTs3dQTvYSV6nYSBj0Yy9DjBhsIJtAcHqRzXSq4Pg32ujHZ/AdWsAMNEvvhbm5dt9E2tOiHzw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-mermaid-12.2.0-8d213759/package.json",
+      "sha256": "8ae9f399a7a99cff12baf654216db25523987a49cfcdc5b8413a98308de1fb24",
+      "bytes": 4829,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-mermaid-12.2.0-8d213759/LICENSE",
+      "sha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80",
+      "bytes": 1089,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mermaid-js/mermaid",
+  "attributionMetadata": {
+    "author": "Knut Sveidqvist",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

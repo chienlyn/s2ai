@@ -1,0 +1,44 @@
+{
+  "id": "cargo-plist-1.10.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "plist",
+  "version": "1.10.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "327a4cb2ad49dc48adfdc9da89e22c64d488b508c67a044d71ba729e4521a285",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/plist/plist-1.10.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#327a4cb2ad49dc48adfdc9da89e22c64d488b508c67a044d71ba729e4521a285",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-plist-1.10.3-c19b7c6f/Cargo.toml",
+      "sha256": "9158270fc6e39d39b68bcb2306bbee536f1c930d8bb7717c0775bd14c95f5e98",
+      "bytes": 1812,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-plist-1.10.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "676b019dae061b7c61a9b8ddcafda97b3f8e7d90ccfa64a8334cfad95d54b996",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENCE",
+      "path": "texts/cargo-plist-1.10.3-c19b7c6f/LICENCE",
+      "sha256": "5b0ae40d1a35f7ae6591a28e44771240e6a88cb03a66c9189a45b9681639b466",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/ebarnard/rust-plist/",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

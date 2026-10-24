@@ -1,0 +1,59 @@
+{
+  "id": "cargo-utf8_iter-1.0.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "utf8_iter",
+  "version": "1.0.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/utf8_iter/utf8_iter-1.0.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-utf8_iter-1.0.4-c19b7c6f/Cargo.toml",
+      "sha256": "df82c17a094e56a7c66d9aba1f68a1c3647518694c25326f09c5634a9012f21e",
+      "bytes": 1003,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-utf8_iter-1.0.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1c1e73a54966c5d2fbea5ca7545b70a15f1428b6d06f1728f07d4c8c4fd72d00",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-utf8_iter-1.0.4-c19b7c6f/COPYRIGHT",
+      "sha256": "c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c",
+      "bytes": 1742,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-utf8_iter-1.0.4-c19b7c6f/LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-utf8_iter-1.0.4-c19b7c6f/LICENSE-MIT",
+      "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c",
+      "bytes": 1053,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/hsivonen/utf8_iter",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

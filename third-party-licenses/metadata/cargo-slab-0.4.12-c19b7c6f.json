@@ -1,0 +1,45 @@
+{
+  "id": "cargo-slab-0.4.12-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "slab",
+  "version": "0.4.12",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/slab/slab-0.4.12.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-slab-0.4.12-c19b7c6f/Cargo.toml",
+      "sha256": "11f31284be0c30b612f4e2c2e46aa14494a81639b12661f01f07394e270c0070",
+      "bytes": 1389,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-slab-0.4.12-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6d1adf719e44ee93067b0d3a0e24c78ec7bfb26987a7a1fc308da0b4e0feee69",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-slab-0.4.12-c19b7c6f/LICENSE",
+      "sha256": "8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18",
+      "bytes": 1055,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tokio-rs/slab",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

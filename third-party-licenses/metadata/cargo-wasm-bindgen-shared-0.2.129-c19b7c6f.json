@@ -1,0 +1,52 @@
+{
+  "id": "cargo-wasm-bindgen-shared-0.2.129-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "wasm-bindgen-shared",
+  "version": "0.2.129",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/wasm-bindgen-shared/wasm-bindgen-shared-0.2.129.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-wasm-bindgen-shared-0.2.129-c19b7c6f/Cargo.toml",
+      "sha256": "0c881c48b419371c15f715f2909ed2e5291601e33e9fd87a356a3d9eb998e611",
+      "bytes": 1823,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-wasm-bindgen-shared-0.2.129-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "3826fe890bb8821821d32d9d384ee9ce6a4d2683652b291122cd94db848cf21c",
+      "bytes": 107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-wasm-bindgen-shared-0.2.129-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-wasm-bindgen-shared-0.2.129-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

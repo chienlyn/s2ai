@@ -1,0 +1,45 @@
+{
+  "id": "cargo-dom_query-0.28.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "dom_query",
+  "version": "0.28.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "fac5fca71e65e94cc718a6e2af65d6e0f9c6027751c2aa562fbb5087fda639bc",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/dom_query/dom_query-0.28.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#fac5fca71e65e94cc718a6e2af65d6e0f9c6027751c2aa562fbb5087fda639bc",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-dom_query-0.28.0-c19b7c6f/Cargo.toml",
+      "sha256": "f62bda166f9d24ca335adc431522036c5775c67c89c06a27c78be2c411264629",
+      "bytes": 3890,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-dom_query-0.28.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "53ac0274b0c722d310920da345c8754b4e6fc1140b6d158751bc74748e91fedb",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-dom_query-0.28.0-c19b7c6f/LICENSE",
+      "sha256": "7554701d1e74fc434f68c522b1dd743c8c16d816a4b761b5213f367b898884c8",
+      "bytes": 1328,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/niklak/dom_query",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

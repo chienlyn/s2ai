@@ -1,0 +1,33 @@
+{
+  "id": "cargo-winapi-x86_64-pc-windows-gnu-0.4.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "winapi-x86_64-pc-windows-gnu",
+  "version": "0.4.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/winapi-x86_64-pc-windows-gnu/winapi-x86_64-pc-windows-gnu-0.4.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f",
+  "license": "MIT/Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-winapi-x86_64-pc-windows-gnu-0.4.0-c19b7c6f/Cargo.toml",
+      "sha256": "a88605a11db5def9b6cf73398e83b3edb72228cb43ea935729fac5cd33cec22c",
+      "bytes": 952,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/retep998/winapi-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-cargo-cache"
+}

@@ -1,0 +1,65 @@
+{
+  "id": "cargo-jni-sys-macros-0.4.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "jni-sys-macros",
+  "version": "0.4.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/jni-sys-macros/jni-sys-macros-0.4.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-jni-sys-macros-0.4.1-c19b7c6f/Cargo.toml",
+      "sha256": "b5a9f66e6501e17d0e790fecffa657df060b1bc41ac4d5f8cb5d7388098326a4",
+      "bytes": 1118,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-jni-sys-macros-0.4.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "1824b83bc25a1e245bcb97a6503105bfe07078a47cddc924c6b7db91e8852f45",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "upstream/LICENSE-MIT",
+      "path": "texts/cargo-jni-sys-macros-0.4.1-c19b7c6f/upstream/LICENSE-MIT",
+      "sha256": "1d85bd754b04ceec93e98e890edd1fa3c6a22e81bcb32135806beeccefa51cd1",
+      "bytes": 1071,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "upstream/LICENSE-APACHE",
+      "path": "texts/cargo-jni-sys-macros-0.4.1-c19b7c6f/upstream/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "bytes": 11358,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [
+    {
+      "file": "upstream/LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/jni-rs/jni-sys/64d77b7a5f119d7b55b4e2c169a4668067ff59e6/LICENSE-MIT",
+      "sha256": "1d85bd754b04ceec93e98e890edd1fa3c6a22e81bcb32135806beeccefa51cd1",
+      "commit": "64d77b7a5f119d7b55b4e2c169a4668067ff59e6"
+    },
+    {
+      "file": "upstream/LICENSE-APACHE",
+      "url": "https://raw.githubusercontent.com/jni-rs/jni-sys/64d77b7a5f119d7b55b4e2c169a4668067ff59e6/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "commit": "64d77b7a5f119d7b55b4e2c169a4668067ff59e6"
+    }
+  ],
+  "repository": "https://github.com/jni-rs/jni-sys",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

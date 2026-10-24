@@ -1,0 +1,45 @@
+{
+  "id": "cargo-libloading-0.7.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "libloading",
+  "version": "0.7.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b67380fd3b2fbe7527a606e18729d21c6f3951633d0500574c4dc22d2d638b9f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/libloading/libloading-0.7.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b67380fd3b2fbe7527a606e18729d21c6f3951633d0500574c4dc22d2d638b9f",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-libloading-0.7.4-c19b7c6f/Cargo.toml",
+      "sha256": "30f23c025249e7779afd2a52fdaba7145dd75c2a3e5a0a23f3322261d6b94c59",
+      "bytes": 1330,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-libloading-0.7.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "0c208c14f8d13c24ebd7179248263d6f9581f80ff85592af709a9b35afe0c1d8",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-libloading-0.7.4-c19b7c6f/LICENSE",
+      "sha256": "b29f8b01452350c20dd1af16ef83b598fea3053578ccc1c7a0ef40e57be2620f",
+      "bytes": 736,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/nagisa/rust_libloading/",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}
