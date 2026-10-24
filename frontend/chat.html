@@ -32,14 +32,15 @@
     .sitem:hover { background:#f0f0f4; } .sitem.on { background:#ececf2; border-left-color:#666; }
     .main { flex:1; min-width:0; display:flex; flex-direction:column; }
     #mcp-info { color:#999; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:30%; }
-    .profile-quick { padding:8px 14px; border-bottom:1px solid #eee; flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-    .top { padding:8px 14px; border-bottom:1px solid #eee; display:flex; align-items:center; gap:8px; }
-    .top button { background:none; border:1px solid #ddd; color:#666; border-radius:6px; cursor:pointer; padding:4px 8px; }
-    .profile-quick h3 { margin:0; font-size:12px; font-weight:500; color:#777; }
-    #profile-choices { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; padding:2px; }
-    #profile-choices button { max-width:100%; overflow-wrap:anywhere; border:1px solid #ddd; border-radius:6px; padding:5px 10px; background:#fff; color:#555; font:inherit; font-size:12px; cursor:pointer; }
-    #profile-choices button[aria-pressed=true] { background:#ececf2; border-color:#b8b8c8; color:#333; }
-    #profile-choice-error { margin:6px 0 0; color:#cf1322; font-size:12px; overflow-wrap:anywhere; }
+    .top { display:none !important; }
+    .profile-quick { padding:7px 14px; border-bottom:1px solid #eee; flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:#fafafc; }
+    .profile-quick h3 { display:none; }
+    #profile-choices, #mcp-quick-choices { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; padding:2px; align-items:center; }
+    #mcp-quick-choices:not(:empty) { border-left:1px solid #e2e4ec; padding-left:10px; }
+    #profile-choices button, #mcp-quick-choices button { max-width:100%; overflow-wrap:anywhere; border:1px solid #ddd; border-radius:6px; padding:4px 10px; background:#fff; color:#555; font:inherit; font-size:12px; cursor:pointer; }
+    #profile-choices button[aria-pressed=true] { background:#e9ecf5; border-color:#4f6bed; color:#2c3d8f; font-weight:500; }
+    #mcp-quick-choices button[aria-pressed=true] { background:#eef7f1; border-color:#52a86e; color:#1f6b39; }
+    #profile-choice-error { margin:4px 0 0; color:#cf1322; font-size:12px; overflow-wrap:anywhere; }
     #session-status { padding:5px 14px; border-top:1px solid #eee; display:flex; align-items:center; gap:10px; flex:none; font-size:12px; color:#777; }
     #backend-model { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     #progress { display:flex; align-items:center; min-width:0; max-width:55%; border-left:1px solid #ddd; padding-left:10px; }
@@ -103,10 +104,11 @@
   </div>
   </div>
   <section id="settings-view" class="view" aria-label="设置" hidden>
-    <div class="top"><button id="back-chat" onclick="showChat()">← 返回聊天</button><h2>设置</h2></div>
+    <div class="top" hidden><button id="back-chat" onclick="showChat()">← 返回聊天</button><h2>设置</h2></div>
     <section class="profile-quick" aria-labelledby="profile-choice-heading">
       <h3 id="profile-choice-heading">新会话</h3>
       <div id="profile-choices" role="group" aria-label="新会话 Profile"></div>
+      <div id="mcp-quick-choices" role="group" aria-label="MCP 快速启用"></div>
       <div id="profile-choice-error" role="alert" hidden></div>
     </section>
     <iframe id="settings-frame" title="设置表单"></iframe>
@@ -164,6 +166,27 @@
         item.textContent=profile.name||profile.id;item.disabled=busy||taskBusy||profileSwitching;
         item.onclick=()=>chooseProfile(profile.id);choices.append(item);
       }
+      const mcpQuick=document.getElementById('mcp-quick-choices');
+      if (mcpQuick) {
+        mcpQuick.replaceChildren();
+        for (const server of (chatConfig?.mcpServers || [])) {
+          const btn=document.createElement('button');btn.type='button';btn.dataset.mcpId=server.id;
+          btn.setAttribute('aria-pressed',String(!!server.enabled));
+          btn.textContent=(server.enabled?'● ':'○ ')+'MCP: '+(server.name||server.id);
+          btn.title=(server.enabled?'已启用（点击停用）':'已停用（点击启用）')+' · '+(server.name||server.id);
+          btn.disabled=busy||taskBusy||profileSwitching;
+          btn.onclick=()=>toggleMcpQuick(server.id);
+          mcpQuick.append(btn);
+        }
+      }
+      const ids=actionSession ? actionContext?.mcpServerIds||[] : p?.mcpServerIds||[];
+      if (actionSession && actionContext?.mcpAnswer) {
+        document.getElementById('mcp-info').textContent='划词动作 · MCP 直接回答 · '+actionContext.mcpAnswer.serverId+' / '+actionContext.mcpAnswer.toolName;
+      } else {
+        document.getElementById('mcp-info').textContent=(actionSession?'划词动作 · ':'')+(ids.length ? 'MCP：'+ids.map(id=>{
+          const s=(chatConfig?.mcpServers||[]).find(s=>s.id===id); return (s?.name||id)+(s?.enabled?'':'（不可用）');
+        }).join('、') : 'MCP：未关联')+(actionContext?.retrieval?' · 先检索再回答':'');
+      }
       /* @pro-slot chat-pro-4 *//* @end-pro-slot chat-pro-4 */
     }
     listen('config-changed', () => refreshProfiles().catch(showError));
@@ -182,7 +205,7 @@
       if (!frame.hasAttribute('src')) frame.src = 'settings.html';
       document.getElementById('chat-view').hidden = true;
       document.getElementById('settings-view').hidden = false;
-      document.getElementById('back-chat').focus();
+      frame.focus();
     }
     function showChat() {
       if (document.getElementById('settings-view').hidden) return;
@@ -202,11 +225,24 @@
       } catch(e) {error.textContent='切换失败：'+e;error.hidden=false;}
       finally {profileSwitching=false;updateControls();}
     }
-
+    async function toggleMcpQuick(serverId) {
+      if(busy || taskBusy || profileSwitching)return;
+      const error=document.getElementById('profile-choice-error');error.hidden=true;
+      try {
+        const latest=await invoke('get_config');
+        const target=(latest.mcpServers||[]).find(s=>s.id===serverId);
+        if(!target)return;
+        target.enabled=!target.enabled;
+        await invoke('save_config',{config:latest});
+        await refreshProfiles();
+        const frame=document.getElementById('settings-frame');
+        if(frame?.contentWindow?.load) frame.contentWindow.load();
+      } catch(e) {error.textContent='MCP 切换失败：'+e;error.hidden=false;}
+    }
     function setSide(visible) { document.querySelector('.side').hidden = !visible; }
     function toggleSide() { setSide(document.querySelector('.side').hidden); }
     BackgroundGestures.mount({
-      background:'#chat-view, #chat-view > .body, .side, .slist, .main, #workspace, .conversation, #msgs, #settings-view, #settings-view > .top, .profile-quick, #profile-choices',
+      background:'#chat-view, #chat-view > .body, .side, .slist, .main, #workspace, .conversation, #msgs, #settings-view, #settings-view > .top, .profile-quick, #profile-choices, #mcp-quick-choices',
       onClick:() => { if (document.getElementById('settings-view').hidden) toggleSide(); },
       onContextMenu:() => { if (document.getElementById('settings-view').hidden) showSettings(); else showChat(); },
     });

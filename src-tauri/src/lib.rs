@@ -44,7 +44,9 @@ static mut TX: Option<mpsc::Sender<HookEvent>> = None;
 
 // ---------- Shared app state ----------
 pub mod ai;
+pub mod ai_mcp;
 pub mod artifact;
+pub mod mcp;
 pub mod config;
 pub mod config_import;
 pub mod context;
@@ -76,6 +78,7 @@ pub struct AppState {
     last_selection: Mutex<Option<LastSelection>>,
     pub sessions: Arc<Mutex<Option<session::SessionStore>>>,
     pub pi: request_manager::RequestManager,
+    pub mcp: mcp::McpManager,
     pub modules: Arc<modules::ModuleManager>,
     pub extension: Option<Arc<dyn HostExtension>>,
     context: context::ContextBridge,
@@ -558,7 +561,8 @@ fn save_config(
     config: serde_json::Value,
 ) -> Result<(), String> {
     let snapshot = state.modules.get_snapshot()?;
-    let editable: Vec<&str> = snapshot.modules.iter().filter(|m| m.active).map(|m| m.id.as_str()).collect();
+    let mut editable: Vec<&str> = snapshot.modules.iter().filter(|m| m.active).map(|m| m.id.as_str()).collect();
+    if !editable.contains(&"mcp") { editable.push("mcp"); }
     let saved = config::save_with_validation(&config_path(), &config, &editable, |candidate| {
         if editable.contains(&"obsidian") {
             if let Some(extension) = &state.extension { extension.validate_config(candidate)?; }
@@ -1361,8 +1365,7 @@ async fn chat_send(
         return Err("AI 未配置".into());
     }
     if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() { state.modules.require("local-agents")?; }
-    let mcp_ids = action_context.as_ref().map(|a| a.mcp_server_ids.as_slice()).or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.as_slice())).unwrap_or(&[]);
-    if direct.is_some() || !mcp_ids.is_empty() || action_context.as_ref().is_some_and(|a| a.retrieval.is_some()) { state.modules.require("mcp")?; }
+    let mcp_ids: Vec<String> = action_context.as_ref().map(|a| a.mcp_server_ids.clone()).or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.clone())).unwrap_or_default();
     let pi_request = Some(Arc::new(state.pi.reserve(&session_id, &request_id)?));
     if let Some(model) = profile
         .as_ref()
@@ -1459,8 +1462,26 @@ async fn chat_send(
                     return Ok(result.text);
                 }
             }
-            if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() || direct.is_some() {
+            if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() {
                 return Err("此构建未提供请求的执行后端；未回退到 API".into());
+            }
+            if direct.is_some() || !mcp_ids.is_empty() || action_context.as_ref().is_some_and(|a| a.retrieval.is_some()) {
+                let mcp = mcp::McpManager::new(frozen_config.mcp_servers.clone());
+                let operation = async {
+                    if let Some(target) = &direct {
+                        return ai_mcp::direct_answer(target, &history, &mcp, emit).await;
+                    }
+                    let tools = mcp.merged_tools(&mcp_ids).await?;
+                    let mut messages = msgs;
+                    if let Some(action) = &action_context {
+                        ai_mcp::retrieve(action, &tools, &mcp, &mut messages, emit).await?;
+                    }
+                    ai_mcp::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, messages, tools, &mcp, emit).await
+                };
+                return tokio::select! {
+                    value = tokio::time::timeout(std::time::Duration::from_secs(120), operation) => value.map_err(|_| "MCP 回答超时")?,
+                    _ = pi_request.as_ref().unwrap().cancelled() => Err("已停止；未完成的回答未写入历史".into()),
+                };
             }
             let api_answer = ai::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, msgs, emit);
             tokio::select! {
@@ -1536,8 +1557,22 @@ fn stop_pi(state: State<AppState>, request_id: String) {
 }
 
 // ---------- MCP ----------
+#[tauri::command]
+async fn list_mcp_tools(state: State<'_, AppState>, server_id: String) -> Result<Vec<mcp::McpTool>, String> {
+    state.mcp.get_tools(&server_id).await
+}
 
+#[tauri::command]
+async fn call_mcp_tool(state: State<'_, AppState>, server_id: String, name: String, args: serde_json::Value) -> Result<serde_json::Value, String> {
+    state.mcp.call_tool(&server_id, &name, args).await
+}
 
+#[tauri::command]
+async fn test_mcp_server(cfg: mcp::McpServerConfig) -> Result<usize, String> {
+    let client = mcp::McpClient::new(cfg)?;
+    client.initialize().await?;
+    client.list_tools().await.map(|t| t.len())
+}
 // ---------- Bots (Hermes persistent-role module — thin commands over HermesManager) ----------
 //
 // Command names and camelCase arg keys match frontend/settings.html + chat.html
@@ -1583,7 +1618,7 @@ pub fn suppress_selection() {
 
 fn startup_error(error: &str) {
     let wide: Vec<u16> = error.encode_utf16().chain(Some(0)).collect();
-    unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None, windows::core::PCWSTR(wide.as_ptr()), windows::core::w!("Select2AI 启动失败"), windows::Win32::UI::WindowsAndMessaging::MB_OK | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR); }
+    unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None, windows::core::PCWSTR(wide.as_ptr()), windows::core::w!("Hupomnema 启动失败"), windows::Win32::UI::WindowsAndMessaging::MB_OK | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR); }
 }
 fn selection_active(app: &AppHandle) -> bool {
     app.state::<AppState>().extension.as_ref().is_some_and(|extension| extension.selection_active())
@@ -1591,12 +1626,13 @@ fn selection_active(app: &AppHandle) -> bool {
 fn require_action(policy: &modules::ModuleManager, item: &ai::ActionItem) -> Result<(),String> {
     if item.obsidian_capture.is_some() { policy.require("obsidian")?; }
     if item.pi.is_some() || item.opencode.is_some() || item.cli.is_some() { policy.require("local-agents")?; }
-    if item.mcp_answer.is_some() || item.mcp_retrieval.is_some() || !item.mcp_server_ids.is_empty() { policy.require("mcp")?; }
     Ok(())
 }
 fn reconcile_modules(app: &AppHandle) -> Result<modules::ModuleSnapshot,String> {
     let state = app.state::<AppState>();
     let snapshot = state.modules.get_snapshot()?;
+    let cfg = state.config.lock().unwrap().clone();
+    state.mcp.update_servers(cfg.mcp_servers.clone());
     if let Some(extension) = &state.extension { extension.reconcile(app, &snapshot)?; }
     app.emit("modules-changed", &snapshot).map_err(|error|error.to_string())?;
     app.emit("config-changed", ()).map_err(|error|error.to_string())?;
@@ -1615,7 +1651,7 @@ fn import_module_license(app: AppHandle, license_text: String) -> Result<modules
     reconcile_modules(&app)
 }
 fn is_core_command(command: &str) -> bool {
-    if matches!(command, "inspect_data_import" | "stage_data_import") { return true; }
+    if matches!(command, "inspect_data_import" | "stage_data_import" | "list_mcp_tools" | "call_mcp_tool" | "test_mcp_server") { return true; }
     matches!(command, "start_hook" | "show_toolbar" | "hide_toolbar" | "resize_toolbar" | "hide_action" | "set_action_pinned" | "show_action" | "toggle_action" | "get_selection" | "get_context_status" | "get_config" | "get_storage_info" | "config_migration_hint" | "choose_config_folder" | "inspect_config_import" | "import_config" | "open_data_directory" | "get_shortcut_error" | "run_action" | "prepare_message_action" | "run_message_action" | "get_message_tasks" | "show_chat" | "new_session" | "list_sessions" | "get_session" | "list_artifacts" | "read_artifact" | "read_artifact_image" | "open_artifact" | "delete_session" | "chat_send" | "stop_pi" | "write_clipboard" | "open_search" | "save_config" | "show_settings" | "test_provider" | "get_modules" | "set_module_enabled" | "import_module_license")
 }
 pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
@@ -1625,7 +1661,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
             windows::Win32::UI::WindowsAndMessaging::MessageBoxW(
                 None,
                 windows::core::PCWSTR(wide.as_ptr()),
-                windows::core::w!("Select2AI 启动失败"),
+                windows::core::w!("Hupomnema 启动失败"),
                 windows::Win32::UI::WindowsAndMessaging::MB_OK
                     | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR,
             );
@@ -1680,6 +1716,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
         }
     }
     let config = load_config();
+    let mcp = mcp::McpManager::new(config.mcp_servers.clone());
     let state = AppState {
         config: Mutex::new(config),
         shortcut_error: Mutex::new(None),
@@ -1687,6 +1724,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
         last_selection: Mutex::new(None),
         sessions: Arc::new(Mutex::new(sessions)),
         pi: request_manager::RequestManager::default(),
+        mcp,
         modules,
         extension: options.extension,
         context: context::ContextBridge::start(
@@ -1747,6 +1785,9 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
             get_modules,
             set_module_enabled,
             import_module_license,
+            list_mcp_tools,
+            call_mcp_tool,
+            test_mcp_server,
                 ]);
                 return handler(invoke);
             }
@@ -1791,7 +1832,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                 "toolbar",
                 tauri::WebviewUrl::App("toolbar.html".into()),
             )
-            .title("Select2AI Toolbar")
+            .title("Hupomnema Toolbar")
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(280.0, 44.0)
             .decorations(false)
@@ -1807,7 +1848,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                 "action",
                 tauri::WebviewUrl::App("action.html".into()),
             )
-            .title("Select2AI")
+            .title("Hupomnema")
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(500.0, 400.0)
             .decorations(false)
@@ -1819,7 +1860,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                 "chat",
                 tauri::WebviewUrl::App("chat.html".into()),
             )
-            .title("Select2AI Chat")
+            .title("Hupomnema Chat")
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(700.0, 540.0)
             .decorations(true)
@@ -1849,7 +1890,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                         .cloned()
                         .ok_or("tray icon unavailable")?,
                 )
-                .tooltip("Select2AI")
+                .tooltip("Hupomnema")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {

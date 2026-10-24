@@ -34,8 +34,9 @@
     .msg { font-size:12px; margin:8px 0; min-height:18px; }
     .msg.ok { color:#237a3b; } .msg.err { color:#cf1322; }
     .models { font-size:11px; color:#555; max-height:60px; overflow-y:auto; margin-top:4px; }
-    .bar { display:flex; gap:10px; padding:12px 20px; border-top:1px solid #eee; align-items:center; flex:none; }
-    .bar .msg { min-width:0; overflow-wrap:anywhere; }
+    .bar { display:flex; gap:10px; padding:8px 20px; border-top:1px solid #eee; align-items:center; flex:none; }
+    .bar > button { display:none; }
+    .bar .msg { min-width:0; overflow-wrap:anywhere; margin:0; }
     .del { float:right; background:none; border:none; color:#cf1322; cursor:pointer; font-size:12px; }
     #panel-obsidian .row { flex-wrap:wrap; }
     #panel-obsidian .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -46,18 +47,24 @@
     .prov h4 { margin:0 0 10px; font-size:13px; overflow-wrap:anywhere; }
     .prov textarea { resize:vertical; min-height:80px; }
     .prov input:focus, .prov select:focus, .prov textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
-    .panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-    .panel-heading h3 { margin:0; }
     .entry-editor { display:grid; grid-template-columns:clamp(120px,28%,180px) minmax(0,1fr); gap:20px; align-items:start; }
-    .entry-list { min-width:0; position:sticky; top:0; display:flex; flex-direction:column; gap:4px; max-height:calc(100vh - 220px); overflow:auto; }
+    .entry-side { min-width:0; position:sticky; top:0; display:flex; flex-direction:column; gap:8px; }
+    .entry-list { min-width:0; display:flex; flex-direction:column; gap:4px; max-height:calc(100vh - 260px); overflow:auto; }
     .entry-list button { flex:none; background:transparent; color:#555; text-align:left; padding:9px 10px; border-radius:6px; overflow-wrap:anywhere; }
     .entry-list button[aria-current=true] { background:#e9ecf5; color:#334578; }
+    .entry-side > button.ghost { width:100%; text-align:left; padding:8px 10px; border-radius:6px; }
     .entry-detail { min-width:0; }
-    #provs > .prov, #actions > .prov, #profiles > .prov { margin:0; }
-    .entry-empty { color:#777; margin:0; font-size:13px; }
-    .action-choices { margin-top:14px; border-top:1px solid #eee; padding-top:10px; }
-    .action-choices h4 { margin-bottom:6px; }
-    @container (max-width:480px) { .entry-editor { grid-template-columns:minmax(0,1fr); gap:12px; } .entry-list { position:static; max-height:140px; } }
+    #provs > .prov, #actions > .prov, #profiles > .prov, #mcps > .prov, #bots > .prov, #general > .prov, #obsidian-sections > .prov, #screenshot-sections > .prov { margin:0; }
+    #provs > .prov > h4, #actions > .prov > h4, #profiles > .prov > h4, #mcps > .prov > h4, #bots > .prov > summary, #bots > .prov > h4, #general > .prov > h4, #obsidian-sections > .prov > h4, #screenshot-sections > .prov > h4, label:has(> #obsidian-enabled), label:has(> #screenshot-enabled) { display:none; }
+    .profile-meta { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 14px; align-items:end; margin-bottom:6px; clear:both; }
+    .profile-meta > label { margin-top:0; }
+    .profile-default { display:inline-flex; align-items:center; gap:6px; margin:6px 0 8px; font-weight:500; color:#334578; }
+    #profiles [data-group], .action-choices { margin-top:12px; border:1px solid #ececf2; background:#fafafc; border-radius:8px; padding:10px 12px; }
+    #profiles [data-group] > h4, .action-choices h4 { margin:0 0 8px; font-size:12.5px; color:#334578; }
+    .action-choices > div { display:flex; flex-direction:column; gap:4px; }
+    .action-choices > div > div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 6px; border-radius:6px; background:#fff; border:1px solid #f0f0f4; }
+    .action-choices > div > div > label { margin:0; flex:1; min-width:0; }
+    @container (max-width:480px) { .entry-editor { grid-template-columns:minmax(0,1fr); gap:12px; } .entry-side { position:static; } .entry-list { position:static; max-height:140px; } .profile-meta { grid-template-columns:minmax(0,1fr); } }
     .import-hint { border-left:3px solid var(--accent); background:#f1f4ff; border-radius:9px; padding:10px 12px; margin:2px 0 10px; color:#2c3d8f; }
     .import-hint[hidden] { display:none; }
     .import-hint p { color:#3d4a78; margin:0 0 8px; }
@@ -71,6 +78,7 @@
   <nav class="nav" role="tablist" aria-label="设置分类">
     <button id="tab-ai" role="tab" aria-controls="panel-ai" aria-selected="true" onclick="setTab('ai')">AI 端点</button>
     <button id="tab-actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
+    <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP 服务器</button>
     <!-- @pro-slot settings-pro-1 --><!-- @end-pro-slot settings-pro-1 -->
     <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
     <!-- @pro-slot settings-pro-2 --><!-- @end-pro-slot settings-pro-2 -->
@@ -79,65 +87,68 @@
   </nav>
   <main id="content">
   <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
-  <div class="panel-heading"><h3>AI 端点</h3><button class="ghost" onclick="addProv()">+ 添加端点</button></div>
-  <div class="entry-editor"><nav id="provs-list" class="entry-list" aria-label="端点列表"></nav><div id="provs" class="entry-detail"></div></div>
+  <div class="entry-editor"><div class="entry-side"><nav id="provs-list" class="entry-list" aria-label="端点列表"></nav><button class="ghost" onclick="addProv()">+ 添加端点</button></div><div id="provs" class="entry-detail"></div></div>
   </section>
   <section id="panel-actions" role="tabpanel" aria-labelledby="tab-actions" hidden>
-  <div class="panel-heading"><h3 id="actions-heading">划词动作</h3><button class="ghost" onclick="addAction()">+ 添加动作</button></div>
-  <div class="entry-editor"><nav id="actions-list" class="entry-list" aria-label="动作列表"></nav><div id="actions" class="entry-detail"></div></div>
-    <!-- @pro-slot settings-pro-3 --><!-- @end-pro-slot settings-pro-3 -->
+  <div class="entry-editor"><div class="entry-side" id="actions-heading"><nav id="actions-list" class="entry-list" aria-label="动作列表"></nav><button class="ghost" onclick="addAction()">+ 添加动作</button><!-- @pro-slot settings-pro-3 --><!-- @end-pro-slot settings-pro-3 --></div><div id="actions" class="entry-detail"></div></div>
+  </section>
+  <section id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" hidden>
+    <div class="entry-editor"><div class="entry-side"><nav id="mcps-list" class="entry-list" aria-label="MCP 列表"></nav><button class="ghost" onclick="addMcp()">+ 添加 MCP</button></div><div id="mcps" class="entry-detail"></div></div>
   </section>
     <!-- @pro-slot settings-pro-4 --><!-- @end-pro-slot settings-pro-4 -->
   <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
-    <div class="panel-heading"><h3>聊天 Profiles</h3><button class="ghost" onclick="addProfile()">+ 添加 Profile</button></div>
-    <div class="entry-editor"><nav id="profiles-list" class="entry-list" aria-label="Profile 列表"></nav><div id="profiles" class="entry-detail"></div></div>
+    <div class="entry-editor"><div class="entry-side"><nav id="profiles-list" class="entry-list" aria-label="Profile 列表"></nav><button class="ghost" onclick="addProfile()">+ 添加 Profile</button></div><div id="profiles" class="entry-detail"></div></div>
   </section>
     <!-- @pro-slot settings-pro-5 --><!-- @end-pro-slot settings-pro-5 -->
   <section id="panel-modules" role="tabpanel" aria-labelledby="tab-modules" hidden>
-    <h3>模块</h3>
     <p id="modules-summary" role="status">正在读取模块状态…</p>
     <div id="modules-list"></div>
     <!-- @pro-slot settings-pro-6 --><!-- @end-pro-slot settings-pro-6 -->
   </section>
   <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
-    <h3>启动与数据</h3>
-    <div class="prov">
-      <p id="storage-mode" role="status">正在读取存储位置…</p>
-      <label>配置与历史目录<p id="storage-data"></p></label>
-      <label>WebView2 目录<p id="storage-webview"></p></label>
-      <button class="test" id="open-data" onclick="openDataDirectory()" disabled>打开数据目录</button>
-    </div>
-    <h3>导入旧版设置</h3>
-    <div class="prov">
-      <div id="migration-hint" class="import-hint" role="status" aria-live="polite" hidden>
-        <p id="migration-hint-text"></p>
-        <button class="test" id="migration-use-normal" onclick="useNormalMigration()" hidden>检查普通版设置</button>
+    <div class="entry-editor">
+      <div class="entry-side"><nav id="general-list" class="entry-list" aria-label="通用列表"></nav></div>
+      <div id="general" class="entry-detail">
+        <section class="prov" data-id="storage">
+          <h4>启动与数据</h4>
+          <p id="storage-mode" role="status">正在读取存储位置…</p>
+          <label>配置与历史目录<p id="storage-data"></p></label>
+          <label>WebView2 目录<p id="storage-webview"></p></label>
+          <button class="test" id="open-data" onclick="openDataDirectory()" disabled>打开数据目录</button>
+        </section>
+        <section class="prov" data-id="import-config" hidden>
+          <h4>导入旧版设置</h4>
+          <div id="migration-hint" class="import-hint" role="status" aria-live="polite" hidden>
+            <p id="migration-hint-text"></p>
+            <button class="test" id="migration-use-normal" onclick="useNormalMigration()" hidden>检查普通版设置</button>
+          </div>
+          <div class="row">
+            <input id="migration-folder" type="text" placeholder="旧版文件夹或 data\Select2AI"/>
+            <button class="test" id="migration-choose" onclick="chooseMigrationFolder()">选择文件夹</button>
+          </div>
+          <div class="row">
+            <button class="test" id="migration-check" onclick="checkMigration()">检查来源</button>
+            <button class="test" id="migration-apply" onclick="applyMigration()" disabled>导入并备份</button>
+          </div>
+          <div id="migration-summary" class="import-summary" role="status" aria-live="polite" hidden></div>
+          <p id="migration-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></p>
+          <p>仅替换设置，先备份；不合并，不导入历史。</p>
+        </section>
+        <section class="prov" data-id="import-data" hidden>
+          <h4>导入设置与历史</h4>
+          <p>重启后生效；先备份，再替换，不合并。</p>
+          <label for="data-import-folder">旧版文件夹或数据目录</label>
+          <div class="row"><input id="data-import-folder" type="text"/><button class="test" id="data-import-choose" onclick="chooseDataImport()">选择文件夹</button></div>
+          <div class="row"><button class="test" id="data-import-inspect" onclick="inspectDataImport()">检查来源</button><button class="test" id="data-import-stage" onclick="stageDataImport()" disabled>暂存导入</button></div>
+          <pre id="data-import-summary" class="import-summary" hidden></pre>
+          <p id="data-import-result" class="msg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="prov" data-id="selection" hidden>
+          <h4>文字选择</h4>
+          <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 聊天正文选中即复制</label>
+          <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> 回答浮窗正文选中即复制</label>
+        </section>
       </div>
-      <div class="row">
-        <input id="migration-folder" type="text" placeholder="旧版文件夹或 data\Select2AI"/>
-        <button class="test" id="migration-choose" onclick="chooseMigrationFolder()">选择文件夹</button>
-      </div>
-      <div class="row">
-        <button class="test" id="migration-check" onclick="checkMigration()">检查来源</button>
-        <button class="test" id="migration-apply" onclick="applyMigration()" disabled>导入并备份</button>
-      </div>
-      <div id="migration-summary" class="import-summary" role="status" aria-live="polite" hidden></div>
-      <p id="migration-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></p>
-      <p>仅替换设置，先备份；不合并，不导入历史。</p>
-    </div>
-    <h3>导入设置与历史</h3>
-    <div class="prov">
-      <p>重启后生效；先备份，再替换，不合并。</p>
-      <label for="data-import-folder">旧版文件夹或数据目录</label>
-      <div class="row"><input id="data-import-folder" type="text"/><button class="test" id="data-import-choose" onclick="chooseDataImport()">选择文件夹</button></div>
-      <div class="row"><button class="test" id="data-import-inspect" onclick="inspectDataImport()">检查来源</button><button class="test" id="data-import-stage" onclick="stageDataImport()" disabled>暂存导入</button></div>
-      <pre id="data-import-summary" class="import-summary" hidden></pre>
-      <p id="data-import-result" class="msg" role="status" aria-live="polite"></p>
-    </div>
-    <h3>文字选择</h3>
-    <div class="prov">
-      <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 聊天正文选中即复制</label>
-      <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> 回答浮窗正文选中即复制</label>
     </div>
   </section>
   </main>
@@ -149,7 +160,7 @@
   <script>
     const invoke = Modules.invoke;
     BackgroundGestures.mount({
-      background:'body, .workspace, .nav, #content, main > section, #provs, #actions, #profiles',
+      background:'body, .workspace, .nav, #content, main > section, .entry-side, #provs, #actions, #profiles, #mcps, #bots, #general, #obsidian-sections, #screenshot-sections',
       onContextMenu:() => { if (window.parent !== window) window.parent.showChat(); },
     });
     document.addEventListener('keydown', event => { if (window.parent !== window) window.parent.chatKeydown(event); });
@@ -168,9 +179,10 @@
       const button = [...document.getElementById(id+'-list').children].find(button => button.dataset.id === itemId);
       if (button) button.textContent = name;
     }
-    function renderEntryList(id) {
+    function renderEntryList(id, customItems) {
       const detail = document.getElementById(id), list = document.getElementById(id+'-list');
-      const cards = [...detail.children], items = cfg[id === 'provs' ? 'aiProviders' : id === 'actions' ? 'actionItems' : 'promptProfiles'];
+      if (!detail || !list) return;
+      const cards = [...detail.children], items = customItems || cfg[id === 'provs' ? 'aiProviders' : id === 'actions' ? 'actionItems' : id === 'mcps' ? 'mcpServers' : 'promptProfiles'] || [];
       const state = entrySelection[id] ||= {id:null, index:0};
       // Compare full config IDs, not visible cards: enabling a Pro module must
       // not steal selection, while newly created entries should open directly.
@@ -181,7 +193,7 @@
       cards.forEach((card, index) => {
         card.id = id+'-detail-'+index;
         const button = document.createElement('button'); button.type='button'; button.dataset.id=card.dataset.id;
-        button.textContent=card.querySelector('h4').textContent; button.setAttribute('aria-controls', card.id);
+        button.textContent=(card.querySelector('h4, summary')?.textContent) || card.dataset.id; button.setAttribute('aria-controls', card.id);
         button.onclick=()=>{ selectEntry(id, card.dataset.id); document.getElementById('content').scrollTop=0; };
         list.append(button);
       });
@@ -189,7 +201,7 @@
       else { const empty=document.createElement('p');empty.className='entry-empty';empty.textContent='暂无条目';detail.append(empty); }
     }
     let tab = 'ai';
-    const tabModules = {mcp:'mcp',bots:'hermes',obsidian:'obsidian',screenshot:'obsidian'};
+    const tabModules = {bots:'hermes',obsidian:'obsidian',screenshot:'obsidian'};
     const tabIds = [...document.querySelectorAll('.nav [role=tab]')].map(button=>button.id.slice(4));
     const visibleTabs = () => tabIds.filter(id=>(id!=='modules'||Modules.snapshot?.edition==='pro')&&(!tabModules[id] || Modules.active(tabModules[id])));
     const positions = Object.fromEntries(tabIds.map(id => [id, 0]));
@@ -389,17 +401,35 @@
         const summary = document.createElement('h4'); summary.textContent=p.name || p.id; card.append(summary);
         const remove = document.createElement('button'); remove.className='del'; remove.textContent='删除';
         remove.onclick=()=>{cfg.promptProfiles.splice(i,1); if(cfg.defaultProfileId===p.id) cfg.defaultProfileId=null; renderProfiles()}; card.append(remove);
-        for(const [key,title] of [['name','名称'],['systemPrompt','系统提示词'],['userPromptTemplate','用户模板'],['modelOverride','模型覆盖']]) {
+        const metaGrid = document.createElement('div'); metaGrid.className = 'profile-meta'; card.append(metaGrid);
+        const defLabel=document.createElement('label'), radio=document.createElement('input'); defLabel.className='profile-default'; radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
+        radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 设为默认 Profile'); card.append(defLabel);
+        for(const [key,title] of [['name','名称'],['modelOverride','模型覆盖'],['systemPrompt','系统提示词'],['userPromptTemplate','用户模板']]) {
           const label=document.createElement('label'); label.textContent=title;
           const field=document.createElement(key==='systemPrompt'||key==='userPromptTemplate'?'textarea':'input');
           field.dataset.field=key; field.value=p[key]||''; if(field.tagName==='TEXTAREA') field.rows=3;
           if(key==='modelOverride')field.placeholder='使用端点默认模型';
           if(key==='userPromptTemplate')field.placeholder='{{text}}';
-          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id;renameEntry('profiles',p.id,summary.textContent)}; label.append(field); card.append(label);
+          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id;renameEntry('profiles',p.id,summary.textContent)}; label.append(field);
+          if(key==='name'||key==='modelOverride') metaGrid.append(label);
+          else card.append(label);
         }
-        const defLabel=document.createElement('label'), radio=document.createElement('input'); radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
-        radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 默认 Profile'); card.append(defLabel);
         /* @pro-slot settings-pro-8 *//* @end-pro-slot settings-pro-8 */
+        if (!card.querySelector('[data-group=resources]')) {
+          const resources=document.createElement('div');resources.dataset.group='resources';
+          const resourcesTitle=document.createElement('h4');resourcesTitle.textContent='工具与资源';resources.append(resourcesTitle);card.append(resources);
+          const mcpList=document.createElement('div');resources.append(mcpList);
+          const heading=document.createElement('label');heading.textContent='关联 MCP（应用 AI API）';mcpList.append(heading);
+          const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));
+          for(const id of p.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
+          for(const s of servers.values()) {
+            const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id;
+            box.checked=(p.mcpServerIds||[]).includes(s.id);
+            box.onchange=()=>{p.mcpServerIds=(p.mcpServerIds||[]).filter(id=>id!==s.id); if(box.checked) p.mcpServerIds.push(s.id)};
+            label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除；关联将报错）')); mcpList.append(label);
+          }
+          if(!servers.size) mcpList.append('请先在 MCP 服务器分类添加服务器。');
+        }
         const actionsGroup=document.createElement('div');actionsGroup.dataset.group='actions';actionsGroup.className='action-choices';
         const actionsTitle=document.createElement('h4');actionsTitle.textContent='消息右键动作';actionsGroup.append(actionsTitle);card.append(actionsGroup);
         const actionList=document.createElement('div');actionsGroup.append(actionList);
@@ -489,7 +519,84 @@
       });
       renderEntryList('actions');
     }
-    function renderActionBackend(...args) { return Extensions.call('settings.actionBackend',...args); }
+    function renderCoreActionMcp(action, card) {
+      const heading=document.createElement('label'); heading.textContent='关联 MCP 工具'; card.append(heading);
+      const warning=document.createElement('p'); warning.textContent='工具会自动执行，结果会发送至 AI 端点。仅关联可信服务器；前置工具请选只读检索，避免写入操作。'; card.append(warning);
+      const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));
+      for(const id of action.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
+      const modeLabel=document.createElement('label'); modeLabel.textContent='调用方式';
+      const mode=document.createElement('select'); mode.dataset.field='mcp-mode';
+      mode.add(new Option('按需调用（模型判断）','auto')); mode.add(new Option('先检索再回答','retrieve')); mode.value=action.mcpRetrieval?'retrieve':'auto'; modeLabel.append(mode);
+      const panel=document.createElement('div');
+      const serverLabel=document.createElement('label'); serverLabel.textContent='前置检索服务器';
+      const server=document.createElement('select'); server.dataset.field='retrieval-server'; serverLabel.append(server);
+      const toolLabel=document.createElement('label'); toolLabel.textContent='前置检索工具';
+      const tool=document.createElement('select'); tool.dataset.field='retrieval-tool'; toolLabel.append(tool);
+      const read=document.createElement('button'); read.className='test'; read.textContent='读取工具';
+      const info=document.createElement('pre'); info.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:140px;overflow:auto';
+      const argsLabel=document.createElement('label'); argsLabel.textContent='JSON 参数（字符串值中的 {{text}} 替换为原始选区）';
+      const args=document.createElement('textarea'); args.rows=6; args.dataset.field='retrieval-arguments'; argsLabel.append(args);
+      const hint=document.createElement('p'); hint.textContent='unified-search 示例：{"term":"{{text}}","mcp":"all","include_perplexity":false,"max_hits":5,"stop_on_first":false}。追问和重新生成会再次检索原始选区。';
+      function fillTools(tools=[]) {
+        tool.replaceChildren(new Option('请选择工具',''));
+        for(const t of tools) tool.add(new Option(t.name,t.name));
+        const selected=action.mcpRetrieval?.toolName||'';
+        if(selected && !tools.some(t=>t.name===selected)) tool.add(new Option(selected,selected));
+        tool.value=selected;
+      }
+      function refreshServers() {
+        const selected=action.mcpRetrieval?.serverId||''; server.replaceChildren(new Option('请选择已关联服务器',''));
+        for(const id of action.mcpServerIds||[]) server.add(new Option(servers.get(id)?.name||id,id));
+        if(selected && !(action.mcpServerIds||[]).includes(selected)) server.add(new Option(selected+'（未关联）',selected));
+        server.value=selected;
+      }
+      for(const s of servers.values()) {
+        const label=document.createElement('label'), box=document.createElement('input'); box.type='checkbox'; box.dataset.server=s.id; box.checked=(action.mcpServerIds||[]).includes(s.id);
+        box.onchange=()=>{action.mcpServerIds=(action.mcpServerIds||[]).filter(id=>id!==s.id);if(box.checked)action.mcpServerIds.push(s.id);refreshServers()};
+        label.append(box,' '+(s.name||s.id)+(s.enabled?'':'（停用或已删除）')); card.append(label);
+      }
+      if(!servers.size){const add=document.createElement('button');add.className='ghost';add.textContent='先添加 MCP 服务器';add.onclick=()=>setTab('mcp');card.append(add)}
+      function showMode() { panel.hidden=!action.mcpRetrieval; args.value=JSON.stringify(action.mcpRetrieval?.arguments||{},null,2);args.setCustomValidity('');refreshServers();fillTools() }
+      mode.onchange=()=>{action.mcpRetrieval=mode.value==='retrieve'?{serverId:(action.mcpServerIds||[])[0]||'',toolName:'',arguments:{}}:null;showMode()};
+      server.onchange=()=>{action.mcpRetrieval.serverId=server.value;action.mcpRetrieval.toolName='';fillTools();info.textContent=''};
+      tool.onchange=()=>action.mcpRetrieval.toolName=tool.value;
+      args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');action.mcpRetrieval.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};
+      read.onclick=async()=>{read.disabled=true;info.textContent='读取中…';try{const tools=await invoke('list_mcp_tools',{serverId:server.value});fillTools(tools);info.textContent=tools.map(t=>t.name+' — '+t.description+'\n'+JSON.stringify(t.inputSchema)).join('\n\n')}catch(e){info.textContent='读取失败：'+e+'；请先保存 MCP 服务器配置。'}finally{read.disabled=false}};
+      panel.append(serverLabel,toolLabel,read,info,argsLabel,hint);card.append(modeLabel,panel);showMode();
+    }
+    function renderActionBackend(action, card, profile = false, onChange = () => {}) {
+      if (Extensions.call('settings.actionBackend', action, card, profile, onChange) !== undefined) return;
+      if (profile || !Modules.permits(action)) return;
+      const label=document.createElement('label'); label.textContent='执行后端';
+      const backend=document.createElement('select'); backend.dataset.field='backend';
+      backend.add(new Option('AI API','api'));
+      backend.add(new Option('MCP 直接回答','mcp'));
+      backend.value=action.mcpAnswer?'mcp':'api'; label.append(backend); card.append(label);
+      const panel=document.createElement('div'); card.append(panel);
+      const direct=action.mcpAnswer||{serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
+      backend.onchange=()=>{action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend();onChange();};
+      function showBackend() {
+        panel.replaceChildren();
+        if (action.mcpAnswer) {
+          const help=document.createElement('p');help.textContent='直接调用指定 MCP 工具；不会再请求应用 AI 端点，也不会失败后回退。{{prompt}} 替换为上方提示词与选中内容；追问包含会话文本。工具可联网或写入数据，仅使用可信服务。';panel.append(help);
+          const serverLabel=document.createElement('label');serverLabel.textContent='MCP 服务器';
+          const server=document.createElement('select');server.dataset.field='answer-server';
+          const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));if(!servers.has(direct.serverId))servers.set(direct.serverId,{id:direct.serverId,name:direct.serverId,enabled:false});
+          for(const s of servers.values())server.add(new Option((s.name||s.id)+(s.enabled?'':'（不可用）'),s.id));
+          server.value=direct.serverId;server.onchange=()=>direct.serverId=server.value;serverLabel.append(server);panel.append(serverLabel);
+          const toolLabel=document.createElement('label');toolLabel.textContent='工具名称';
+          const tool=document.createElement('input');tool.dataset.field='answer-tool';tool.value=direct.toolName;tool.oninput=()=>direct.toolName=tool.value;toolLabel.append(tool);panel.append(toolLabel);
+          const read=document.createElement('button');read.textContent='读取可用工具';read.className='test';
+          const status=document.createElement('p');status.setAttribute('role','status');
+          read.onclick=async()=>{read.disabled=true;try{const tools=await invoke('list_mcp_tools',{serverId:direct.serverId});status.textContent=tools.map(t=>t.name).join('、')||'无工具'}catch(e){status.textContent=String(e)}finally{read.disabled=false}};panel.append(read,status);
+          const argLabel=document.createElement('label');argLabel.textContent='工具参数（JSON，支持 {{prompt}}）';
+          const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
+          args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};argLabel.append(args);panel.append(argLabel);return;
+        }
+        renderCoreActionMcp(action, panel);
+      }
+      showBackend();
+    }
     function renderObsidian(...args) { return Extensions.call('settings.obsidian',...args); }
     function renderScreenshot(...args) { return Extensions.call('settings.screenshot',...args); }
     /* @pro-slot settings-pro-10 *//* @end-pro-slot settings-pro-10 */
@@ -540,19 +647,41 @@
         el.textContent = models.length ? '✓ ' + models.join(', ') : '✓ 已连接（未返回模型列表）';
       } catch(e) { el.textContent = '✗ ' + e; }
     }
-    async function save() {
+    let autoSaveTimer = null;
+    function scheduleAutoSave() {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => { save(true); }, 300);
+    }
+    if (typeof document.getElementById('content')?.addEventListener === 'function') {
+      for (const type of ['input', 'change']) {
+        document.getElementById('content').addEventListener(type, event => {
+          const t = event.target;
+          if (!t || t.closest?.('#panel-bots, #panel-modules, [data-id="import-config"], [data-id="import-data"]')) return;
+          scheduleAutoSave();
+        });
+      }
+    }
+    async function save(auto = false) {
+      clearTimeout(autoSaveTimer);
       try {
         for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea')) if(!field.checkValidity()) {
-          const card=field.closest('.prov'), id=card?.parentElement.id;
-          if(id==='actions'||id==='profiles'){setTab(id);selectEntry(id,card.dataset.id);}
-          for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
-          field.focus();
+          if (!auto) {
+            const card=field.closest('.prov'), id=card?.parentElement.id;
+            if(id==='actions'||id==='profiles'||id==='mcps'){setTab(id==='mcps'?'mcp':id);selectEntry(id,card.dataset.id);}
+            for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+            field.focus();
+          }
           throw Error(field.validationMessage);
+        }
+        for(const action of cfg.actionItems.filter(a=>Modules.permits(a))) {
+          if(action.mcpAnswer && (!action.mcpAnswer.serverId || !action.mcpAnswer.toolName.trim())) throw Error('请为“'+action.name+'”选择 MCP 服务器与工具');
+          if(!action.pi && !action.opencode && !action.cli && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error('请为“'+action.name+'”选择已关联的前置检索服务器与工具');
         }
         /* @pro-slot settings-pro-14 *//* @end-pro-slot settings-pro-14 */
         const saved = JSON.parse(JSON.stringify(cfg));
         for(let index=0;index<(saved.actionItems||[]).length;index++)if(Modules.permits(cfg.actionItems[index]))delete saved.actionItems[index].freeformPromptBackup;
         await invoke('save_config', { config: saved });
+        if (window.parent !== window && window.parent.refreshProfiles) window.parent.refreshProfiles();
         document.getElementById('msg').textContent = '已保存';
         document.getElementById('msg').className = 'msg ok';
       } catch(e) {
@@ -561,10 +690,76 @@
       }
     }
 
-    function renderMcp(...args) { return Extensions.call('settings.mcp',...args); }
+    function renderMcp() {
+      const mcpsEl = document.getElementById('mcps'); if (!mcpsEl) return;
+      document.getElementById('mcps').innerHTML = (cfg.mcpServers||[]).map((s, i) => `
+        <section class="prov" data-id="${escapeHtml(s.id)}">
+          <h4></h4>
+          <button class="del" onclick="delMcp(${i})">删除</button>
+          <div class="row">
+            <input placeholder="id" value="${escapeHtml(s.id)}" onchange="um(${i},'id',this.value)"/>
+            <input placeholder="名称" value="${escapeHtml(s.name)}" onchange="um(${i},'name',this.value)"/>
+          </div>
+          <label>Transport
+            <select onchange="um(${i},'transport',this.value)">
+              <option value="http" ${s.transport==='http'?'selected':''}>http</option>
+              <option value="sse" ${s.transport==='sse'?'selected':''}>sse</option>
+              <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio</option>
+            </select>
+          </label>
+          <label>URL<input value="${escapeHtml(s.url)}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
+          <label><input type="checkbox" ${s.enabled?'checked':''} onchange="um(${i},'enabled',this.checked)"/> 启用</label>
+          <button class="test" onclick="testMcp(${i})">测试连接</button>
+          <div class="models" id="mtest-${i}"></div>
+        </section>`).join('');
+      document.querySelectorAll('#mcps h4').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id || '新 MCP');
+      document.querySelectorAll('#mcps > .prov').forEach((card,i)=>{
+        const s=cfg.mcpServers[i];if(s.transport!=='stdio')return;
+        const label=document.createElement('label');label.textContent='stdio 启动配置（可信程序；启动时即可产生副作用）';
+        const field=document.createElement('textarea');field.rows=8;field.dataset.field='stdio-config';field.value=JSON.stringify({command:s.command||'',args:s.args||[],env:s.env||{}},null,2);
+        field.oninput=()=>{try{const value=JSON.parse(field.value);if(typeof value.command!=='string'||!Array.isArray(value.args)||value.args.some(a=>typeof a!=='string')||!value.env||Array.isArray(value.env)||typeof value.env!=='object'||Object.values(value.env).some(v=>typeof v!=='string'))throw Error('需要 command 字符串、args 字符串数组和 env 字符串对象');Object.assign(s,value);field.setCustomValidity('')}catch(e){field.setCustomValidity('stdio JSON 无效：'+e.message)}};label.append(field);card.insertBefore(label,card.querySelector('button.test'));
+      });
+      renderEntryList('mcps');
+    }
+    function um(i, k, v) {
+      const server = cfg.mcpServers[i];
+      const prevId = server.id;
+      server[k] = v;
+      const title = server.name || server.id || '新 MCP';
+      document.querySelectorAll('#mcps h4')[i].textContent = title;
+      if (k === 'id') {
+        const card = document.querySelectorAll('#mcps > .prov')[i];
+        if (card) card.dataset.id = server.id;
+        const btn = [...(document.getElementById('mcps-list')?.children || [])][i];
+        if (btn) btn.dataset.id = server.id;
+        if (entrySelection.mcps?.id === prevId) entrySelection.mcps.id = server.id;
+      }
+      renameEntry('mcps', server.id, title);
+      if(k==='transport')renderMcp();
+      renderProfiles(); renderActions();
+    }
+    function addMcp() {
+      cfg.mcpServers = cfg.mcpServers || [];
+      cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
+      renderMcp();
+      renderProfiles();
+      renderActions();
+      const field = document.querySelector('#mcps > .prov:last-child input');
+      if (field) { field.scrollIntoView({block:'center'}); field.focus(); }
+    }
+    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); renderActions(); }
+    async function testMcp(i) {
+      const el = document.getElementById('mtest-'+i);
+      el.textContent = '…';
+      try {
+        const n = await invoke('test_mcp_server', { cfg: cfg.mcpServers[i] });
+        el.textContent = `✓ ${n} tools`;
+      } catch(e) { el.textContent = '✗ ' + e; }
+    }
     function refreshConnStatus(...args) { return Extensions.call('settings.connection',...args); }
     function refreshBots(...args) { return Extensions.call('settings.bots',...args); }
     /* @pro-slot settings-pro-15 *//* @end-pro-slot settings-pro-15 */
+    renderEntryList('general', [{id:'storage'},{id:'import-config'},{id:'import-data'},{id:'selection'}]);
     loadStorage();
     load().catch(error => {
       const message = document.getElementById('msg');

@@ -11,8 +11,9 @@
     if (snapshot && value.revision < snapshot.revision) return snapshot;
     const records = ids.map(id => {
       const row = value.modules.find(row => row?.id === id);
-      return Object.freeze({id, name:row?.name || id, available:row?.available === true, entitled:row?.entitled === true, enabled:row?.enabled === true,
-        active:row?.active === true && row.available === true && row.entitled === true && row.enabled === true && value.edition === 'pro', reason:row?.reason});
+      const isMcp = id === 'mcp';
+      return Object.freeze({id, name:row?.name || id, available:isMcp || row?.available === true, entitled:isMcp || row?.entitled === true, enabled:isMcp ? row?.enabled !== false : row?.enabled === true,
+        active:isMcp ? row?.enabled !== false : (row?.active === true && row.available === true && row.entitled === true && row.enabled === true && value.edition === 'pro'), reason:row?.reason});
     });
     snapshot = Object.freeze({revision:value.revision, edition:value.edition, development:value.development === true, license:Object.freeze({...value.license}), modules:Object.freeze(records)});
     failure = null;
@@ -35,7 +36,6 @@
     function scan(item) {
       if (!item || typeof item !== 'object') return;
       if (item.pi || item.opencode || item.cli) result.add('local-agents');
-      if (item.mcpAnswer || item.mcpRetrieval || item.retrieval || item.mcpServerIds?.length) result.add('mcp');
       if (item.obsidianCapture != null) result.add('obsidian');
       if (item.botId || item.backend === 'hermes') result.add('hermes');
       if (item.profile) scan(item.profile);

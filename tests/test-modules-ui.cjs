@@ -116,7 +116,7 @@ function verifyBuild(edition, directory, returned) {
     if (!coreOnly) assert.equal(proAssets.includes('screenshot.html'), true);
     const read = (edition, file) => fs.readFileSync(path.join(builds[edition].directory, file), 'utf8');
     const coreText = coreAssets.map(file => read('core', file)).join('\n');
-    for (const token of ['start_screenshot', 'screenshot_save', 'bot_send', 'create_bot', 'list_opencode_mcp', 'test_mcp_server',
+    for (const token of ['start_screenshot', 'screenshot_save', 'bot_send', 'create_bot', 'list_opencode_mcp',
       'set_module_enabled', 'import_module_license', 'async function botSend', 'function saveToOb',
       '签名许可证', '导入许可证', '存到 Obsidian', 'module-license-import', 'screenshot-start']) {
       assert.equal(coreText.includes(token), false, 'core excludes private handler/UI: ' + token);
@@ -179,10 +179,10 @@ function verifyBuild(edition, directory, returned) {
       const cases = [
         [{pi:{}}, ['local-agents']], [{cli:{}}, ['local-agents']], [{opencode:{mcpServers:['native-only']}}, ['local-agents']],
         [{opencode:{mcpServerIds:['native-only'], tools:true}}, ['local-agents']],
-        [{mcpAnswer:{}}, ['mcp']], [{mcpRetrieval:{}}, ['mcp']], [{retrieval:{}}, ['mcp']], [{mcpServerIds:['app-mcp']}, ['mcp']],
+        [{mcpAnswer:{}}, []], [{mcpRetrieval:{}}, []], [{retrieval:{}}, []], [{mcpServerIds:['app-mcp']}, []],
         [{obsidianCapture:false}, ['obsidian']], [{obsidianCapture:{}}, ['obsidian']],
         [{botId:'bot'}, ['hermes']], [{backend:'hermes'}, ['hermes']],
-        [{profile:{cli:{}, mcpServerIds:['app-mcp'], obsidianCapture:{}, botId:'bot'}}, ids],
+        [{profile:{cli:{}, mcpServerIds:['app-mcp'], obsidianCapture:{}, botId:'bot'}}, ['local-agents', 'obsidian', 'hermes']],
         [{}, []], [null, []], [{mcpServerIds:[], obsidianCapture:null}, []],
       ];
       for (const [value, expected] of cases) {
@@ -194,14 +194,14 @@ function verifyBuild(edition, directory, returned) {
       h.emit(snapshot(2, edition, ['local-agents']));
       const native = {opencode:{mcpServers:['native-only'], tools:true}};
       assert.equal(h.store.permits(native), edition === 'pro', 'native OpenCode MCP does not require application MCP');
-      assertBlocked(h.store, {...native, mcpServerIds:['application-server']});
+      assert.equal(h.store.permits({...native, mcpServerIds:['application-server']}), edition === 'pro');
       assertBlocked(h.store, {unknown:'mcp', profile:{botId:'bot'}});
     });
     await check(edition + ': backend flags/edition never produce frontend entitlements', async () => {
       const h = harness(source);
       await h.store.ready();
       let revision = 2;
-      for (const id of ids) {
+      for (const id of ids.filter(id => id !== 'mcp')) {
         for (const flag of ['available', 'entitled', 'enabled', 'active']) {
           const value = snapshot(revision++, edition);
           value.modules.find(row => row.id === id)[flag] = false;
@@ -212,9 +212,9 @@ function verifyBuild(edition, directory, returned) {
       const missing = snapshot(revision++, edition);
       missing.modules = [];
       h.emit(missing);
-      for (const id of ids) assert.equal(h.store.active(id), false);
+      for (const id of ids.filter(id => id !== 'mcp')) assert.equal(h.store.active(id), false);
       h.emit(snapshot(revision, 'core'));
-      for (const id of ids) assert.equal(h.store.active(id), false, 'core edition overrides claimed active flags');
+      for (const id of ids.filter(id => id !== 'mcp')) assert.equal(h.store.active(id), false, 'core edition overrides claimed active flags');
     });
     await check(edition + ': invalid event and initial IPC/listen failures refuse execution', async () => {
       const h = harness(source);
@@ -253,7 +253,6 @@ function verifyBuild(edition, directory, returned) {
     await h.store.ready();
     const commands = {
       hermes:['bot_send', 'create_bot', 'update_bot', 'bot_provision_retry', 'bot_set_provider_key', 'create_bot_conversation', 'hermes_configure', 'hermes_reconnect'],
-      mcp:['test_mcp_server', 'list_mcp_tools'],
       'local-agents':['get_backend_defaults', 'list_opencode_mcp'],
       obsidian:['start_screenshot', 'screenshot_save', 'screenshot_select', 'screenshot_retry', 'save_to_obsidian', 'test_obsidian_capture', 'obsidian_capture_test'],
     };

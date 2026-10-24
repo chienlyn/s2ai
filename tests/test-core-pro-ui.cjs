@@ -66,12 +66,12 @@ function signedLicense(modules, expired=false, ttl=3600){
   await ipc('show_settings');
   const setting=expression=>evaluate(`document.querySelector('#settings-frame').contentWindow.eval(${JSON.stringify(expression)})`);
   await until(()=>setting('typeof cfg !== "undefined" && cfg.actionItems?.length===2'),'settings loaded');
-  assert.equal(await setting('!!document.getElementById("tab-mcp") && !document.getElementById("tab-mcp").hidden'),false);
+  assert.equal(await setting('!!document.getElementById("tab-mcp") && !document.getElementById("tab-mcp").hidden'),true);
   assert.equal(await setting('document.querySelectorAll("#actions > .prov").length'),1,'private action not rendered');
   if(mode==='core'){
     assert.ok(before.modules.every(m=>!m.available));
-    await assert.rejects(ipc('call_mcp_tool',{serverId:'none',name:'none',args:{}}));
-    assert.equal(await setting('document.getElementById("tab-mcp")'),null,'core contains no MCP panel');
+    assert.equal(await setting('!!document.getElementById("panel-mcp")'),true,'core includes MCP panel');
+    assert.equal(await setting('document.getElementById("tab-bots")'),null,'core excludes Bots tab');
   }else{
     assert.ok(before.modules.every(m=>m.available));
     const text=signedLicense(['mcp','local-agents','hermes','obsidian']);
@@ -79,7 +79,7 @@ function signedLicense(modules, expired=false, ttl=3600){
     await assert.rejects(ipc('import_module_license',{licenseText:signedLicense(['mcp'],true)}));
     const licensed=await ipc('import_module_license',{licenseText:text});assert.equal(licensed.license.state,'valid');assert.ok(licensed.modules.every(m=>m.entitled&&!m.active&&!m.enabled));
     for(const id of ['mcp','local-agents','hermes','obsidian'])await ipc('set_module_enabled',{id,enabled:true});
-    await until(()=>setting('!document.getElementById("tab-mcp").hidden'),'enabled MCP tab');
+    await until(()=>setting('!document.getElementById("tab-bots").hidden'),'enabled Bots tab');
     assert.ok((await ipc('get_modules')).modules.every(m=>m.active));
     assert.equal(await setting('document.querySelector("#actions > .prov:not([hidden])").dataset.id'),'explain','module enablement retains current entry');
     await setting('setTab("actions");document.querySelector("#actions-list button[data-id=private-action]").click();const args=document.querySelector("#actions [data-id=private-action] [data-field=cli-args]");args.value="{unfinished";args.dispatchEvent(new Event("input"));document.querySelector("#actions-list button[data-id=explain]").click()');
@@ -89,8 +89,8 @@ function signedLicense(modules, expired=false, ttl=3600){
     assert.match(await setting('document.getElementById("msg").textContent'),/保存失败.*CLI 参数无效/);
     await setting('load().then(()=>setTab("ai"))');
     for(const id of ['mcp','local-agents','hermes','obsidian'])await ipc('set_module_enabled',{id,enabled:false});
-    await until(()=>setting('document.getElementById("tab-mcp").hidden'),'disabled MCP tab');
-    await assert.rejects(ipc('call_mcp_tool',{serverId:'none',name:'none',args:{}}));
+    await until(()=>setting('document.getElementById("tab-bots").hidden'),'disabled Bots tab');
+    await assert.rejects(ipc('get_backend_defaults'));
     assert.ok(fs.existsSync(path.join(data,'pro-upgrade-backup-v1.json')));
   }
   await setting('cfg.autoCopyChatSelection=true;save()');
@@ -171,7 +171,7 @@ function signedLicense(modules, expired=false, ttl=3600){
   await setting('addProfile();document.querySelector("#profiles > .prov:not([hidden]) .del").click()');
   assert.equal(await setting('document.querySelector("#profiles > .prov:not([hidden])").dataset.id'),profileId,'deletion selects adjacent entry');
   await capture('settings-profiles-wide');
-  await setting('setTab("general")');await capture('settings-general-wide');
+  await setting('setTab("general");selectEntry("general","selection");selectEntry("general","storage")');await capture('settings-general-wide');
   await page.call('Emulation.setDeviceMetricsOverride',{width:480,height:720,deviceScaleFactor:1,mobile:false});
   await setting('setTab("ai")');await sleep(100);
   assert.equal(await setting('document.documentElement.scrollWidth<=innerWidth'),true,'narrow settings has no horizontal overflow');
@@ -224,12 +224,11 @@ function signedLicense(modules, expired=false, ttl=3600){
   const context=await ipc('get_context_status');assert.equal(await(await fetch(`http://${context}/ping`)).text(),'ok');
   await assert.rejects(ipc('run_action',{actionId:'private-action',selectedText:'must not run'}));
   if(mode==='pro'){
-    await ipc('import_module_license',{licenseText:signedLicense(['mcp'],false,3)});
-    await ipc('set_module_enabled',{id:'mcp',enabled:true});
+    await ipc('import_module_license',{licenseText:signedLicense(['hermes'],false,3)});
+    await ipc('set_module_enabled',{id:'hermes',enabled:true});
     await until(async()=> (await ipc('get_modules')).license.state==='expired','live license expiry');
-    const expired=await ipc('get_modules');assert.equal(expired.modules.find(m=>m.id==='mcp').enabled,true);assert.equal(expired.modules.find(m=>m.id==='mcp').active,false);
-    await assert.rejects(ipc('call_mcp_tool',{serverId:'none',name:'none',args:{}}));
-    await until(()=>setting('document.getElementById("tab-mcp").hidden'),'expiry hides module tab without erasing preference');
+    const expired=await ipc('get_modules');assert.equal(expired.modules.find(m=>m.id==='hermes').enabled,true);assert.equal(expired.modules.find(m=>m.id==='hermes').active,false);
+    await until(()=>setting('document.getElementById("tab-bots").hidden'),'expiry hides module tab without erasing preference');
   }
   const screenshot=await page.call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(evidence,'chat.png'),Buffer.from(screenshot.data,'base64'));
   assert.deepEqual(page.exceptions,[],'no unhandled JavaScript exceptions');

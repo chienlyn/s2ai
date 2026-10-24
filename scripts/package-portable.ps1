@@ -188,7 +188,7 @@ if ($legalFiles.Count -le 2) { throw 'Third-party license texts are missing.' }
 if ($Edition -eq 'pro') { $legalFiles += [ordered]@{ source = $ProLicensePath; path = 'PRO-LICENSE.txt' } }
 foreach ($entry in $legalFiles) { Require-File $entry.source; $entry.sha256 = Get-Sha256 $entry.source }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-$name = "Select2AI-$version-$Edition-windows-x64-portable"
+$name = "Hupomnema-$version-$Edition-windows-x64-portable"
 $folder = Join-Path $output $name
 $zip = "$folder.zip"
 $checksums = Join-Path $output "$name.sha256"
@@ -206,7 +206,7 @@ try {
 Copy-Verified $ExePath (Join-Path $folder 'Select2AI.exe') $exeHash
 '[portable]' | Set-Content (Join-Path $folder 'portable.ini') -Encoding ASCII
 $readme = @"
-# Select2AI portable ($Edition)
+# Hupomnema portable ($Edition)
 
 Version: $version
 

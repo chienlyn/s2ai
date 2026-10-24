@@ -192,7 +192,7 @@ function assertBusy(h, busy) {
   assert.match(html, /id="obsidian-result"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(html, /id="obsidian-write-result"[^>]*role="status"[^>]*aria-live="polite"/);
   const panel = html.match(/<section id="panel-obsidian"[^>]*>([\s\S]*?)<\/section>/)[1];
-  assert.match(panel, /<h3>Obsidian<\/h3>/);
+  assert.doesNotMatch(panel, /<h3>Obsidian<\/h3>/);
   for (const id of [...Object.keys(defaults), 'choose', 'check', 'test', 'result', 'write-result']) {
     assert.ok(panel.includes('id="obsidian-' + id + '"'), 'Control must remain inside its tab panel: ' + id);
   }

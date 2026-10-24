@@ -29,7 +29,7 @@ const versionConfig = path.resolve(options['--version-config'] || path.join(asse
 const expectedExe = path.resolve(options['--exe'] || path.join(assemblyRoot, 'src-tauri/target/release', edition==='pro'?'hupomnema-pro.exe':'select2ai-tauri.exe'));
 const metadataPath = path.resolve(options['--frontend-metadata'] || path.join(assemblyRoot, 'dist/build-variant.json'));
 const version = JSON.parse(fs.readFileSync(versionConfig, 'utf8').replace(/^\uFEFF/, '')).version;
-const name = `Select2AI-${version}-${edition}-windows-x64-portable`;
+const name = `Hupomnema-${version}-${edition}-windows-x64-portable`;
 assert.equal(path.basename(zip), name + '.zip');
 const scratch = path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT || process.env.TAURI_TEST_ARTIFACT_DIR || path.join(root, '.amp/in'));
 fs.mkdirSync(scratch, { recursive: true });

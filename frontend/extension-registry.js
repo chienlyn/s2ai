@@ -48,5 +48,13 @@
     add(toolbars, name, factory);
   }
   function mountToolbar(controller) { return [...toolbars.entries()].map(([name,factory]) => Object.freeze({...factory(controller),name})); }
+  registerBackend('mcp-answer', {matches:context => !!context?.mcpAnswer,labels:{
+    action:context => 'MCP 直接回答 · '+context.mcpAnswer.serverId+' / '+context.mcpAnswer.toolName,
+    chat:context => 'MCP · '+context.mcpAnswer.serverId+' / '+context.mcpAnswer.toolName,
+    message:context => context.backendName || 'MCP · '+context.mcpAnswer.serverId+' / '+context.mcpAnswer.toolName
+  }});
+  registerBackend('mcp-tools', {matches:context => !!context?.mcpServerIds?.length,labels:{
+    action:(context,{item}) => 'MCP：'+(item?.mcpSummary || context.mcpServerIds.join('、'))+(context.retrieval ? ' · 先检索再回答' : ' · 按需调用')
+  }});
   Object.defineProperty(window, 'Extensions', {value:Object.freeze({version:1,registerHook,call,registerBackend,backendLabel,cliAction,registerActionKind,createAction,registerToolbar,mountToolbar}),writable:false,configurable:false});
 })();
