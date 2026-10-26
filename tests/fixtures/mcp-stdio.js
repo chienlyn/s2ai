@@ -19,6 +19,6 @@ readline.createInterface({input:process.stdin}).on('line',async line=>{
   send({method:'notifications/message',params:{level:'info',data:'fixture notification'}});
   send({id:'unsupported-dialog',method:'elicitation/create',params:{}});
   await new Promise(resolve=>setTimeout(resolve,500));
-  const payload=query.includes('stdio-auth-error')?{answer:null,error:'fixture expired credentials'}:{answer:'# Perplexity 综述\n\n**夹具回答**：'+query,sources:[{url:'https://example.org/evidence'}],backend_uuid:'fixture-thread'};
-  send({id:request.id,result:{structuredContent:payload,content:[{type:'text',text:JSON.stringify(payload)}]}});
+  if(query.includes('stdio-auth-error')){send({id:request.id,result:{isError:true,content:[{type:'text',text:'fixture expired credentials'}]}});return;}
+  send({id:request.id,result:{content:[{type:'text',text:'**夹具回答**：'+query},{type:'resource',resource:{uri:'https://example.org/evidence',text:'Synthetic evidence for this fixture.'}}]}});
 });

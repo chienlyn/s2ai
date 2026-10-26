@@ -1,7 +1,7 @@
 {
   "package": {
     "productName": "s2ai",
-    "version": "0.6.2"
+    "version": "0.7.0"
   },
   "private": true,
   "scripts": {

@@ -90,17 +90,17 @@ function alive(pid) {try{process.kill(pid,0);return true;}catch(error){if(error.
       }
       assert.equal(req.url,'/v1/chat/completions');
       requests.push(value);
-      assert.deepEqual(value.tools.map(t=>t.function.name),['calculate']);
+      assert.deepEqual(value.tools.map(t=>t.function.name),['tool_0']);
       res.writeHead(200,{'Content-Type':'text/event-stream'});
       const event=delta=>'data: '+JSON.stringify({choices:[{delta}]})+'\n\n';
       if(value.messages.at(-1).role==='tool') {
         const tool=value.messages.at(-1);
         assert.equal(tool.tool_call_id,'fixture-call');
-        assert.equal(JSON.parse(tool.content).content[0].text,'46 · local original server');
+        assert.equal(JSON.parse(tool.content).text,'46 · local original server');
         res.end(event({content:'API+MCP final: 46 · local original server'})+'data: [DONE]\n\n');
       } else {
         await apiGate;
-        res.end(event({tool_calls:[{index:0,id:'fixture-call',type:'function',function:{name:'calculate',arguments:'{"a":17,'}}]})+event({tool_calls:[{index:0,function:{arguments:'"b":29}'}}]})+'data: [DONE]\n\n');
+        res.end(event({tool_calls:[{index:0,id:'fixture-call',type:'function',function:{name:'tool_0',arguments:'{"a":17,'}}]})+event({tool_calls:[{index:0,function:{arguments:'"b":29}'}}]})+'data: [DONE]\n\n');
       }
     } catch(error) {serverErrors.push(error.stack);res.writeHead(500);res.end('fixture assertion failed');}
   });

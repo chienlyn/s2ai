@@ -221,6 +221,7 @@ pub enum StreamEvent {
     Retrieval { status: String, text: String },
     /// Fixed, localizable phase labels only — never tool arguments or process IO.
     Progress { stage: String },
+    ExecutionStatus { sequence: u64, phase: String, #[serde(rename="modelRound")] model_round: usize, label: String },
     Done,
     Error { error: String },
 }

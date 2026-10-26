@@ -9,7 +9,7 @@ Both remain unsigned local builds, not a newly published release.
 
 Core 用户操作、空白区手势、快捷键、设置与数据导入说明见 [Core 使用指南](README_core.md)。
 
-本轮版本 **0.6.2** 收口 s2ai / Hupomnema 产品命名、构建隔离和免费 MCP 的唯一共享实现，保留主从双栏设置、紧凑回答浮窗及既有数据位置。s2ai 不包含高级执行器或专属授权界面；Hupomnema 通过私有组装提供。[本轮记录](docs/releases/v0.6.2.md)列出实现与验收范围，[评估及计划](docs/plans/2026-10-26-project-reality-and-agent-roadmap.md)保留原始证据与后续新功能论证门槛。交付目录为 `.amp/in/release-0.6.2/`；只以当前来源绑定的完整门禁 `passed.json`、实际 EXE 身份和包验证判断完成，不以本文预设通过。
+本轮版本 **0.7.0** 泛化本地执行循环，增加无品牌依赖的 MCP 引用与动态步骤状态。所有 MCP 均由用户配置，不提供默认服务；标准内容可直接显示，非标准业务字段可通过可选 JSON Pointer 映射。回答正文引用由宿主编号并附文末来源，direct 模式仅列参考资源，不猜逐句出处。新增工具次数/结果体积上限，沿用取消与整体超时。新交付目录为 `.amp/in/release-0.7.0/`，只以当前来源绑定的门禁、EXE与包验证判断完成，不预设通过。历史0.6.2记录保留于[原迭代说明](docs/releases/v0.6.2.md)。
 
 ## Core and Pro builds
 

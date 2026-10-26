@@ -9,7 +9,8 @@ const formatInline = s => esc(s)
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+  .replace(/\[(\d+)\]\(#mcp-source-(\d+)\)/g, '<a href="#mcp-source-$2" data-source-number="$2">[$1]</a>');
 
 // Same lightweight Markdown subset as Electron, shared by both Tauri windows.
 export async function render(element, text, complete = false, options = {}) {
@@ -50,6 +51,8 @@ export async function render(element, text, complete = false, options = {}) {
       continue;
     }
     if (code !== null) { code.push(line); continue; }
+    const sourceAnchor = line.match(/^<a id="mcp-source-(\d+)"><\/a>$/);
+    if (sourceAnchor) { flushList(); flushTable(); output.push(`<span data-mcp-source="${sourceAnchor[1]}"></span>`); continue; }
     if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
       flushList();
       if (!/^\|[\s\-:|]+\|$/.test(line.trim())) table.push(line.trim().slice(1, -1).split('|').map(s => s.trim()));
@@ -71,6 +74,10 @@ export async function render(element, text, complete = false, options = {}) {
   flushList(); flushTable(); flushCode();
   element.classList.add('md');
   element.innerHTML = output.join('\n');
+  for (const link of element.querySelectorAll('[data-source-number]')) link.onclick = event => {
+    event.preventDefault();
+    element.querySelector('[data-mcp-source="'+link.dataset.sourceNumber+'"]')?.scrollIntoView({block:'nearest'});
+  };
   // Do not try to parse unfinished Mermaid syntax while streaming.
   if (!complete) return;
   const reads = new Map();

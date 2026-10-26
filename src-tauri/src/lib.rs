@@ -45,6 +45,7 @@ static mut TX: Option<mpsc::Sender<HookEvent>> = None;
 // ---------- Shared app state ----------
 pub mod ai;
 pub mod ai_mcp;
+pub mod agent_loop;
 pub mod artifact;
 pub mod mcp;
 pub mod config;
@@ -1468,6 +1469,7 @@ async fn chat_send(
             }
             if direct.is_some() || !mcp_ids.is_empty() || action_context.as_ref().is_some_and(|a| a.retrieval.is_some()) {
                 let mcp = mcp::McpManager::new(frozen_config.mcp_servers.clone());
+                let mut execution = agent_loop::Execution::default();
                 let operation = async {
                     if let Some(target) = &direct {
                         return ai_mcp::direct_answer(target, &history, &mcp, emit).await;
@@ -1475,9 +1477,9 @@ async fn chat_send(
                     let tools = mcp.merged_tools(&mcp_ids).await?;
                     let mut messages = msgs;
                     if let Some(action) = &action_context {
-                        ai_mcp::retrieve(action, &tools, &mcp, &mut messages, emit).await?;
+                        ai_mcp::retrieve(action, &tools, &mcp, &mut messages, &mut execution, emit).await?;
                     }
-                    ai_mcp::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, messages, tools, &mcp, emit).await
+                    ai_mcp::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, messages, tools, &mcp, &mut execution, emit).await
                 };
                 return tokio::select! {
                     value = tokio::time::timeout(std::time::Duration::from_secs(120), operation) => value.map_err(|_| "MCP 回答超时")?,

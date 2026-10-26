@@ -84,16 +84,17 @@ const records = () => fs.existsSync(stdioLog) ? fs.readFileSync(stdioLog, 'utf8'
       res.writeHead(200, {'Content-Type':'text/event-stream'});
       const event = delta => 'data: ' + JSON.stringify({choices:[{delta}]}) + '\n\n';
       const tool = input.messages.at(-1);
-      if (tool.role === 'tool' && tool.tool_call_id === 'prerequisite_retrieval') {
-        assert.match(tool.content, /^Reference data only;/); assert.match(tool.content, /夹具回答/);
-        res.end(event({content:'free retrieval answer'}) + 'data: [DONE]\n\n');
+      if (tool.role === 'user' && tool.content.startsWith('Host-required tool result.')) {
+        assert.match(tool.content, /夹具回答/);
+        const source = JSON.parse(tool.content.split('\n').slice(1).join('\n')).sources[0].sourceId;
+        res.end(event({content:'free retrieval answer[[cite:'+source+']]'}) + 'data: [DONE]\n\n');
       } else if (tool.role === 'tool') {
         assert.equal(tool.tool_call_id, 'free-call');
-        assert.equal(JSON.parse(tool.content).content[0].text, '46 · frozen server');
-        res.end(event({content:'free tool answer: 46'}) + 'data: [DONE]\n\n');
+        const payload=JSON.parse(tool.content);assert.equal(payload.text, '46 · frozen server');
+        res.end(event({content:'free tool answer: 46[[cite:'+payload.sources[0].sourceId+']]'}) + 'data: [DONE]\n\n');
       } else if (input.tools?.length) {
-        assert.deepEqual(input.tools.map(t => t.function.name), ['calculate']); await toolGate;
-        res.end(event({tool_calls:[{index:0, id:'free-call', type:'function', function:{name:'calculate', arguments:'{"a":17,'}}]}) + event({tool_calls:[{index:0, function:{arguments:'"b":29}'}}]}) + 'data: [DONE]\n\n');
+        assert.deepEqual(input.tools.map(t => t.function.name), ['tool_0']); await toolGate;
+        res.end(event({tool_calls:[{index:0, id:'free-call', type:'function', function:{name:'tool_0', arguments:'{"a":17,'}}]}) + event({tool_calls:[{index:0, function:{arguments:'"b":29}'}}]}) + 'data: [DONE]\n\n');
       } else {
         assert.match(JSON.stringify(input.messages), /夹具回答/, 'Fixed retrieval reaches the model before answering');
         res.end(event({content:'free retrieval answer'}) + 'data: [DONE]\n\n');
@@ -177,8 +178,12 @@ const records = () => fs.existsSync(stdioLog) ? fs.readFileSync(stdioLog, 'utf8'
   await send('free-tools','free-tools','free tools',{profileId:'tools'});
   await until(()=>requests.length===1,'held tool model request');
   await ipc('save_config',{config:{...config, mcpServers:config.mcpServers.map(s=>s.id==='http'?{...s,url:base+'/mcp-replaced'}:s), promptProfiles:config.promptProfiles.map(p=>p.id==='tools'?{...p,mcpServerIds:[]}:p)}});
-  releaseTool(); await success('free-tools');
-  assert.match((await session('free-tools')).messages.at(-1).content,/free tool answer: 46/);
+  releaseTool(); const toolEvents=await success('free-tools');
+  const cited=(await session('free-tools')).messages.at(-1).content;
+  assert.match(cited,/free tool answer: 46/);assert.match(cited,/\[1\]\(#mcp-source-1\)/);assert.match(cited,/引用来源/);assert.doesNotMatch(cited,/\[\[cite:/);
+  assert.ok(toolEvents.some(e=>e.type==='executionStatus'&&e.modelRound===2));
+  await evaluate('openS("free-tools")');
+  assert.ok(await evaluate('!!document.querySelector("[data-source-number]") && !!document.querySelector("[data-mcp-source]")'),'Saved answer restores citation markers and source list in actual WebView');
   assert.equal(requests.length,2); assert.equal(mcpCalls.filter(c=>c.method==='tools/call').length,1); assert.ok(mcpCalls.every(c=>c.path==='/mcp-original'));
   result.checks.push('Profile MCP loop uses frozen server/config snapshot and result-dependent second model round');
   await send('free-retrieval','free-retrieval','fixed evidence',{source:'action',actionContext:actionContext(retrievalAction)}); await success('free-retrieval');

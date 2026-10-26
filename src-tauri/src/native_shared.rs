@@ -72,6 +72,9 @@ pub struct McpServerConfig {
     pub url: Option<String>,
     #[serde(default)]
     pub headers: Option<std::collections::HashMap<String, String>>,
+    /// Explicit declarative output mappings keyed by the user's tool name. No presets.
+    #[serde(default, skip_serializing_if="std::collections::HashMap::is_empty")]
+    pub result_mappings: std::collections::HashMap<String, crate::agent_loop::ResultMapping>,
 }
 
 

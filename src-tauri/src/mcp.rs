@@ -1,6 +1,6 @@
 // MCP client — streamable HTTP and owned stdio subprocesses, JSON-RPC 2.0.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -66,6 +66,9 @@ pub struct McpTool {
     pub name: String,
     pub description: String,
     pub input_schema: Value,
+    pub title: Option<String>,
+    pub output_schema: Option<Value>,
+    pub annotations: Option<Value>,
 }
 
 static RPC_ID: AtomicU64 = AtomicU64::new(1);
@@ -78,12 +81,13 @@ pub struct McpClient {
     client: reqwest::Client,
     /// session id assigned by the server on initialize (streamable-http)
     session_id: Mutex<Option<String>>,
+    protocol_version: Mutex<Option<String>>,
 }
 
 impl McpClient {
     pub fn new(cfg: McpServerConfig) -> Result<Self, String> {
         if cfg.transport == "stdio" {
-            return Ok(Self { stdio:Some(tokio::sync::Mutex::new(Some(Stdio::spawn(&cfg)?))),base:String::new(),client:reqwest::Client::new(),session_id:Mutex::new(None) });
+            return Ok(Self { stdio:Some(tokio::sync::Mutex::new(Some(Stdio::spawn(&cfg)?))),base:String::new(),client:reqwest::Client::new(),session_id:Mutex::new(None),protocol_version:Mutex::new(None) });
         }
         let base = cfg.url.clone().ok_or("mcp server needs 'url'")?;
         let mut headers = reqwest::header::HeaderMap::new();
@@ -111,7 +115,7 @@ impl McpClient {
             .timeout(std::time::Duration::from_secs(30))
             .build()
             .map_err(|e| e.to_string())?;
-        Ok(Self { stdio:None, base, client, session_id: Mutex::new(None) })
+        Ok(Self { stdio:None, base, client, session_id: Mutex::new(None),protocol_version:Mutex::new(None) })
     }
 
     async fn rpc(&self, method: &str, params: Value) -> Result<Value, String> {
@@ -133,6 +137,7 @@ impl McpClient {
         if let Some(sid) = self.session_id.lock().unwrap().as_ref() {
             req = req.header("mcp-session-id", sid.clone());
         }
+        if let Some(version)=self.protocol_version.lock().unwrap().as_ref(){req=req.header("MCP-Protocol-Version",version);}
         let resp = req.send().await.map_err(|e| format!("mcp {}: {}", method, e))?;
 
         // capture session id from initialize response headers
@@ -178,20 +183,24 @@ impl McpClient {
         if let Some(sid) = self.session_id.lock().unwrap().as_ref() {
             req = req.header("mcp-session-id", sid.clone());
         }
+        if let Some(version)=self.protocol_version.lock().unwrap().as_ref(){req=req.header("MCP-Protocol-Version",version);}
         let _ = req.send().await;
         Ok(())
     }
 
     pub async fn initialize(&self) -> Result<(), String> {
-        self.rpc(
+        let initialized=self.rpc(
             "initialize",
             json!({
-                "protocolVersion": "2025-03-26",
+                "protocolVersion": "2025-06-18",
                 "capabilities": {},
-                "clientInfo": { "name": "select2ai", "version": "0.1.0" }
+                "clientInfo": { "name": "s2ai", "version": env!("CARGO_PKG_VERSION") }
             }),
         )
         .await?;
+        let version=initialized["protocolVersion"].as_str().ok_or("MCP服务器缺少协商版本")?;
+        if !["2024-11-05","2025-03-26","2025-06-18"].contains(&version){return Err("MCP服务器协议版本不受支持".into());}
+        *self.protocol_version.lock().unwrap()=Some(version.into());
         self.notify("notifications/initialized", json!({})).await?;
         Ok(())
     }
@@ -210,6 +219,9 @@ impl McpClient {
                     name: t.get("name")?.as_str()?.to_string(),
                     description: t.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string(),
                     input_schema: t.get("inputSchema").cloned().unwrap_or(json!({"type":"object"})),
+                    title: t.get("title").and_then(Value::as_str).map(str::to_owned),
+                    output_schema: t.get("outputSchema").cloned(),
+                    annotations: t.get("annotations").cloned(),
                 })
             })
             .collect())
@@ -240,6 +252,9 @@ impl McpManager {
         self.clients.lock().unwrap().clear();
     }
     pub fn release_idle(&self) { self.clients.lock().unwrap().clear(); }
+    pub fn result_mapping(&self, server: &str, tool: &str) -> Option<crate::agent_loop::ResultMapping> {
+        self.servers.lock().unwrap().iter().find(|s| s.id == server).and_then(|s| s.result_mappings.get(tool)).cloned()
+    }
 
     /// Connect (or reuse) a server and return (client, tools).
     async fn ensure(&self, server_id: &str) -> Result<(std::sync::Arc<McpClient>, Vec<McpTool>), String> {
@@ -281,9 +296,6 @@ impl McpManager {
         let mut out = Vec::new();
         for id in server_ids {
             for tool in self.get_tools(id).await.map_err(|e| format!("MCP {id}: {e}"))? {
-                if out.iter().any(|(_, t): &(String, McpTool)| t.name == tool.name) {
-                    return Err(format!("MCP 工具重名：{}；请取消其中一个服务器关联", tool.name));
-                }
                 out.push((id.clone(), tool));
             }
         }
@@ -299,8 +311,8 @@ mod tests {
         let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let log=root.join(".amp/in").join(format!("mcp-stdio-{}.jsonl",std::process::id()));
         std::fs::create_dir_all(log.parent().unwrap()).unwrap();
-        let cfg:McpServerConfig=serde_json::from_value(json!({"id":"perplexity","name":"fixture","transport":"stdio","command":"node.exe","args":[root.join("tests/fixtures/mcp-stdio.js")],"env":{"FIXTURE_LOG":log}})).unwrap();
-        let target:crate::ai::Retrieval=serde_json::from_value(json!({"serverId":"perplexity","toolName":"search","arguments":{"query":"{{prompt}}"}})).unwrap();
+        let cfg:McpServerConfig=serde_json::from_value(json!({"id":"user-fixture","name":"fixture","transport":"stdio","command":"node.exe","args":[root.join("tests/fixtures/mcp-stdio.js")],"env":{"FIXTURE_LOG":log}})).unwrap();
+        let target:crate::ai::Retrieval=serde_json::from_value(json!({"serverId":"user-fixture","toolName":"search","arguments":{"query":"{{prompt}}"}})).unwrap();
         for message in ["中文 \"quoted\"\n{{prompt}} & | $", "stdio-auth-error","stdio-malformed","stdio-exit","stdio-rpc-error","stdio-hang"] {
             let manager=McpManager::new(vec![cfg.clone()]);
             let history=vec![crate::session::ChatMessage {role:"user".into(),content:message.into()}];
@@ -309,7 +321,7 @@ mod tests {
                 assert!(tokio::time::timeout(std::time::Duration::from_millis(700),future).await.is_err());
             } else {
                 let result=future.await;
-                if message.starts_with("中文") { assert_eq!(result.unwrap(),format!("# Perplexity 综述\n\n**夹具回答**：{message}\n\n### 来源\n\n- [来源 1](https://example.org/evidence)")); }
+                if message.starts_with("中文") { let answer=result.unwrap();assert!(answer.contains("夹具回答"));assert!(answer.contains("https://example.org/evidence"));assert!(answer.contains("参考资源")); }
                 else {assert!(result.is_err(),"{message}");}
             }
             drop(manager);

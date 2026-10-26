@@ -99,13 +99,14 @@
     refreshConfig().catch(showError);listen('config-changed',()=>refreshConfig().catch(showError));
     let executionState = '';
     let progressStage = '', progressStart = 0, progressTimer = null;
+    let executionSequence = 0;
     function renderStage() {
       const el = document.getElementById('stage');
       if (!busy) { el.textContent = ''; return; }
       const secs = Math.floor((Date.now() - progressStart) / 1000);
       el.textContent = (progressStage || '处理中') + ' · ' + secs + 's';
     }
-    function progressBegin() { progressStart = Date.now(); progressStage = ''; clearInterval(progressTimer); progressTimer = setInterval(renderStage, 500); renderStage(); }
+    function progressBegin() { executionSequence = 0; progressStart = Date.now(); progressStage = ''; clearInterval(progressTimer); progressTimer = setInterval(renderStage, 500); renderStage(); }
     function progressStop() { clearInterval(progressTimer); progressTimer = null; progressStage = ''; document.getElementById('stage').textContent = ''; }
     const stateLabels={preparing:'准备中',running:'执行中',stopping:'停止中',completed:'已完成',stopped:'已停止',failed:'失败'};
     function cliAction(){return Extensions.cliAction(item?.actionContext)}
@@ -277,10 +278,15 @@
         recordExecution(String(ev.name).slice(0,200)+' · '+status);
       }
       else if (ev.type === 'progress') { progressStage = String(ev.stage || '').slice(0,120); renderStage(); }
+      else if (ev.type === 'executionStatus' && Number(ev.sequence) > executionSequence) {
+        executionSequence = Number(ev.sequence);
+        progressStage = (ev.modelRound ? '第'+ev.modelRound+'轮 · ' : '') + String(ev.label || '处理中').slice(0,120);
+        recordExecution(progressStage); renderStage();
+      }
       else if (ev.type === 'text' || ev.type === 'replace') {
         const first = !curAssistant.answerText;
         curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;
-        if (first) { progressStage = '生成中'; renderStage(); }
+        if (first && !executionSequence) { progressStage = '生成中'; renderStage(); }
         MarkdownView.render(curAssistant, curAssistant.answerText);
         out.scrollTop = out.scrollHeight;
       }

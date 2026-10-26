@@ -88,6 +88,11 @@
       } else if (ev.type === 'tool') record(c,ev.name,ev.status);
       else if (ev.type === 'retrieval') record(c,'检索',ev.status);
       else if (ev.type === 'progress') { c.status.textContent = String(ev.stage || '执行中').slice(0,80); }
+      else if (ev.type === 'executionStatus' && Number(ev.sequence) > (task.sequence || 0)) {
+        task.sequence = Number(ev.sequence);
+        c.status.textContent = (ev.modelRound ? '第'+ev.modelRound+'轮 · ' : '') + String(ev.label || '处理中').slice(0,120);
+        record(c, c.status.textContent, '执行中');
+      }
       else if (ev.type === 'error') finish(task,ev.error || '任务失败');
       else if (ev.type === 'done') finish(task);
     });

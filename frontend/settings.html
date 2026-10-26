@@ -531,7 +531,7 @@
       const info=document.createElement('pre'); info.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:140px;overflow:auto';
       const argsLabel=document.createElement('label'); argsLabel.textContent='JSON 参数（字符串值中的 {{text}} 替换为原始选区）';
       const args=document.createElement('textarea'); args.rows=6; args.dataset.field='retrieval-arguments'; argsLabel.append(args);
-      const hint=document.createElement('p'); hint.textContent='unified-search 示例：{"term":"{{text}}","mcp":"all","include_perplexity":false,"max_hits":5,"stop_on_first":false}。追问和重新生成会再次检索原始选区。';
+      const hint=document.createElement('p'); hint.textContent='参数结构以所选工具的 inputSchema 为准。追问和重新生成会再次对原始选区执行前置工具。';
       function fillTools(tools=[]) {
         tool.replaceChildren(new Option('请选择工具',''));
         for(const t of tools) tool.add(new Option(t.name,t.name));
@@ -584,7 +584,7 @@
       backend.add(new Option('MCP 直接回答','mcp'));
       backend.value=action.mcpAnswer?'mcp':'api'; label.append(backend); card.append(label);
       const panel=document.createElement('div'); card.append(panel);
-      const direct=action.mcpAnswer||{serverId:'perplexity',toolName:'search',arguments:{query:'{{prompt}}',mode:'auto',answer_only:false,language:'zh-CN'}};
+      const direct=action.mcpAnswer||{serverId:(cfg.mcpServers||[]).find(s=>s.enabled)?.id||'',toolName:'',arguments:{}};
       backend.onchange=()=>{action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend();onChange();};
       function showBackend() {
         panel.replaceChildren();
@@ -712,6 +712,12 @@
           <div class="models" id="mtest-${i}"></div>
         </section>`).join('');
       document.querySelectorAll('#mcps h4').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id || '新 MCP');
+      document.querySelectorAll('#mcps > .prov').forEach((card,i)=>{
+        const server=cfg.mcpServers[i], details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='可选：通用结果字段映射';details.append(summary);
+        const help=document.createElement('p');help.textContent='以工具名为键配置 textPointer、sourcesPointer、titlePointer、uriPointer、excerptPointer（JSON Pointer）。标准内容无需配置；不提供服务预设，不执行脚本。';details.append(help);
+        const field=document.createElement('textarea');field.rows=8;field.dataset.field='result-mappings';field.value=JSON.stringify(server.resultMappings||{},null,2);
+        field.oninput=()=>{try{const value=JSON.parse(field.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('需要对象');for(const m of Object.values(value)){if(!m||Array.isArray(m)||typeof m!=='object')throw Error('每个工具映射必须是对象');for(const [k,v]of Object.entries(m)){if(!['textPointer','sourcesPointer','titlePointer','uriPointer','excerptPointer'].includes(k)||typeof v!=='string'||(v!==''&&!v.startsWith('/')))throw Error('仅支持 JSON Pointer 字段')}}server.resultMappings=value;field.setCustomValidity('')}catch(e){field.setCustomValidity('映射无效：'+e.message)}};details.append(field);card.append(details);
+      });
       document.querySelectorAll('#mcps > .prov').forEach((card,i)=>{
         const s=cfg.mcpServers[i];if(s.transport!=='stdio')return;
         const label=document.createElement('label');label.textContent='stdio 启动配置（可信程序；启动时即可产生副作用）';

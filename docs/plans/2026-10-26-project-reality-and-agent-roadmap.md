@@ -7,9 +7,9 @@
 ## 当前状态与下一步
 
 - **0.6.2 已验收快照**：Core 来源 `6123cc5705c417059e62882ca0e282b6985c3768bec93eca2bfa966a94143759`；Pro `.amp/in/releases/iteration-0.6.2-02/passed.json` 记录 25 步通过；Core `.amp/in/release-0.6.2-final/delivery-verification.json` 记录最终包验证通过。汇总见 `.amp/in/iteration-0.6.2-final-inputs/completion.json`。这表示本地验收，不表示已发布。
-- **本次编辑前来源复核**：使用既有 `sourceSnapshot` 重新计算，当前 Core 来源为 `b516bb4df1f7df3ed3b14cbcfe8f55df22ae503288382fc28a2b8d2640fe0c92`；与最终快照相比，仅 `AGENTS.md`、`README.md` 和本文不同，无新增或删除输入。执行代码与该快照一致，但当前来源身份不同。本次文档修改将再次改变来源；旧 EXE、receipt 和 passed 仍只属于原快照，不更新 pin、不触发重编。
+- **0.6.2收口时的来源复核（历史记录）**：当时Core来源为 `b516bb4df1f7df3ed3b14cbcfe8f55df22ae503288382fc28a2b8d2640fe0c92`；与最终快照相比，仅 `AGENTS.md`、`README.md` 和本文不同。此后已新增候选实验材料与计划，不能将当时“仅文档不同”作为当前树结论。旧EXE、receipt和passed只属于原快照；新文档同样改变来源，不自动更新pin或重编。
 - **剩余现场验收**：物理 Ctrl/拖拽、混合 DPI、真实外部模型、真实 Hermes 写入及实际 Obsidian 渲染尚无本轮完成证据。日常个人版本交付还须另行证明完整配置、会话和附件连续性；干净分发包验收不能代替该证明。
-- **下一项开发工作**：[历史辅助解释方案对比](2026-10-26-history-assisted-explanation-proposal.md)。先比较手动搜索、固定预检索与有界多步方案，形成可检查结论，再决定是否实施 0.7.0。本文后续“下一轮 0.6.2”及第四节保留为原实施契约，应结合本节理解。
+- **当前明确需求与实施建议**：[自有Agent主体执行计划第七节](2026-10-26-agent-runtime-execution-plan.md#7-当前三项需求统一契约与实施批次)：本地循环泛化、MCP正文标记与文末引用、多步状态栏，按共用骨架/状态、通用引用、映射及策略三批推进。所有MCP由用户配置，不预置服务、不硬编码服务器或工具品牌/schema。当前已完成分析规划，未编译或实施生产代码。[历史辅助解释方案](2026-10-26-history-assisted-explanation-proposal.md)的暂停仍仅针对该候选，不阻止三项当前需求。本文后续“下一轮0.6.2”及第四节保留为原实施契约，应结合本节理解。
 
 ## 1. 产品约束与迭代编号
 

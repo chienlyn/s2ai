@@ -410,6 +410,7 @@
     }
     function scrollBottom() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; }
 
+    let executionSequence = 0, executionRequest = null;
     listen('ai-event', (e) => {
       if (inBot() || !curAssistant || e.payload.requestId !== requestId) return;
       const c = curAssistant.querySelector('.c');
@@ -424,10 +425,17 @@
         setPhase(status);
       }
       else if (ev.type === 'progress') setPhase(ev.stage);
+      else if (ev.type === 'executionStatus') {
+        if (executionRequest !== requestId) { executionRequest = requestId; executionSequence = 0; }
+        if (Number(ev.sequence) > executionSequence) {
+          executionSequence = Number(ev.sequence);
+          setPhase((ev.modelRound ? '第'+ev.modelRound+'轮 · ' : '') + String(ev.label || '处理中').slice(0,120));
+        }
+      }
       else if (ev.type === 'text' || ev.type === 'replace') {
         const first = !curAssistant.answerText;
         curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;
-        if (first || progressStage!=='生成中') setPhase('生成中');
+        if ((first || progressStage!=='生成中') && executionRequest !== requestId) setPhase('生成中');
         MarkdownView.render(c, curAssistant.answerText);
         scrollBottom();
       }
