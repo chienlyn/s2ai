@@ -34,7 +34,7 @@ function prepareBuild() {
 }
 // This is an IPC response fixture, not a substitute Modules authority or production backend evidence.
 const moduleSnapshot = active => ({revision:active ? 1 : 2,edition:'pro',development:false,license:{state:'valid'},
-  modules:['mcp','local-agents','hermes','obsidian'].map(id => ({id,available:true,entitled:true,enabled:active,active}))});
+  modules:['mcp','local-agents','hermes','obsidian'].map(id => ({id,available:true,entitled:true,enabled:id==='mcp'||active,active:id==='mcp'||active}))});
 function browserContext(window, document, extras = {}) {
   Object.assign(window, {window,parent:window,document,screen:{availWidth:280},console,Element,setTimeout,clearTimeout,...extras});
   return vm.createContext(window);
@@ -142,7 +142,7 @@ async function messageActionsChecks() {
     assert.equal(window.Modules.active('local-agents'), false);
     gatedMenu.children[0].listeners.click(); await tick();
     assert.equal(calls.length, 0, 'Stale message handler cannot bypass disabled modules: '+windowKind);
-    assert.match(String(errors.at(-1)), /模块不可用/);
+    assert.match(String(errors.at(-1)), /所需能力不可用：local-agents。历史仍可阅读。/);
     const afterDisable = body.children.length; show();
     assert.equal(body.children.length, afterDisable, 'Unavailable action is not offered: '+windowKind);
   }
@@ -535,7 +535,7 @@ async function messageActionsChecks() {
   assert.equal(gated.count('get_selection'), 0, 'Disabled capture is rejected before selection IPC');
   assert.equal(gated.count('run_action'), 0, 'Disabled capture never reaches dispatch');
   assert.equal(gated.task(), null);
-  assert.match(gated.alerts.at(-1), /模块不可用/);
+  assert.match(gated.alerts.at(-1), /所需能力不可用：obsidian。历史仍可阅读。/);
   await gated.action(ai);
   assert.equal(gated.count('run_action'), 1, 'Ordinary AI remains usable when optional modules are disabled');
   console.log('PASS: silent capture success and display cleanup, completed dedup, toolbar generation/resize races, pending close, dismissible unresolved feedback and compact reopen, frozen text/action/requestId/AI target retries, uncertain/invalid receipts, explicit abandonment, UUID fallback, no AI confirmation, unchanged AI/search and message local-action rejection. Mock IPC only.');

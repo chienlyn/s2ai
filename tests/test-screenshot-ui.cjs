@@ -123,7 +123,7 @@ function authorizeProFixture(){
   const config={aiProviders:[provider],defaultProviderId:provider.id,mcpServers:[],promptProfiles:[],actionItems:[{id:'capture',name:'Fixture capture',enabled:true,obsidianCapture:{}}],chatHotkey:'',actionHotkey:'',obsidian:{enabled:true,vaultPath:vault,captureNotePath:'screenshots.md',captureFormat:'plain',createIfMissing:true,includeSourceTitle:false,includeSourceLink:false,includeTimestamp:false},screenshot:{enabled:true,hotkey:'',language:'eng',providerId:provider.id,actionId:'capture',previewBeforeSave:true}};
   fs.writeFileSync(path.join(data,'config.json'),JSON.stringify(config));
   const reservation=http.createServer();await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
-  const env={...process.env,APPDATA:path.join(temp,'roaming'),LOCALAPPDATA:path.join(temp,'local'),SELECT2AI_CONTEXT_PORT:'0',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};delete env.WEBVIEW2_USER_DATA_FOLDER;
+  const env={...process.env,APPDATA:path.join(temp,'roaming'),LOCALAPPDATA:path.join(temp,'local'),SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};delete env.WEBVIEW2_USER_DATA_FOLDER;
   child=spawn(exe,[],{cwd:pkg,env,stdio:'ignore'});child.on('error',error=>console.error(error));
   const chat=await connect(port,'chat');await until(()=>chat.evaluate('!!window.__TAURI__?.core?.invoke'),'Tauri IPC');
   const invoke=(client,command,args={})=>client.evaluate(`window.__TAURI__.core.invoke(${JSON.stringify(command)},${JSON.stringify(args)})`);
@@ -178,7 +178,14 @@ function authorizeProFixture(){
   const saved=await invoke(screen,'screenshot_get');assert.equal(saved.state,'written');const written=fs.readFileSync(note);assert.deepEqual(written.subarray(0,original.length),original);assert.ok(written.toString('utf8').includes('SCREENSHOT FIXTURE 12345'));assert.equal(requests.length,0);
   await assert.rejects(()=>invoke(screen,'screenshot_save',{taskId:view.taskId,formattedText:preview.formattedText,raw:false}),/提交前确认预览|不能/);assert.deepEqual(fs.readFileSync(note),written,'Repeated save is rejected without appending');assert.equal(requests.length,0);
   const cancelled=await invoke(chat,'start_screenshot');await invoke(screen,'screenshot_cancel',{taskId:cancelled.taskId});assert.equal((await invoke(screen,'screenshot_get')).state,'cancelled');assert.deepEqual(fs.readFileSync(note),written);assert.equal(requests.length,0,'Cancel has no model request');
-  const empty=await invoke(chat,'start_screenshot');const emptyResult=await invoke(screen,'screenshot_select',{taskId:empty.taskId,x:0,y:0,width:8,height:8});assert.equal(emptyResult.state,'failed');assert.equal(requests.length,0,'Blank selection does not call a model');await invoke(screen,'screenshot_cancel',{taskId:empty.taskId});
+  const empty=await invoke(chat,'start_screenshot');
+  const emptyImage=await invoke(screen,'screenshot_image',{taskId:empty.taskId});
+  const emptyFixture=locateFixture(Buffer.from(emptyImage.split(',')[1],'base64'));
+  const blank={x:emptyFixture.region.x+Math.floor(emptyFixture.region.width/2),y:emptyFixture.region.y+emptyFixture.region.height-16,width:8,height:8};
+  for(let y=blank.y-emptyFixture.region.y;y<blank.y-emptyFixture.region.y+blank.height;y++)for(let x=blank.x-emptyFixture.region.x;x<blank.x-emptyFixture.region.x+blank.width;x++){
+    const offset=54+4*(y*emptyFixture.region.width+x);assert.deepEqual([...emptyFixture.bmp.subarray(offset,offset+3)],[255,255,255],'Blank OCR fixture must contain actual verified white pixels');
+  }
+  const emptyResult=await invoke(screen,'screenshot_select',{taskId:empty.taskId,...blank});assert.equal(emptyResult.state,'failed');assert.equal(requests.length,0,'Blank selection does not call a model');assert.deepEqual(fs.readFileSync(note),written,'Blank selection never writes');await invoke(screen,'screenshot_cancel',{taskId:empty.taskId});
   config.screenshot.previewBeforeSave=false;await invoke(chat,'save_config',{config});
   const automatic=await invoke(chat,'start_screenshot');const autoImage=await invoke(screen,'screenshot_image',{taskId:automatic.taskId});
   const autoFixture=locateFixture(Buffer.from(autoImage.split(',')[1],'base64'));const autoStarted=Date.now();

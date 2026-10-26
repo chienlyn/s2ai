@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
-const {build,renderSource,validatePrivateScript,coreFiles,defaultOverlay} = require('../scripts/build.cjs');
+const acorn = require('acorn');
+const {build,renderSource,validatePrivateScript,assertCoreAssets,coreFiles,defaultOverlay} = require('../scripts/build.cjs');
 const root=path.resolve(__dirname,'..');
 const overlayPath=path.resolve(process.env.CORE_PRO_FRONTEND_OVERLAY || defaultOverlay);
 const coreOnly=process.argv.includes('--core-only') || !fs.existsSync(overlayPath);
@@ -77,6 +78,50 @@ function harness(){
     if(!coreOnly)for(const file of coreFiles.filter(file=>file.endsWith('.js'))){
       assert.equal(hash(fs.readFileSync(path.join(builds.core.directory,file))),hash(fs.readFileSync(path.join(builds.pro.directory,file))),file+' is one implementation');
     }
+  });
+  await check('Core build rejects paid UI and license execution even when hidden',()=>{
+    for(const fragment of ['<section id="panel-modules" hidden></section>','function renderModules(){}',
+      "if(false)invoke('import_module_license')",'<script src="pro-modules.js"></script>',
+      "<script defer src='./pro-backends.js?edition=pro'></script>",
+      '<SCRIPT SRC="../private/PRO-toolbar.js#entry"></SCRIPT>',
+      '<iframe src="screenshot.html"></iframe>']) {
+      assert.throws(()=>assertCoreAssets(new Map([['settings.html',fragment]])),/Private frontend/);
+    }
+    assertCoreAssets(new Map([['modules.js',"const dto={license:{state:'not-applicable'},modules:[{id:'mcp',active:true}]};"]]));
+  });
+  await check('settings structural mutations queue the real autosave and preserve opaque configuration',async()=>{
+    const html=fs.readFileSync(path.join(builds.core.directory,'settings.html'),'utf8');
+    const source=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]).find(text=>text.includes('function scheduleAutoSave'));
+    const tree=acorn.parse(source,{ecmaVersion:'latest'}),functions=new Map(tree.body.filter(node=>node.type==='FunctionDeclaration').map(node=>[node.id.name,source.slice(node.start,node.end)]));
+    const callbacks=[];
+    function visit(node){if(!node||typeof node!=='object')return;if(node.type==='AssignmentExpression'&&node.left.type==='MemberExpression'&&node.left.property.name==='onclick')callbacks.push(source.slice(node.right.start,node.right.end));for(const value of Object.values(node))if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object')visit(value);}
+    visit(tree);
+    const timers=new Map(),payloads=[],field={scrollIntoView(){},focus(){},select(){}},message={};let timerId=0;
+    const cfg={aiProviders:[],promptProfiles:[],actionItems:[{id:'opaque',cli:{command:'keep'},freeformPromptBackup:'opaque-backup',future:{x:1}}],mcpServers:[],futureTop:{preserve:true}};
+    const context=vm.createContext({cfg,document:{querySelector:()=>field,querySelectorAll:()=>[],getElementById:()=>message},window:{},
+      Modules:{permits:value=>!value?.cli},Extensions:{createAction:()=>({id:'new-action',name:'New',enabled:true,prompt:''})},crypto:{randomUUID:()=> 'new'},
+      render(){},renderActions(){},renderProfiles(){},renderMcp(){},clearTimeout:id=>timers.delete(id),setTimeout:callback=>{timers.set(++timerId,callback);return timerId;},
+      invoke:async(command,args)=>{assert.equal(command,'save_config');payloads.push(plain(args.config));}});
+    context.window.parent=context.window;
+    vm.runInContext('let autoSaveTimer=null;\n'+['scheduleAutoSave','save','addAction','addProfile','addProv','delProv','addMcp','delMcp'].map(name=>functions.get(name)).join('\n'),context);
+    async function mutate(code,verify){const before=payloads.length;vm.runInContext(code,context);verify();assert.equal(timers.size,1,'mutation queues save without input/change');const callback=[...timers.values()][0];timers.clear();callback();await Promise.resolve();await Promise.resolve();assert.equal(payloads.length,before+1);assert.deepEqual(payloads.at(-1),plain(cfg));}
+    await mutate('addAction()',()=>assert.equal(cfg.actionItems.length,2));
+    await mutate('addProfile()',()=>assert.equal(cfg.promptProfiles.length,1));
+    await mutate('addProv()',()=>assert.equal(cfg.aiProviders.length,1));
+    await mutate('delProv(0)',()=>assert.equal(cfg.aiProviders.length,0));
+    await mutate('addMcp()',()=>assert.equal(cfg.mcpServers.length,1));
+    await mutate('delMcp(0)',()=>assert.equal(cfg.mcpServers.length,0));
+    context.i=1;context.delta=-1;
+    const reorder=callbacks.find(text=>text.includes('cfg.actionItems.splice(i + delta'));
+    assert.ok(reorder);await mutate('('+reorder+')()',()=>assert.equal(cfg.actionItems[0].id,'new-action'));
+    context.i=0;
+    const removeAction=callbacks.find(text=>text.includes('cfg.actionItems.splice(i, 1)')&&!text.includes('delta'));
+    assert.ok(removeAction);await mutate('('+removeAction+')()',()=>assert.equal(cfg.actionItems.length,1));
+    context.p=cfg.promptProfiles[0];cfg.defaultProfileId=context.p.id;
+    const removeProfile=callbacks.find(text=>text.includes('cfg.promptProfiles.splice'));
+    assert.ok(removeProfile);await mutate('('+removeProfile+')()',()=>{assert.equal(cfg.promptProfiles.length,0);assert.equal(cfg.defaultProfileId,null);});
+    assert.deepEqual(payloads.at(-1).actionItems,[{id:'opaque',cli:{command:'keep'},freeformPromptBackup:'opaque-backup',future:{x:1}}]);
+    assert.deepEqual(payloads.at(-1).futureTop,{preserve:true});
   });
   if(!coreOnly)await check('actual build rejects core handler definitions in private empty injections and additional assets',()=>{
     const fixture=path.join(temp,'invalid-overlay');fs.mkdirSync(path.join(fixture,'frontend'),{recursive:true});

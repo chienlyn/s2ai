@@ -6,10 +6,9 @@
   "source": "registry+https://github.com/rust-lang/crates.io-index",
   "checksum": "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d",
   "lockInputs": [
-    "src-tauri/Cargo.lock",
     "extra-cargo-lock/Cargo.lock"
   ],
-  "scope": "core-cargo-lock-superset-unresolved-features",
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
   "archiveUrl": "https://static.crates.io/crates/spki/spki-0.7.3.crate",
   "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d",
   "license": "Apache-2.0 OR MIT",

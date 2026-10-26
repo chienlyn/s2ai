@@ -78,7 +78,7 @@ async function run(mode) {
   const reservation=http.createServer();
   await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));
   const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
-  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',
+  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11',
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
   delete env.WEBVIEW2_USER_DATA_FOLDER;
   // CWD deliberately differs from the executable directory.
@@ -153,7 +153,7 @@ async function inheritPrevious() {
   const reservation=http.createServer();
   await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));
   const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
-  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',
+  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11',
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
   delete env.WEBVIEW2_USER_DATA_FOLDER;
   child=spawn(path.join(inheritedPackage,'Select2AI.exe'),[],{cwd:inheritedPackage,env,stdio:'ignore'});
@@ -172,7 +172,7 @@ async function inheritPrevious() {
 async function rejectUnwritableRoot() {
   fs.renameSync(portableData,path.join(temp,'saved-portable-data'));
   fs.writeFileSync(portableData,'not a directory');
-  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0'};
+  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11'};
   delete env.WEBVIEW2_USER_DATA_FOLDER;
   child=spawn(exe,[],{cwd:root,env,stdio:['ignore','pipe','pipe']});
   const processOutput={stdout:'',stderr:'',error:null};

@@ -12,8 +12,8 @@ const SCHEMA = 2;
 const ALGORITHM = 'sorted-path-sha256-v1';
 const POLICY = 'git-nonignored-v2';
 const EXCLUDED = ['build-provenance.json'];
-const CONTRACT_FILES = ['src-tauri/src/host_extension.rs', 'src-tauri/src/native_shared.rs', 'src-tauri/src/ai.rs', 'src-tauri/src/session.rs', 'src-tauri/src/request_manager.rs', 'frontend/extension-registry.js', 'frontend/toolbar-controller.js'];
-const IDENTITY_KEYS = ['schemaVersion', 'sourceHashAlgorithm', 'sourcePolicy', 'coreSourceSha256', 'coreRevision', 'assemblySourceSha256', 'assemblyRevision', 'contractHash', 'productVersion', 'edition', 'buildProfile', 'development', 'publicKeySha256'];
+const CONTRACT_FILES = ['src-tauri/src/host_extension.rs', 'src-tauri/src/modules.rs', 'src-tauri/src/native_shared.rs', 'src-tauri/src/ai.rs', 'src-tauri/src/session.rs', 'src-tauri/src/request_manager.rs', 'frontend/extension-registry.js', 'frontend/toolbar-controller.js'];
+const IDENTITY_KEYS = ['schemaVersion', 'sourceHashAlgorithm', 'sourcePolicy', 'coreSourceSha256', 'coreRevision', 'assemblySourceSha256', 'assemblyRevision', 'contractHash', 'productVersion', 'productName', 'edition', 'buildProfile', 'development', 'publicKeySha256'];
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 function git(root, args) { return execFileSync('git', ['--no-optional-locks', '-C', root, ...args], {encoding:'utf8', maxBuffer:64 * 1024 * 1024, windowsHide:true}); }
@@ -107,6 +107,8 @@ function inspectSources({coreRoot, assemblyRoot = coreRoot, edition = 'core', bu
   const assembly = edition === 'core' ? core : sourceSnapshot(assemblyRoot);
   const version = productVersion(coreRoot);
   if (productVersion(assemblyRoot) !== version) throw Error('Core/Pro product version authority mismatch');
+  const productName = edition === 'core' ? 's2ai' : 'Hupomnema';
+  if (json(path.join(assemblyRoot, 'src-tauri/tauri.conf.json')).productName !== productName) throw Error('Product brand does not match assembly edition');
   let publicKeySha256 = null;
   if (edition === 'pro') {
     const cargo = fs.readFileSync(path.join(assemblyRoot, 'src-tauri/Cargo.toml'), 'utf8');
@@ -118,7 +120,7 @@ function inspectSources({coreRoot, assemblyRoot = coreRoot, edition = 'core', bu
     if (key.schemaVersion !== 1 || typeof key.keyId !== 'string' || !key.keyId || /[\r\n]/.test(key.keyId) || typeof key.publicKey !== 'string' || Buffer.from(key.publicKey, 'base64url').length !== 32) throw Error('Invalid assembly license public key');
     publicKeySha256 = hashFile(keyFile);
   }
-  return {schemaVersion:SCHEMA, sourceHashAlgorithm:ALGORITHM, sourcePolicy:POLICY, coreSourceSha256:core.sourceSha256, coreRevision:core.revision, assemblySourceSha256:assembly.sourceSha256, assemblyRevision:assembly.revision, contractHash:contractHash(coreRoot), productVersion:version, edition, buildProfile, development, publicKeySha256};
+  return {schemaVersion:SCHEMA, sourceHashAlgorithm:ALGORITHM, sourcePolicy:POLICY, coreSourceSha256:core.sourceSha256, coreRevision:core.revision, assemblySourceSha256:assembly.sourceSha256, assemblyRevision:assembly.revision, contractHash:contractHash(coreRoot), productVersion:version, productName, edition, buildProfile, development, publicKeySha256};
 }
 function compareSources(before, after) {
   for (const key of IDENTITY_KEYS) if (before[key] !== after[key]) throw Error('Source/build context changed: ' + key + '; rebuild from reviewed inputs');
@@ -130,6 +132,7 @@ function frontendIdentity(options) {
   const manifest = json(manifestPath);
   const edition = options.edition || 'core';
   if (manifest.schemaVersion !== 1 || manifest.edition !== edition || JSON.stringify(manifest.features) !== JSON.stringify(edition === 'pro' ? ['pro'] : [])) throw Error('Frontend build edition/features do not match assembly');
+  if (manifest.productName !== (edition === 'core' ? 's2ai' : 'Hupomnema')) throw Error('Frontend product brand does not match assembly');
   if (!Array.isArray(manifest.assets) || !manifest.assets.length) throw Error('Frontend asset hashes are missing');
   const assetRoot = path.dirname(manifestPath), names = new Set();
   for (const asset of manifest.assets) {
@@ -156,6 +159,7 @@ function validateIdentity(identity) {
   if (!identity || identity.schemaVersion !== SCHEMA || identity.sourceHashAlgorithm !== ALGORITHM || identity.sourcePolicy !== POLICY || IDENTITY_KEYS.some(key => !Object.hasOwn(identity, key)) || !/^[a-f0-9]{64}$/.test(identity.frontendManifestSha256)) throw Error('Executable build identity is missing/invalid');
   for (const key of ['coreSourceSha256','assemblySourceSha256','contractHash']) if (!/^[a-f0-9]{64}$/.test(identity[key])) throw Error('Executable build identity hash is invalid: ' + key);
   if (!['core','pro'].includes(identity.edition) || !['debug','release'].includes(identity.buildProfile) || typeof identity.development !== 'boolean') throw Error('Executable build context is invalid');
+  if (identity.productName !== (identity.edition === 'core' ? 's2ai' : 'Hupomnema')) throw Error('Executable product brand is invalid');
   return identity;
 }
 function readBinaryInfo(exe) {

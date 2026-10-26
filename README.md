@@ -1,14 +1,15 @@
-# Select2AI — native Windows AI desktop assistant
+# s2ai — native Windows AI desktop assistant
 
 Windows x64 desktop assistant built with Rust, Tauri v2 and system WebView2.
-The public core provides selection actions, editable prompts, ordinary API chat,
-Profiles, local history and browser/native context. Advanced workflows are built
-by the separate local `hupomnema-pro` assembly; the core does not include their implementations.
+The public **s2ai** core provides selection actions, editable prompts, ordinary API
+chat, Profiles, local history, browser/native context and free MCP workflows.
+**Hupomnema** is the private advanced assembly over that same base; its local
+Agents, Hermes Bots and Obsidian/OCR implementations live in `../hupomnema-pro`.
 Both remain unsigned local builds, not a newly published release.
 
 Core 用户操作、空白区手势、快捷键、设置与数据导入说明见 [Core 使用指南](README_core.md)。
 
-本轮本地迭代版本为 **0.5.3**：AI 端点、划词动作和 Profiles 使用左侧条目列表、右侧单项详情，窄窗口上下排列，切换保留未保存草稿；保留标准聊天标题栏、空白背景手势及精简文案。共享改动同时用于 Core 和 Pro，两个便携包均附 `README_core.md`。本轮输出目录为 `.amp/in/release-0.5.3/`，不覆盖旧的 0.5.2 平铺版本；构建、联合验证及打包是否通过，以该目录中的交付记录和 Pro 本地 gate 的 `passed.json` 为准，不代表已提交或发布。
+本轮版本 **0.6.2** 收口 s2ai / Hupomnema 产品命名、构建隔离和免费 MCP 的唯一共享实现，保留主从双栏设置、紧凑回答浮窗及既有数据位置。s2ai 不包含高级执行器或专属授权界面；Hupomnema 通过私有组装提供。[本轮记录](docs/releases/v0.6.2.md)列出实现与验收范围，[评估及计划](docs/plans/2026-10-26-project-reality-and-agent-roadmap.md)保留原始证据与后续新功能论证门槛。交付目录为 `.amp/in/release-0.6.2/`；只以当前来源绑定的完整门禁 `passed.json`、实际 EXE 身份和包验证判断完成，不以本文预设通过。
 
 ## Core and Pro builds
 
@@ -24,11 +25,12 @@ $env:TAURI_TEST_EXE=(Resolve-Path src-tauri/target/release/select2ai-tauri.exe).
 node tests/test-core-pro-ui.cjs
 ```
 
-Cargo rebuilds the matching embedded frontend automatically. Pro owns MCP,
-local CLI/Pi/OpenCode, independent Hermes Bots, and Obsidian/screenshot OCR.
-Those Rust implementations and frontend slots live in the adjacent private
-repository; the public app exposes the `HostExtension` assembly contract.
-Pro supplies its own Tauri context/assets and an Ed25519 verification public key.
+Cargo rebuilds the matching embedded frontend automatically. Free MCP transport,
+direct answers and the existing tool loop belong to s2ai and are shared by both
+products. Hupomnema owns local CLI/Pi/OpenCode execution, independent Hermes Bots,
+Obsidian/screenshot OCR, offline licensing and its upgrade policy. Those Rust
+implementations and frontend slots live in the adjacent private repository; the
+public app exposes neutral assembly and data-compatibility contracts.
 No signing private key is read or packaged by either application build.
 
 Installing Pro normally uses the same `Select2AI` data root and first creates
@@ -103,8 +105,13 @@ The cleanup follow-up and its required fresh verification are tracked in the pla
 
 ## Project structure
 
+The Core checkout directory is `s2ai`, adjacent to `hupomnema-pro` and
+`hupomnema-dev-kit`. Pro Cargo dependencies, Rust includes and active scripts use
+this layout. Existing application-data locations and executable names are unchanged;
+historical source pins and build receipts retain their original provenance.
+
 ```text
-select2ai-tauri-next/
+s2ai/
 ├── frontend/              # Frontend sources: pages and shared JS/CSS, kept flat
 ├── src-tauri/             # Rust backend and Tauri configuration
 │   ├── src/               # Rust modules and embedded context.ps1 helper
@@ -243,12 +250,12 @@ out-of-vault paths and existing filenames; absolute `defaultFolder` settings nee
 manual migration. Preview, new session export and vault indexing are not included.
 See [usage, safety and validation](docs/implementation/obsidian-ai-capture.md).
 
-Current source version: **0.5.1**, an unsigned local working-tree iteration.
-It adds a hidden-frame-ready screenshot handshake, silent crosshair selection,
-and independent AI Callout titles sharing the existing action request. No commit,
-tag or GitHub publication is implied. The local delivery target is
-`.amp/in/release-0.5.1/Select2AI-0.5.1-windows-x64-portable.zip`;
-consult its `.sha256` and external `package-verification.json` for actual checks.
+The screenshot and selection-capture sections above describe advanced workflows
+and historical iterations. Current source version is **0.6.2**; current products
+are s2ai (Core) and Hupomnema (Pro). New local delivery output belongs under
+`.amp/in/release-0.6.2/`; old packages and their historical evidence remain intact.
+No commit, tag or GitHub publication is implied. See the current iteration plan
+for boundary requirements and the recorded verification scope.
 
 ## Download and run without installation
 
@@ -832,7 +839,7 @@ in an isolated PowerShell process with a five-second timeout.
 ## Build on tc
 
 ```powershell
-cd C:\Users\chienlyn\dev\select2ai-tauri-next
+cd C:\Users\chienlyn\dev\s2ai
 npm ci                          # local Markdown/Mermaid build dependencies
 cargo tauri dev                  # or: cargo tauri build --no-bundle
 ```
@@ -910,8 +917,8 @@ since the hook deliberately rejects injected Ctrl.
 After building and verifying the current Core release executable:
 
 ```powershell
-.\scripts\package-portable.ps1 -Edition core -OutputDirectory .amp\in\release-0.5.1-core
-node tests\test-portable-package.cjs .amp\in\release-0.5.1-core\Select2AI-0.5.1-core-windows-x64-portable.zip
+.\scripts\package-portable.ps1 -Edition core -OutputDirectory .amp\in\release-0.6.2 -ReceiptPath src-tauri\target\release\build-receipt.json
+node tests\test-portable-package.cjs .amp\in\release-0.6.2\s2ai-0.6.2-core-windows-x64-portable.zip --edition core --receipt src-tauri\target\release\build-receipt.json
 ```
 
 Use a fresh output directory. Core packaging does not require OCR resources and
@@ -927,6 +934,6 @@ assets. A passing local gate does not itself execute or approve external publish
 
 `.github/workflows/build.yml` listens to pushes and pull requests on both `main`
 and `master`, plus manual dispatch. Public CI builds Core only and uploads
-`Select2AI-core-windows-x64-portable`. This describes configuration, not a claim
+`s2ai-core-windows-x64-portable`. This describes configuration, not a claim
 that a remote CI run passed. Interactive Word/UIA, native selection and physical
 desktop verification remain separate; GitHub Releases require separate approval.

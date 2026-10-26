@@ -40,8 +40,9 @@ async function check(label, fn) {
   console.log('PASS ' + label);
 }
 function snapshot(revision = 1, edition = 'pro', enabled = ids) {
-  return {revision, edition, development:false, license:{state:'valid'}, modules:ids.map(id => ({
-    id, name:id, available:true, entitled:true, enabled:enabled.includes(id), active:enabled.includes(id),
+  const moduleIds = edition === 'core' ? ['mcp'] : ids;
+  return {revision, edition, development:false, license:{state:edition === 'core' ? 'not-applicable' : 'valid'}, modules:moduleIds.map(id => ({
+    id, name:id, available:true, entitled:true, enabled:id === 'mcp' || enabled.includes(id), active:id === 'mcp' || enabled.includes(id),
   }))};
 }
 function harness(source, options = {}) {
@@ -67,7 +68,8 @@ function harness(source, options = {}) {
   context.Modules = window.Modules;
   if (buildsForHarness.pro && source === fs.readFileSync(path.join(buildsForHarness.pro,'modules.js'),'utf8') && activeHarnessEdition === 'pro')
     vm.runInContext(fs.readFileSync(path.join(buildsForHarness.pro,'pro-modules.js'),'utf8'),context,{filename:'built/pro-modules.js'});
-  return {store:window.Modules, context, calls, errors,
+  context.ProModules = window.ProModules;
+  return {store:window.Modules, pro:window.ProModules, context, calls, errors,
     emit:value => {
       assert.ok(listeners.has('modules-changed'), 'must subscribe before accepting events');
       listeners.get('modules-changed')({payload:value});
@@ -76,13 +78,14 @@ function harness(source, options = {}) {
 }
 function assertBlocked(store, value) {
   assert.equal(store.permits(value), false);
-  assert.throws(() => store.require(value), /模块/);
+  assert.throws(() => store.require(value), /能力/);
 }
 function verifyBuild(edition, directory, returned) {
   const metadata = JSON.parse(fs.readFileSync(path.join(directory, 'build-variant.json'), 'utf8'));
   assert.deepEqual(metadata, returned, 'inspect metadata actually written to output');
   assert.equal(metadata.schemaVersion, 1);
   assert.equal(metadata.edition, edition);
+  assert.equal(metadata.productName, edition === 'core' ? 's2ai' : 'Hupomnema');
   assert.deepEqual(metadata.features, edition === 'core' ? [] : ['pro']);
   const assets = fs.readdirSync(directory).filter(file => file !== 'build-variant.json').sort().map(file => ({
     path:file, sha256:sha256(fs.readFileSync(path.join(directory, file))),
@@ -93,6 +96,8 @@ function verifyBuild(edition, directory, returned) {
   for (const asset of assets) {
     const text = fs.readFileSync(path.join(directory, asset.path), 'utf8');
     assert.doesNotMatch(text, /@(?:end-)?pro-slot|#if pro|#else|#endif/, asset.path + ' has no unresolved slots');
+    assert.doesNotMatch(text, /__PRODUCT_NAME__/, 'brand resolved in '+asset.path);
+    if (asset.path.endsWith('.html')) assert.match(text, new RegExp('<title>'+metadata.productName+'(?: · [^<]+)?</title>'));
     if (asset.path.endsWith('.html')) inlineScripts += [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].filter(m => m[1].trim()).length;
   }
   assert.ok(inlineScripts > 0, 'build() syntax validation covers nonempty inline scripts');
@@ -118,7 +123,8 @@ function verifyBuild(edition, directory, returned) {
     const coreText = coreAssets.map(file => read('core', file)).join('\n');
     for (const token of ['start_screenshot', 'screenshot_save', 'bot_send', 'create_bot', 'list_opencode_mcp',
       'set_module_enabled', 'import_module_license', 'async function botSend', 'function saveToOb',
-      '签名许可证', '导入许可证', '存到 Obsidian', 'module-license-import', 'screenshot-start']) {
+      '签名许可证', '导入许可证', '存到 Obsidian', 'module-license-import', 'screenshot-start',
+      'tab-modules', 'panel-modules', 'modules-summary', 'modules-list', 'renderModules', 'reasonText', 'ProModules', 'license-expired']) {
       assert.equal(coreText.includes(token), false, 'core excludes private handler/UI: ' + token);
       if (!coreOnly) {
         const proText = proAssets.map(file => read('pro', file)).join('\n');
@@ -134,7 +140,7 @@ function verifyBuild(edition, directory, returned) {
     await check(edition + ': uninitialized fail closed, explicit ready and parent TAURI lookup', async () => {
       const h = harness(source, {parent:true, get:() => snapshot(1, edition)});
       assert.equal(h.store.snapshot, null);
-      assert.deepEqual(plain(h.store.ids), ids);
+      assert.deepEqual(plain(h.store.ids), []);
       for (const id of ids) assert.equal(h.store.active(id), false);
       assertBlocked(h.store, {});
       assertBlocked(h.store, {cli:{}});
@@ -143,8 +149,9 @@ function verifyBuild(edition, directory, returned) {
       assert.equal(h.calls.filter(c => c.command === 'get_modules').length, 1);
       assert.equal(h.store.permits({}), true, 'ordinary API work has no module requirement');
       assert.equal(h.store.require(null), null);
-      assert.equal(typeof h.store.setEnabled, edition === 'pro' ? 'function' : 'undefined');
-      assert.equal(typeof h.store.importLicense, edition === 'pro' ? 'function' : 'undefined');
+      assert.equal(typeof h.pro?.setEnabled, edition === 'pro' ? 'function' : 'undefined');
+      assert.equal(typeof h.pro?.importLicense, edition === 'pro' ? 'function' : 'undefined');
+      assert.deepEqual(plain(h.store.ids), edition === 'core' ? ['mcp'] : ids);
     });
     await check(edition + ': subscribe before fetch, stale event/fetch revision discarded and immutable subscriptions', async () => {
       let resolveInitial;
@@ -197,11 +204,11 @@ function verifyBuild(edition, directory, returned) {
       assert.equal(h.store.permits({...native, mcpServerIds:['application-server']}), edition === 'pro');
       assertBlocked(h.store, {unknown:'mcp', profile:{botId:'bot'}});
     });
-    await check(edition + ': backend flags/edition never produce frontend entitlements', async () => {
-      const h = harness(source);
+    await check(edition + ': generic snapshot flags are authoritative without MCP or edition overrides', async () => {
+      const h = harness(source, {get:() => snapshot(1, edition)});
       await h.store.ready();
       let revision = 2;
-      for (const id of ids.filter(id => id !== 'mcp')) {
+      for (const id of edition === 'core' ? ['mcp'] : ids) {
         for (const flag of ['available', 'entitled', 'enabled', 'active']) {
           const value = snapshot(revision++, edition);
           value.modules.find(row => row.id === id)[flag] = false;
@@ -212,9 +219,13 @@ function verifyBuild(edition, directory, returned) {
       const missing = snapshot(revision++, edition);
       missing.modules = [];
       h.emit(missing);
-      for (const id of ids.filter(id => id !== 'mcp')) assert.equal(h.store.active(id), false);
-      h.emit(snapshot(revision, 'core'));
-      for (const id of ids.filter(id => id !== 'mcp')) assert.equal(h.store.active(id), false, 'core edition overrides claimed active flags');
+      for (const id of ids) assert.equal(h.store.active(id), false, 'absent capability stays unavailable, including MCP');
+      const generic = snapshot(revision++, edition);
+      generic.modules = [{id:'extra-capability',available:true,entitled:true,enabled:true,active:true}];
+      h.emit(generic);
+      assert.equal(h.store.active('extra-capability'), true, 'no hardcoded frontend module catalog');
+      assert.equal(h.store.active('mcp'), false);
+      assertBlocked(h.store, {cli:{}});
     });
     await check(edition + ': invalid event and initial IPC/listen failures refuse execution', async () => {
       const h = harness(source);
@@ -248,6 +259,38 @@ function verifyBuild(edition, directory, returned) {
   if (!coreOnly) {
   const proSource = fs.readFileSync(path.join(builds.pro.directory, 'modules.js'), 'utf8');
   activeHarnessEdition='pro';
+  await check('pro: private license API, three toggles and live rendering follow snapshots',async()=>{
+    const h=harness(proSource,{get:()=>snapshot(1,'pro')});
+    await h.store.ready();
+    assert.deepEqual(plain(h.pro.toggleIds),['local-agents','hermes','obsidian']);
+    const before=h.calls.length;
+    await assert.rejects(h.pro.setEnabled('mcp',false),/模块参数无效/);
+    assert.equal(h.calls.length,before,'free MCP never enters the paid toggle IPC');
+    await h.pro.setEnabled('hermes',false);
+    assert.deepEqual(plain(h.calls.find(call=>call.command==='set_module_enabled').args),{id:'hermes',enabled:false});
+    await h.pro.importLicense('signed-fixture');
+    assert.deepEqual(plain(h.calls.find(call=>call.command==='import_module_license').args),{licenseText:'signed-fixture'});
+    const nodes=new Map();
+    const element=()=>({children:[],dataset:{},value:'',append(...items){this.children.push(...items)},replaceChildren(){this.children=[]}});
+    for(const id of ['modules-summary','modules-list','module-license-result','module-license-file','module-license','module-license-import','add-cli'])nodes.set(id,element());
+    const tabs=['hermes','obsidian'].map(capability=>({...element(),dataset:{capability}}));
+    Object.assign(h.context,{document:{getElementById:id=>nodes.get(id),createElement:element,querySelectorAll:()=>tabs},
+      visibleTabs:()=>['ai','modules'],tab:'ai',setTab(){},refreshConnStatus(){},refreshBots(){}});
+    const settings=fs.readFileSync(path.join(builds.pro.directory,'settings.html'),'utf8');
+    const privateStart=settings.indexOf('const reasonText='),privateEnd=settings.indexOf('Modules.subscribe(snapshot=>',privateStart);
+    assert.ok(privateStart>=0&&privateEnd>privateStart);
+    vm.runInContext(settings.slice(privateStart,privateEnd),h.context,{filename:'built/private-module-ui.js'});
+    h.store.subscribe(value=>h.context.Extensions.call('settings.capabilities',value));
+    assert.match(nodes.get('modules-summary').textContent,/Hupomnema/);
+    assert.deepEqual(nodes.get('modules-list').children.map(label=>label.children[0].dataset.module),['local-agents','hermes','obsidian']);
+    h.emit(snapshot(20,'pro',[]));
+    assert.equal(tabs.every(button=>button.hidden),true,'live disabled snapshot hides capability tabs');
+    assert.equal(nodes.get('modules-list').children.every(label=>label.children[0].checked===false),true);
+    h.emit(snapshot(21,'pro',['hermes']));
+    assert.equal(tabs[0].hidden,false,'live reactivation restores Hermes tab');
+    assert.equal(tabs[1].hidden,true);
+    assert.equal(h.store.active('mcp'),true,'paid switch changes leave free MCP available');
+  });
   await check('pro: module-specific invoke gate, native MCP local-agents only and error-state refusal', async () => {
     const h = harness(proSource, {get:() => snapshot(1, 'pro', [])});
     await h.store.ready();
@@ -323,7 +366,7 @@ function verifyBuild(edition, directory, returned) {
   });
   }
 
-  assert.equal(checks, coreOnly ? 6 : 13, 'all checks for the selected mode must run');
+  assert.equal(checks, coreOnly ? 6 : 14, 'all checks for the selected mode must run');
   fs.writeFileSync(path.join(artifactDirectory, 'result.json'), JSON.stringify({
     passed:true, checks, scope:'Frontend VM/store and build assets only; not backend authorization or real WebView evidence',
     mode:coreOnly ? 'core-only' : 'core/pro', proChecks:coreOnly ? 'not run' : 'passed',

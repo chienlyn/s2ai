@@ -112,9 +112,16 @@ async function harness(obsidian = null, omit = false, extra = {}) {
   const config = { aiProviders: [], mcpServers: [], actionItems: [], promptProfiles: [], ...extra };
   if (!omit) config.obsidian = obsidian;
   const calls = [];
+  let snapshot = moduleSnapshot();
+  const timers = new Map(); let nextTimer = 0;
   const confirmations = [];
   const handlers = {
-    get_modules: moduleSnapshot,
+    get_modules: () => clone(snapshot),
+    set_module_enabled: ({id,enabled}) => {
+      assert.ok(['local-agents','hermes','obsidian'].includes(id), 'Only paid modules have toggles');
+      snapshot = {...snapshot,revision:snapshot.revision+1,modules:snapshot.modules.map(row=>row.id===id?{...row,enabled,active:row.available&&row.entitled&&enabled}:row)};
+    },
+    import_module_license: ({licenseText}) => { assert.equal(licenseText,'fixture signed envelope'); snapshot = {...snapshot,revision:snapshot.revision+1}; },
     get_config: () => clone(config),
     save_config: () => null,
     get_storage_info: () => ({ portable: false, dataDirectory: 'fixture', webviewDirectory: 'fixture' }),
@@ -141,7 +148,8 @@ async function harness(obsidian = null, omit = false, extra = {}) {
     parent: { __TAURI__: { core: { invoke }, event: { listen: () => {} } } },
     confirm: text => { confirmations.push(text); return false; }
   };
-  Object.assign(window, {window,document,console,TextEncoder,setTimeout,clearTimeout,crypto:require('node:crypto').webcrypto,
+  Object.assign(window, {window,document,console,TextEncoder,
+    setTimeout:(callback,delay)=>{const id=++nextTimer;timers.set(id,{callback,delay});return id;},clearTimeout:id=>timers.delete(id),crypto:require('node:crypto').webcrypto,
     Option:function(text, value) { const el = new Element('option'); el.textContent = text; el.value = value; return el; }});
   const context = vm.createContext(window);
   const run = code => vm.runInContext(code, context, { timeout: 1000 });
@@ -151,7 +159,13 @@ async function harness(obsidian = null, omit = false, extra = {}) {
   assert.equal(elements.get('msg').textContent, '', 'Settings startup must succeed');
   const get = id => document.getElementById(id);
   return {
-    run, get, calls, handlers, window, nav, document, confirmations,
+    run, get, calls, handlers, window, nav, document, confirmations, timers,
+    flushAutoSave: async () => {
+      const pending = [...timers].filter(([,timer])=>timer.delay===300);
+      assert.equal(pending.length,1,'Exactly one debounced save must be pending');
+      for(const [id,timer] of pending){timers.delete(id);await timer.callback();}
+      await tick();
+    },
     state: () => JSON.parse(run('JSON.stringify(cfg)')),
     draft: () => JSON.parse(run('JSON.stringify(obsidianDraft())')),
     message: () => get('obsidian-result').textContent,
@@ -187,11 +201,19 @@ function assertBusy(h, busy) {
   assert.match(html, /@media\(max-width:560px\)[^\n]*\.nav \{[^}]*flex-wrap:wrap/);
   assert.match(html, /\.nav button \{ flex:1 1 100px/);
   assert.match(html, /#panel-obsidian \.row \{ flex-wrap:wrap/);
-  assert.match(html, /id="tab-obsidian" role="tab" aria-controls="panel-obsidian"/);
-  assert.match(html, /id="panel-obsidian" role="tabpanel" aria-labelledby="tab-obsidian" hidden/);
-  assert.match(html, /id="obsidian-result"[^>]*role="status"[^>]*aria-live="polite"/);
-  assert.match(html, /id="obsidian-write-result"[^>]*role="status"[^>]*aria-live="polite"/);
-  const panel = html.match(/<section id="panel-obsidian"[^>]*>([\s\S]*?)<\/section>/)[1];
+  const tagAttributes = id => {
+    const tags = [...html.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)].filter(match => [...match[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)].some(attribute => attribute[1] === 'id' && attribute[2] === id));
+    assert.equal(tags.length, 1, 'One actual element must have id '+id);
+    return Object.fromEntries([...tags[0][2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map(attribute => [attribute[1], attribute[2] ?? '']));
+  };
+  const tabAttributes = tagAttributes('tab-obsidian');
+  assert.equal(tabAttributes.role, 'tab'); assert.equal(tabAttributes['aria-controls'], 'panel-obsidian');
+  const panelAttributes = tagAttributes('panel-obsidian');
+  assert.equal(panelAttributes.role, 'tabpanel'); assert.equal(panelAttributes['aria-labelledby'], 'tab-obsidian'); assert.ok(Object.hasOwn(panelAttributes, 'hidden'));
+  for (const id of ['obsidian-result', 'obsidian-write-result']) {
+    const attributes = tagAttributes(id); assert.equal(attributes.role, 'status'); assert.equal(attributes['aria-live'], 'polite');
+  }
+  const panel = html.match(/<section\b(?=[^>]*\bid="panel-obsidian")[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.doesNotMatch(panel, /<h3>Obsidian<\/h3>/);
   for (const id of [...Object.keys(defaults), 'choose', 'check', 'test', 'result', 'write-result']) {
     assert.ok(panel.includes('id="obsidian-' + id + '"'), 'Control must remain inside its tab panel: ' + id);
@@ -207,7 +229,7 @@ function assertBusy(h, busy) {
   for (const hint of ['阶段 3', 'related 索引尚未实现', '新动作默认原文直存', '现有聊天导出仍是旧功能', '外部编辑', 'ACL', '测试文字由后端生成']) assert.ok(html.includes(hint), hint);
   assert.match(html, /id="obsidian-test"[^>]*>测试写入（会修改文件）/);
   assert.match(panel, /id="obsidian-add-action"[^>]*onclick="addObsidianAction\(\)"/);
-  assert.match(panel, /底部点击“保存”后生效/);
+  assert.match(panel, /修改会自动保存/);
 
   const escaped = await harness(null, false, {
     aiProviders:[{id:'"><img src=x onerror=evil()>',name:'<b>注入</b>',baseUrl:'https://example.test',apiKey:'" onfocus="evil()',model:'m'}],
@@ -219,6 +241,30 @@ function assertBusy(h, busy) {
   assert.match(escaped.get('mcps').innerHTML, /&lt;img src=x&gt;/);
 
   const h = await harness();
+  const moduleControls = h.get('modules-list').querySelectorAll('*').filter(element=>element.dataset.module);
+  assert.deepEqual(moduleControls.map(element=>element.dataset.module).sort(),['hermes','local-agents','obsidian'],'Only three paid module toggles are rendered');
+  assert.equal(h.window.Modules.setEnabled,undefined,'Shared facade contains no private mutation API');
+  assert.equal(h.window.Modules.importLicense,undefined,'Shared facade contains no license import API');
+  assert.deepEqual(Array.from(h.window.ProModules.toggleIds),['local-agents','hermes','obsidian']);
+  const localToggle=moduleControls.find(element=>element.dataset.module==='local-agents');
+  localToggle.checked=false;await localToggle.onchange();
+  assert.equal(h.window.Modules.active('local-agents'),false);assert.equal(h.window.Modules.active('mcp'),true);
+  assert.deepEqual(h.calls.find(call=>call.command==='set_module_enabled').args,{id:'local-agents',enabled:false});
+  await h.window.ProModules.setEnabled('local-agents',true);
+  await assert.rejects(h.window.ProModules.setEnabled('mcp',false),/模块参数无效/);
+  h.get('module-license').value='fixture signed envelope';await h.run('importModuleLicense()');
+  assert.equal(h.count('import_module_license'),1);assert.equal(h.get('module-license').value,'');
+  assert.equal(h.get('module-license-result').textContent,'许可证已导入');
+  const auto = await harness();
+  auto.edit('captureNotePath','autosaved/quotes.md');
+  for(const type of ['input','change']) auto.get('content').listeners[type]({target:{closest:()=>null}});
+  assert.equal(auto.count('save_config'),0,'Edits debounce before IPC');
+  await auto.flushAutoSave();
+  assert.equal(auto.count('save_config'),1,'Input/change share one automatic save');
+  assert.equal(auto.calls.find(call=>call.command==='save_config').args.config.obsidian.captureNotePath,'autosaved/quotes.md');
+  assert.equal(auto.get('msg').className,'msg ok','Successful autosave retains status for the error-only footer');
+  auto.get('content').listeners.input({target:{closest:()=>({})}});
+  assert.equal(auto.timers.size,0,'Separately saved panels never schedule shared config saves');
   for (const absolutePath of ['C:\\Vault\\quotes.md', 'C:/Vault/quotes.md', '\\\\server\\share\\quotes.md', '/vault/quotes.md']) {
     assert.equal(h.run('isObsidianAbsolutePath(' + JSON.stringify(absolutePath) + ')'), true, absolutePath);
   }
@@ -519,7 +565,10 @@ function assertBusy(h, busy) {
   assert.deepEqual(local.state().actionItems[0], original[0], 'Never convert existing AI actions');
   const added = local.state().actionItems[1];
   assert.deepEqual(added, {id:added.id, enabled:true, isBuiltIn:false, name:'摘录到 Obsidian', obsidianCapture:{}});
-  assert.equal(local.count('save_config'), 0);
+  assert.equal(local.count('save_config'), 0,'Adding waits for debounced autosave');
+  await local.flushAutoSave();
+  assert.equal(local.count('save_config'), 1,'Adding an Obsidian action schedules an automatic save');
+  assert.deepEqual(local.calls.find(call=>call.command==='save_config').args.config.actionItems[1],added);
   const card = local.get('actions').lastElementChild;
   assert.equal(card.open, true);
   const controls = card.querySelectorAll('*');

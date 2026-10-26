@@ -6,10 +6,9 @@
   "source": "registry+https://github.com/rust-lang/crates.io-index",
   "checksum": "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9",
   "lockInputs": [
-    "src-tauri/Cargo.lock",
     "extra-cargo-lock/Cargo.lock"
   ],
-  "scope": "core-cargo-lock-superset-unresolved-features",
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
   "archiveUrl": "https://static.crates.io/crates/ed25519-dalek/ed25519-dalek-2.2.0.crate",
   "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9",
   "license": "BSD-3-Clause",

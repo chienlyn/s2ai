@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const hooks = new Map(), backends = new Map(), actionKinds = new Map(), toolbars = new Map();
-  const hookNames = new Set(['modules.beforeInvoke','modules.setEnabled','modules.importLicense','settings.actionBackend','settings.obsidian','settings.screenshot','settings.mcp','settings.connection','settings.bots','settings.actionEditor','chat.inBot','chat.pendingBlocksSend','chat.pendingShowsStop','chat.send','chat.stop']);
+  const hookNames = new Set(['modules.beforeInvoke','settings.capabilities','settings.actionBackend','settings.obsidian','settings.screenshot','settings.mcp','settings.connection','settings.bots','settings.actionEditor','chat.inBot','chat.pendingBlocksSend','chat.pendingShowsStop','chat.send','chat.stop']);
   function add(map, name, value) {
     if (typeof name !== 'string' || !name.trim() || map.has(name)) throw Error('Duplicate or invalid extension: '+name);
     map.set(name, value);

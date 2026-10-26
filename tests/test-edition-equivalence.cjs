@@ -72,7 +72,7 @@ async function runPair({coreExe,proExe,scratch,artifacts}) {
       const mode={requests:[],snapshots:{},rendered:{},checks:[]};active=mode;
       report.modes[edition]={...report.modes[edition],...mode,exceptions};
       const logs={stdout:fs.openSync(path.join(artifacts,edition+'-stdout.log'),'wx'),stderr:fs.openSync(path.join(artifacts,edition+'-stderr.log'),'wx')};
-      const childEnv={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',WEBVIEW2_USER_DATA_FOLDER:path.join(directory,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};delete childEnv.TAURI_TEST_SIGNING_KEY;
+      const childEnv={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11',WEBVIEW2_USER_DATA_FOLDER:path.join(directory,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};delete childEnv.TAURI_TEST_SIGNING_KEY;
       const child=spawn(exe,[],{cwd:directory,env:childEnv,stdio:['ignore',logs.stdout,logs.stderr]});let launchError;child.once('error',error=>{launchError=error;});
       try {
         const chat=await connect(port,'chat',sockets,exceptions),action=await connect(port,'action',sockets,exceptions),toolbar=await connect(port,'toolbar',sockets,exceptions);
@@ -80,7 +80,7 @@ async function runPair({coreExe,proExe,scratch,artifacts}) {
         await until(()=>action.evaluate('!!appConfig && typeof activateAction === "function"'),'real action initialization/listeners');
         await chat.ipc('show_chat');
         if(launchError)throw launchError;
-        const modules=await chat.ipc('get_modules');assert.equal(modules.edition,edition);assert.equal(modules.development,false);assert.ok(modules.modules.every(item=>!item.active),'paired base scenario must have all Pro modules off');
+        const modules=await chat.ipc('get_modules');assert.equal(modules.edition,edition);assert.equal(modules.development,false);assert.equal(modules.modules.find(item=>item.id==='mcp').active,true);assert.ok(modules.modules.filter(item=>item.id!=='mcp').every(item=>!item.active),'paired base scenario must have all Pro modules off');
         await until(()=>toolbar.evaluate('!!window.ToolbarController?.searchUrl'),'production toolbar controller');
         mode.toolbarUrl=await toolbar.evaluate(`ToolbarController.searchUrl('Fixture|https://example.invalid/?q={{queryString}}&again={{queryString}}','  中文 / a?&  ')`);
         assert.equal(mode.toolbarUrl,'https://example.invalid/?q=%E4%B8%AD%E6%96%87%20%2F%20a%3F%26&again=%E4%B8%AD%E6%96%87%20%2F%20a%3F%26');

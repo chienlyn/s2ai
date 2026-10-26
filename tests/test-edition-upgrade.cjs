@@ -118,7 +118,7 @@ async function start(edition, phase) {
   assert.equal(running,undefined,'prior test child has exited');
   const port=await reservePort();
   const launch={edition,phase,port,logs:[],errors:[],stdout:'',stderr:''};result.launches.push(launch);
-  const env={...process.env,APPDATA:result.roaming,LOCALAPPDATA:result.local,SELECT2AI_CONTEXT_PORT:'0',
+  const env={...process.env,APPDATA:result.roaming,LOCALAPPDATA:result.local,SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11',
     WEBVIEW2_USER_DATA_FOLDER:result.webview,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
   const child=spawn(result.executables[edition].copy,[],{cwd:result.temp,env,stdio:['ignore','pipe','pipe']});
   running={child,port,launch};launch.pid=child.pid;
@@ -129,7 +129,7 @@ async function start(edition, phase) {
   await until(()=>page.evaluate('!!window.__TAURI__?.core?.invoke && !!window.Modules?.snapshot'),'chat initialization');
   const storage=await page.ipc('get_storage_info');assert.equal(storage.portable,false);
   assert.equal(path.resolve(storage.dataDirectory),result.data);assert.equal(path.resolve(storage.webviewDirectory),result.webview);
-  const modules=await page.ipc('get_modules');assert.equal(modules.edition,edition);assert.ok(modules.modules.every(module=>!module.active),'fixture must not execute Pro modules');
+  const modules=await page.ipc('get_modules');assert.equal(modules.edition,edition);assert.equal(modules.modules.find(module=>module.id==='mcp').active,true);assert.ok(modules.modules.filter(module=>module.id!=='mcp').every(module=>!module.active),'fixture must not execute Pro modules');
   launch.modules=modules;return page;
 }
 async function stop() {

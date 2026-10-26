@@ -6,10 +6,9 @@
   "source": "registry+https://github.com/rust-lang/crates.io-index",
   "checksum": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3",
   "lockInputs": [
-    "src-tauri/Cargo.lock",
     "extra-cargo-lock/Cargo.lock"
   ],
-  "scope": "core-cargo-lock-superset-unresolved-features",
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
   "archiveUrl": "https://static.crates.io/crates/curve25519-dalek-derive/curve25519-dalek-derive-0.1.1.crate",
   "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3",
   "license": "MIT/Apache-2.0",

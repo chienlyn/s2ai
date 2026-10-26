@@ -29,7 +29,8 @@ const versionConfig = path.resolve(options['--version-config'] || path.join(asse
 const expectedExe = path.resolve(options['--exe'] || path.join(assemblyRoot, 'src-tauri/target/release', edition==='pro'?'hupomnema-pro.exe':'select2ai-tauri.exe'));
 const metadataPath = path.resolve(options['--frontend-metadata'] || path.join(assemblyRoot, 'dist/build-variant.json'));
 const version = JSON.parse(fs.readFileSync(versionConfig, 'utf8').replace(/^\uFEFF/, '')).version;
-const name = `Hupomnema-${version}-${edition}-windows-x64-portable`;
+const productName = edition === 'core' ? 's2ai' : 'Hupomnema';
+const name = `${productName}-${version}-${edition}-windows-x64-portable`;
 assert.equal(path.basename(zip), name + '.zip');
 const scratch = path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT || process.env.TAURI_TEST_ARTIFACT_DIR || path.join(root, '.amp/in'));
 fs.mkdirSync(scratch, { recursive: true });
@@ -52,6 +53,7 @@ try {
   const pkg = path.join(extraction, name), exe = path.join(pkg, 'Select2AI.exe');
   const build = json(path.join(pkg, 'BUILD.json'));
   assert.equal(build.schemaVersion, 2); assert.equal(build.version, version); assert.equal(build.edition, edition);
+  assert.equal(build.productName, productName); assert.equal(build.identity.productName, productName);
   assert.equal(build.configuration, 'release (unsigned)');
   assert.deepEqual(build.executable, { path: 'Select2AI.exe', sha256: sha(exe) });
   assert.equal(sha(exe), sha(expectedExe), 'Packaged EXE equals the specified tested build');
@@ -100,13 +102,14 @@ try {
   const frontend = json(packagedMetadata);
   assert.deepEqual(build.frontend.metadata, frontend);
   assert.equal(frontend.schemaVersion, 1); assert.equal(frontend.edition, edition);
+  assert.equal(frontend.productName, productName);
   assert.deepEqual(frontend.features, edition === 'core' ? [] : ['pro']);
   assert.deepEqual(build.features, frontend.features); assert.equal(build.featuresScope, 'frontend');
   const featureMarkers = markers(binary, /SELECT2AI_FEATURES_([a-z0-9,-]*)_END/g);
   assert.equal(featureMarkers.length, 1);
   assert.deepEqual(build.cargoFeatures, featureMarkers[0].split(',').filter(Boolean), 'Actual Rust features are recorded');
   if (edition === 'core') assert.deepEqual(build.cargoFeatures, []);
-  else assert.ok(build.cargoFeatures.some(feature => ['mcp', 'local-agents', 'hermes', 'obsidian', 'pro'].includes(feature)));
+  else assert.deepEqual(build.cargoFeatures, ['local-agents', 'hermes', 'obsidian']);
   const assetPaths = new Set();
   assert.ok(frontend.assets.length > 0);
   for (const asset of frontend.assets) {

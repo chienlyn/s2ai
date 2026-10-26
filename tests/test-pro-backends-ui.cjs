@@ -62,7 +62,7 @@ async function connect(port) {
 }
 function signedLicense() {
   const now=Math.floor(Date.now()/1000);
-  const bytes=Buffer.from(JSON.stringify({schemaVersion:1,product:'hupomnema-pro',subject:'isolated backend UI fixture',issuedAt:now-30,expiresAt:now+3600,modules:['mcp','local-agents','hermes','obsidian']}));
+  const bytes=Buffer.from(JSON.stringify({schemaVersion:1,product:'hupomnema-pro',subject:'isolated backend UI fixture',issuedAt:now-30,expiresAt:now+3600,modules:['local-agents','hermes','obsidian']}));
   return JSON.stringify({payload:bytes.toString('base64url'),signature:crypto.sign(null,bytes,fs.readFileSync(process.env.TAURI_TEST_SIGNING_KEY)).toString('base64url'),keyId:'local-v1'});
 }
 function alive(pid) {try{process.kill(pid,0);return true;}catch(error){if(error.code==='ESRCH')return false;throw error;}}
@@ -115,7 +115,7 @@ function alive(pid) {try{process.kill(pid,0);return true;}catch(error){if(error.
   fs.writeFileSync(path.join(data,'config.json'),JSON.stringify(config));
   const executable=path.join(temp,'Select2AI.exe');fs.copyFileSync(process.env.TAURI_TEST_EXE,executable);
   const reservation=http.createServer();await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
-  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',WEBVIEW2_USER_DATA_FOLDER:path.join(temp,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
+  const env={...process.env,APPDATA:roaming,LOCALAPPDATA:local,SELECT2AI_CONTEXT_PORT:'0',TAURI_TEST_HOTKEY:'Control+Shift+F11',WEBVIEW2_USER_DATA_FOLDER:path.join(temp,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port}`};
   for(const key of ['OPENAI_API_KEY','CLIPROXY_API_KEY','ANTHROPIC_API_KEY','TAURI_TEST_SIGNING_KEY'])delete env[key];
   app=spawn(executable,[],{env,stdio:['ignore','pipe','pipe']});
   app.stdout.on('data',chunk=>appOutput.push(chunk.toString()));app.stderr.on('data',chunk=>appOutput.push(chunk.toString()));
@@ -124,7 +124,7 @@ function alive(pid) {try{process.kill(pid,0);return true;}catch(error){if(error.
   const ipc=(command,args={})=>evaluate(`window.__TAURI__.core.invoke(${JSON.stringify(command)},${JSON.stringify(args)})`);
   assert.equal((await ipc('get_modules')).edition,'pro');
   const licensed=await ipc('import_module_license',{licenseText:signedLicense()});assert.equal(licensed.license.state,'valid');
-  for(const id of ['mcp','local-agents'])await ipc('set_module_enabled',{id,enabled:true});
+  await ipc('set_module_enabled',{id:'local-agents',enabled:true});
   await evaluate('window.backendEvents=[];window.artifactEvents=[];Promise.all([window.__TAURI__.event.listen("ai-event",e=>window.backendEvents.push(e.payload)),window.__TAURI__.event.listen("artifacts-changed",e=>window.artifactEvents.push(e.payload))])');
   const events=id=>evaluate(`window.backendEvents.filter(e=>e.requestId===${JSON.stringify(id)}).map(e=>e.event)`);
   const settled=async id=>until(async()=>{const all=await events(id);return all.some(e=>e.type==='done'||e.type==='error')&&all;},id+' settled');
@@ -214,13 +214,6 @@ function alive(pid) {try{process.kill(pid,0);return true;}catch(error){if(error.
   checks.push('API+HTTP MCP two-round tool loop uses frozen request server snapshot');
   // Gates run before reserve/append, including stored snapshots, with no fallback.
   const counts={api:requests.length,mcp:mcpCalls.length,stdio:fs.readFileSync(stdioLog,'utf8')};
-  await ipc('set_module_enabled',{id:'mcp',enabled:false});
-  for(const id of ['direct-session','tool-session']) {
-    const before=await session(id);
-    await assert.rejects(send(id,'blocked-'+id,'must not append'));
-    assert.deepEqual((await session(id)).messages,before.messages);
-    assert.deepEqual(await events('blocked-'+id),[]);
-  }
   await ipc('set_module_enabled',{id:'local-agents',enabled:false});
   for(const id of [uiSession,'cli-action-session']) {
     const before=await session(id);
@@ -229,7 +222,7 @@ function alive(pid) {try{process.kill(pid,0);return true;}catch(error){if(error.
     assert.deepEqual(await events('blocked-'+id),[]);
   }
   assert.equal(requests.length,counts.api);assert.equal(mcpCalls.length,counts.mcp);assert.equal(fs.readFileSync(stdioLog,'utf8'),counts.stdio);
-  checks.push('Disabled MCP/CLI reject stored backends before history append; no events/fallback');
+  checks.push('Disabled CLI rejects stored backends before history append; no events/fallback');
   await ipc('set_module_enabled',{id:'local-agents',enabled:true});
   await send('hang-session','hang-request','hang fixture',{profileId:'hang'});
   await until(()=>fs.existsSync(pidFile),'CLI descendant PID evidence');

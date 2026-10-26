@@ -58,7 +58,6 @@ pub mod request_manager;
 pub mod native_process;
 pub mod native_dialog;
 pub mod modules;
-pub mod entitlement;
 mod host_extension;
 pub use host_extension::{HostExtension, AssemblyOptions, BackendRequest, BackendResult};
 
@@ -81,6 +80,7 @@ pub struct AppState {
     pub mcp: mcp::McpManager,
     pub modules: Arc<modules::ModuleManager>,
     pub extension: Option<Arc<dyn HostExtension>>,
+    pub product_name: &'static str,
     context: context::ContextBridge,
 }
 
@@ -561,8 +561,7 @@ fn save_config(
     config: serde_json::Value,
 ) -> Result<(), String> {
     let snapshot = state.modules.get_snapshot()?;
-    let mut editable: Vec<&str> = snapshot.modules.iter().filter(|m| m.active).map(|m| m.id.as_str()).collect();
-    if !editable.contains(&"mcp") { editable.push("mcp"); }
+    let editable: Vec<&str> = snapshot.modules.iter().filter(|m| m.active).map(|m| m.id.as_str()).collect();
     let saved = config::save_with_validation(&config_path(), &config, &editable, |candidate| {
         if editable.contains(&"obsidian") {
             if let Some(extension) = &state.extension { extension.validate_config(candidate)?; }
@@ -998,7 +997,9 @@ fn prepare_message_action_inner(
         Some(p) => p,
         None => selected_profile(&cfg, profile_id.as_deref())?,
     };
-    build_message_action(&cfg, profile, session_id, action_id, selected_text)
+    let prepared = build_message_action(&cfg, profile, session_id, action_id, selected_text)?;
+    validate_answer_policy(&state.modules, state.extension.is_some(), Some(&prepared.action_context), None, false)?;
+    Ok(prepared)
 }
 
 fn build_message_action(
@@ -1364,7 +1365,7 @@ async fn chat_send(
     {
         return Err("AI 未配置".into());
     }
-    if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() { state.modules.require("local-agents")?; }
+    validate_answer_policy(&state.modules, state.extension.is_some(), action_context.as_ref(), profile.as_ref(), native_session.is_some())?;
     let mcp_ids: Vec<String> = action_context.as_ref().map(|a| a.mcp_server_ids.clone()).or_else(|| profile.as_ref().map(|p| p.mcp_server_ids.clone())).unwrap_or_default();
     let pi_request = Some(Arc::new(state.pi.reserve(&session_id, &request_id)?));
     if let Some(model) = profile
@@ -1616,9 +1617,10 @@ pub fn suppress_selection() {
     CTRL_STATE.store(-1, Ordering::SeqCst);
 }
 
-fn startup_error(error: &str) {
+fn startup_error(product_name: &str, error: &str) {
     let wide: Vec<u16> = error.encode_utf16().chain(Some(0)).collect();
-    unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None, windows::core::PCWSTR(wide.as_ptr()), windows::core::w!("Hupomnema 启动失败"), windows::Win32::UI::WindowsAndMessaging::MB_OK | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR); }
+    let title: Vec<u16> = format!("{product_name} 启动失败").encode_utf16().chain(Some(0)).collect();
+    unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None, windows::core::PCWSTR(wide.as_ptr()), windows::core::PCWSTR(title.as_ptr()), windows::Win32::UI::WindowsAndMessaging::MB_OK | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR); }
 }
 fn selection_active(app: &AppHandle) -> bool {
     app.state::<AppState>().extension.as_ref().is_some_and(|extension| extension.selection_active())
@@ -1628,7 +1630,24 @@ fn require_action(policy: &modules::ModuleManager, item: &ai::ActionItem) -> Res
     if item.pi.is_some() || item.opencode.is_some() || item.cli.is_some() { policy.require("local-agents")?; }
     Ok(())
 }
-fn reconcile_modules(app: &AppHandle) -> Result<modules::ModuleSnapshot,String> {
+
+/// Inspect preserved snapshots before reserving work or appending user history.
+fn validate_answer_policy(policy: &modules::ModuleManager, has_extension: bool, action: Option<&ai::ActionContext>, profile: Option<&ai::PromptProfile>, has_native_session: bool) -> Result<(), String> {
+    let native = action.map(|a| a.pi.is_some() || a.opencode.is_some() || a.cli.is_some())
+        .unwrap_or_else(|| profile.is_some_and(|p| p.pi.is_some() || p.opencode.is_some() || p.cli.is_some()));
+    let snapshot = action.and_then(|a| a.action_snapshot.as_ref());
+    if snapshot.is_some_and(|a| a.obsidian_capture.is_some()) {
+        return Err("Obsidian 摘录不能作为 AI 会话执行".into());
+    }
+    let snapshot_native = snapshot.is_some_and(|a| a.pi.is_some() || a.opencode.is_some() || a.cli.is_some());
+    if native || snapshot_native || has_native_session {
+        policy.require("local-agents")?;
+        if !has_extension { return Err("此构建未提供请求的执行后端；未回退到 API".into()); }
+        if !native { return Err("历史本地后端配置不完整；未回退到 API".into()); }
+    }
+    Ok(())
+}
+pub fn reconcile_modules(app: &AppHandle) -> Result<modules::ModuleSnapshot,String> {
     let state = app.state::<AppState>();
     let snapshot = state.modules.get_snapshot()?;
     let cfg = state.config.lock().unwrap().clone();
@@ -1640,49 +1659,29 @@ fn reconcile_modules(app: &AppHandle) -> Result<modules::ModuleSnapshot,String> 
 }
 #[tauri::command]
 fn get_modules(app: AppHandle) -> Result<modules::ModuleSnapshot,String> { app.state::<AppState>().modules.get_snapshot() }
-#[tauri::command]
-fn set_module_enabled(app: AppHandle, id: String, enabled: bool) -> Result<modules::ModuleSnapshot,String> {
-    app.state::<AppState>().modules.set_enabled(&id, enabled)?;
-    reconcile_modules(&app)
-}
-#[tauri::command]
-fn import_module_license(app: AppHandle, license_text: String) -> Result<modules::ModuleSnapshot,String> {
-    app.state::<AppState>().modules.import_license(&license_text)?;
-    reconcile_modules(&app)
-}
 fn is_core_command(command: &str) -> bool {
     if matches!(command, "inspect_data_import" | "stage_data_import" | "list_mcp_tools" | "call_mcp_tool" | "test_mcp_server") { return true; }
-    matches!(command, "start_hook" | "show_toolbar" | "hide_toolbar" | "resize_toolbar" | "hide_action" | "set_action_pinned" | "show_action" | "toggle_action" | "get_selection" | "get_context_status" | "get_config" | "get_storage_info" | "config_migration_hint" | "choose_config_folder" | "inspect_config_import" | "import_config" | "open_data_directory" | "get_shortcut_error" | "run_action" | "prepare_message_action" | "run_message_action" | "get_message_tasks" | "show_chat" | "new_session" | "list_sessions" | "get_session" | "list_artifacts" | "read_artifact" | "read_artifact_image" | "open_artifact" | "delete_session" | "chat_send" | "stop_pi" | "write_clipboard" | "open_search" | "save_config" | "show_settings" | "test_provider" | "get_modules" | "set_module_enabled" | "import_module_license")
+    matches!(command, "start_hook" | "show_toolbar" | "hide_toolbar" | "resize_toolbar" | "hide_action" | "set_action_pinned" | "show_action" | "toggle_action" | "get_selection" | "get_context_status" | "get_config" | "get_storage_info" | "config_migration_hint" | "choose_config_folder" | "inspect_config_import" | "import_config" | "open_data_directory" | "get_shortcut_error" | "run_action" | "prepare_message_action" | "run_message_action" | "get_message_tasks" | "show_chat" | "new_session" | "list_sessions" | "get_session" | "list_artifacts" | "read_artifact" | "read_artifact_image" | "open_artifact" | "delete_session" | "chat_send" | "stop_pi" | "write_clipboard" | "open_search" | "save_config" | "show_settings" | "test_provider" | "get_modules")
 }
 pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
+    let product_name = options.product_name.unwrap_or("s2ai");
     if let Err(error) = storage::initialize(&context.config().identifier) {
-        let wide: Vec<u16> = error.encode_utf16().chain(Some(0)).collect();
-        unsafe {
-            windows::Win32::UI::WindowsAndMessaging::MessageBoxW(
-                None,
-                windows::core::PCWSTR(wide.as_ptr()),
-                windows::core::w!("Hupomnema 启动失败"),
-                windows::Win32::UI::WindowsAndMessaging::MB_OK
-                    | windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR,
-            );
-        }
+        startup_error(product_name, &error);
         return;
     }
-    let data_guard = match data_import::acquire_data_root_lock(&storage::current().data_directory) {
-        Ok(guard) => guard, Err(error) => { startup_error(&error); return; }
+    let root = &storage::current().data_directory;
+    let data_guard = match data_import::acquire_data_root_lock(root) {
+        Ok(guard) => guard, Err(error) => { startup_error(product_name, &error); return; }
     };
-    if let Err(error) = data_import::apply_staged_import_locked(&storage::current().data_directory, &data_guard) { startup_error(&error); return; }
-    let compiled = options.compiled.unwrap_or_else(modules::CompiledModules::from_cfg);
-    if compiled.mcp || compiled.local_agents || compiled.hermes || compiled.obsidian {
-        if let Err(error) = storage::backup_before_pro_upgrade() { startup_error(&error); return; }
-    }
-    let verifier = match options.verifier.map(Ok).unwrap_or_else(entitlement::LicenseVerifier::from_embedded_key) {
-        Ok(value) => value, Err(error) => { startup_error(&error); return; }
-    };
-    let modules = match modules::ModuleManager::new(&storage::current().data_directory, compiled, verifier) {
-        Ok(value) => Arc::new(value), Err(error) => { startup_error(&error); return; }
-    };
-    dbg_log(if compiled.mcp || compiled.local_agents || compiled.hermes || compiled.obsidian { "Pro assembly" } else { "Core assembly" });
+    if let Err(error) = data_import::apply_staged_import_locked(root, &data_guard) { startup_error(product_name, &error); return; }
+    let provider = if let Some(extension) = &options.extension {
+        if let Err(error) = extension.before_open(root) { startup_error(product_name, &error); return; }
+        match extension.capability_provider(root) {
+            Ok(provider) => provider,
+            Err(error) => { startup_error(product_name, &error); return; }
+        }
+    } else { None };
+    let modules = Arc::new(modules::ModuleManager::new(provider));
     // Create the configured diagnostics window ourselves so it cannot open a
     // default WebView profile before portable storage has been applied.
     let main_window = context
@@ -1727,6 +1726,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
         mcp,
         modules,
         extension: options.extension,
+        product_name,
         context: context::ContextBridge::start(
             std::env::var("SELECT2AI_CONTEXT_PORT")
                 .ok()
@@ -1783,8 +1783,6 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
             show_settings,
             test_provider,
             get_modules,
-            set_module_enabled,
-            import_module_license,
             list_mcp_tools,
             call_mcp_tool,
             test_mcp_server,
@@ -1832,7 +1830,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                 "toolbar",
                 tauri::WebviewUrl::App("toolbar.html".into()),
             )
-            .title("Hupomnema Toolbar")
+            .title(format!("{product_name} Toolbar"))
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(280.0, 44.0)
             .decorations(false)
@@ -1848,7 +1846,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                 "action",
                 tauri::WebviewUrl::App("action.html".into()),
             )
-            .title("Hupomnema")
+            .title(product_name)
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(500.0, 400.0)
             .decorations(false)
@@ -1860,7 +1858,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                 "chat",
                 tauri::WebviewUrl::App("chat.html".into()),
             )
-            .title("Hupomnema Chat")
+            .title(format!("{product_name} Chat"))
             .data_directory(storage::current().webview_directory.clone())
             .inner_size(700.0, 540.0)
             .decorations(true)
@@ -1890,7 +1888,7 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
                         .cloned()
                         .ok_or("tray icon unavailable")?,
                 )
-                .tooltip("Hupomnema")
+                .tooltip(product_name)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -1945,6 +1943,50 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, options: AssemblyOptions) {
 mod hook_tests {
     use super::*;
     use windows::Win32::UI::WindowsAndMessaging::KBDLLHOOKSTRUCT_FLAGS;
+
+    #[test]
+    fn preserved_advanced_routes_are_rejected_before_history_writes() {
+        let policy = modules::ModuleManager::new(None);
+        let root = std::env::temp_dir().join(format!("base-policy-{}-{}", std::process::id(), now_ms()));
+        let store = session::SessionStore::open_at(&root.join("sessions.db")).unwrap();
+        for (index, field) in ["pi", "opencode", "cli"].into_iter().enumerate() {
+            let mut value = serde_json::json!({"id":"legacy","systemPrompt":"","actionIds":[]});
+            value[field] = serde_json::json!({"launcher":"fixture","profileDirectory":"fixture","model":"fixture"});
+            let profile: ai::PromptProfile = serde_json::from_value(value).unwrap();
+            let id = format!("rejected-{index}");
+            let result = validate_answer_policy(&policy, false, None, Some(&profile), false);
+            assert!(result.is_err(), "{field} must fail closed");
+            if result.is_ok() {
+                store.append(&id, "chat", &[session::ChatMessage { role: "user".into(), content: "must not persist".into() }]).unwrap();
+            }
+            assert!(store.get(&id).unwrap().is_none());
+        }
+        let item: ai::ActionItem = serde_json::from_value(serde_json::json!({"id":"capture","name":"capture","enabled":true,"obsidianCapture":{}})).unwrap();
+        assert!(require_action(&policy, &item).is_err());
+        assert!(validate_answer_policy(&policy, false, None, None, true).is_err());
+        let free: ai::ActionContext = serde_json::from_value(serde_json::json!({"selectedText":"x","mcpServerIds":[],"retrieval":null,"mcpAnswer":{"serverId":"free","toolName":"answer","arguments":{}}})).unwrap();
+        validate_answer_policy(&policy, false, Some(&free), None, false).unwrap();
+        struct ExtensionPolicy;
+        impl modules::CapabilityProvider for ExtensionPolicy {
+            fn get_snapshot(&self) -> Result<modules::ModuleSnapshot, String> {
+                let mut snapshot = modules::ModuleManager::new(None).get_snapshot()?;
+                let mut status = modules::free_mcp_status();
+                status.id = "local-agents".into();
+                snapshot.modules.push(status);
+                Ok(snapshot)
+            }
+        }
+        let configured = modules::ModuleManager::new(Some(Arc::new(ExtensionPolicy)));
+        let profile: ai::PromptProfile = serde_json::from_value(serde_json::json!({"id":"legacy","pi":{}})).unwrap();
+        assert!(validate_answer_policy(&configured, false, None, Some(&profile), false).is_err());
+        validate_answer_policy(&configured, true, None, Some(&profile), false).unwrap();
+        assert!(is_core_command("list_mcp_tools"));
+        assert!(is_core_command("call_mcp_tool"));
+        assert!(!is_core_command("set_module_enabled"));
+        assert!(!is_core_command("import_module_license"));
+        drop(store);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     #[ignore = "opens WPF source and temporarily uses clipboard; run on Windows desktop"]

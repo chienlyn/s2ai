@@ -1,6 +1,6 @@
-# Select2AI portable preview — Windows x64
+# s2ai / Hupomnema portable — Windows x64
 
-Current source version: **0.5.1**, an unsigned local iteration.
+Current source version: **0.6.2**, an unsigned local iteration.
 No commit, tag or GitHub publication is implied. Verification details are recorded
 in the external package-verification report and this delivery's summary.
 Exit the previous version from its tray before starting this one. Keep existing
@@ -8,9 +8,9 @@ configuration/history backed up; no data is bundled with the download.
 
 ## 当前 Core / Pro 边界
 
-公开 Core 提供划词动作、普通 API 聊天、配置和本地历史；MCP、本地代理、Hermes、Obsidian 和截图 OCR 属于私有 Pro 组装。下文高级功能与旧包记录描述历史 Pro-capable 预览，不表示当前 Core 包包含这些能力。
+公开 s2ai（Core）提供划词动作、普通 API 聊天、Profiles、本地历史、上下文及免费 MCP；私有 Hupomnema（Pro）复用同一底座，另含本地 Agents、Hermes、Obsidian 和截图 OCR。高级执行器、授权界面及升级策略仅由私有组装提供；被动配置/历史兼容不启用这些功能。下文高级能力与旧包记录仅适用于相应历史或高级版本。
 
-当前构建 / 打包入口以 [README](../README.md#core-and-pro-builds) 为准；本机双版门禁与已记录证据见 [模块化计划](plans/2026-10-23-core-pro-modularization.md#七持续对齐三项约束实施本轮)。Core 不附带 OCR runtime；只有 Pro 打包需要相应固定资源。历史包路径保留作记录，不代表新双版本包已生成或发布。
+当前构建 / 打包入口以 [README](../README.md#core-and-pro-builds) 为准；0.6.2 的实现范围与验收要求见 [本轮计划](plans/2026-10-26-project-reality-and-agent-roadmap.md)。s2ai 不附带 OCR runtime；只有 Hupomnema 打包需要相应固定资源。两产品继续使用原有 Select2AI 数据位置和应用 identifier，名称变化不会搬迁数据；历史包路径保留，不代表新包已验证或发布。
 
 
 ## 截图识别与摘录（0.5.1）

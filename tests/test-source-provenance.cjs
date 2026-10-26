@@ -27,13 +27,13 @@ function init(root, pro = false) {
   fs.mkdirSync(root, {recursive:true}); git(root, ['init','--quiet']);
   put(root, '.gitignore', 'target/\ndist/\n.amp/\n*.key\n*.pem\n.userdata/\n');
   put(root, 'src-tauri/Cargo.toml', '[package]\nname = "fixture"\nversion = "0.5.1"\nedition = "2021"\n\n[dependencies]\n' + (pro ? 'select2ai-core = { package = "select2ai-tauri", path = "../../core/src-tauri" }\n' : ''));
-  put(root, 'src-tauri/tauri.conf.json', JSON.stringify({version:'0.5.1'}));
+  put(root, 'src-tauri/tauri.conf.json', JSON.stringify({version:'0.5.1',productName:pro?'Hupomnema':'s2ai'}));
   put(root, 'README.md', 'Reviewed source including docs\n');
   put(root, 'scripts/provenance-tool-input.cjs', '// wrapper/tool input\n');
   if (!pro) for (const name of p.CONTRACT_FILES) put(root, name, '// contract fixture ' + name + '\n');
   else put(root, 'license-public.json', JSON.stringify({schemaVersion:1,keyId:'fixture-public',publicKey:Buffer.alloc(32,7).toString('base64url')}));
   put(root, 'dist/app.js', '// frontend\n');
-  put(root, 'dist/build-variant.json', JSON.stringify({schemaVersion:1,edition:pro?'pro':'core',features:pro?['pro']:[],assets:[{path:'app.js',sha256:p.hashFile(path.join(root,'dist/app.js'))}]}));
+  put(root, 'dist/build-variant.json', JSON.stringify({schemaVersion:1,edition:pro?'pro':'core',productName:pro?'Hupomnema':'s2ai',features:pro?['pro']:[],assets:[{path:'app.js',sha256:p.hashFile(path.join(root,'dist/app.js'))}]}));
   git(root, ['add','.']);
   git(root, ['-c','user.name=Provenance Fixture','-c','user.email=fixture@invalid','commit','--quiet','-m','fixture']);
 }
@@ -96,6 +96,12 @@ try {
   test('assembly source and license public key cannot be mixed',()=>{
     mutate(pro,'README.md','wrong assembly',()=>assert.throws(()=>p.verifyBinary({...proContext,exe:proExe}),/Source\/build context changed/));
     mutate(pro,'license-public.json',JSON.stringify({schemaVersion:1,keyId:'other',publicKey:Buffer.alloc(32,9).toString('base64url')}),()=>assert.throws(()=>p.verifyBinary({...proContext,exe:proExe}),/Source\/build context changed/));
+  });
+  test('edition product brand is mandatory in source, frontend and executable identities',()=>{
+    assert.throws(()=>p.validateIdentity({...identity(coreContext),productName:'Hupomnema'}),/product brand/);
+    mutate(pro,'src-tauri/tauri.conf.json',JSON.stringify({version:'0.5.1',productName:'Hupomnema Pro'}),()=>assert.throws(()=>p.inspectSources(proContext),/Product brand/));
+    const frontend=JSON.parse(fs.readFileSync(path.join(pro,'dist/build-variant.json'),'utf8'));
+    mutate(pro,'dist/build-variant.json',JSON.stringify({...frontend,productName:'s2ai'}),()=>assert.throws(()=>p.frontendIdentity(proContext),/product brand/));
   });
   test('frontend manifest and asset mismatches fail even with unchanged source',()=>{
     mutate(pro,'dist/build-variant.json',fs.readFileSync(path.join(pro,'dist/build-variant.json'),'utf8')+'\n',()=>assert.throws(()=>p.verifyBinary({...proContext,exe:proExe}),/frontend build manifest hash/));

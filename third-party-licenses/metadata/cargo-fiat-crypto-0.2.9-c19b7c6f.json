@@ -6,10 +6,9 @@
   "source": "registry+https://github.com/rust-lang/crates.io-index",
   "checksum": "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d",
   "lockInputs": [
-    "src-tauri/Cargo.lock",
     "extra-cargo-lock/Cargo.lock"
   ],
-  "scope": "core-cargo-lock-superset-unresolved-features",
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
   "archiveUrl": "https://static.crates.io/crates/fiat-crypto/fiat-crypto-0.2.9.crate",
   "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d",
   "license": "MIT OR Apache-2.0 OR BSD-1-Clause",

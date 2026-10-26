@@ -6,10 +6,10 @@ Regenerate: node scripts/collect-third-party-notices.cjs --download
 Offline refresh: node scripts/collect-third-party-notices.cjs
 Add --strict to fail collection when missing items remain. Optional local Pro superset: --extra-cargo-lock=<absolute path> (only basename/hash exported).
 
-SHA-256 package-lock.json: 8ada6acaa1ebaaa19d3e006ab13318fa47b387aa781f968e4b30701a9fd5a406
-SHA-256 src-tauri/Cargo.lock: f47e510c590168b3e6d5eaf0eedb76c39088cc2499398fa7beb6f6d11a70beb8
-SHA-256 src-tauri/Cargo.toml: b799ab3003579941440624c5611bc76c147ab4d6134af9cb1d0122a5d2430bd7
-SHA-256 extra-cargo-lock/Cargo.lock: 9fd4835186be213782c8b5efa5fae62b45b437692caaed8018bc0725a9dee019
+SHA-256 package-lock.json: c51396c5649416224da1b44714106feac0d99fc605c1869a54b6108f74f06e8c
+SHA-256 src-tauri/Cargo.lock: 7e6f85115197b58dfcd02cd8aaa5413f10bdcfd160845cfa90ecc15c7f97d56f
+SHA-256 src-tauri/Cargo.toml: 531f483bced2b360df3090f7c5a4be144668a58c2dad105e2626d6e85659ee75
+SHA-256 extra-cargo-lock/Cargo.lock: b9ffbfea73c6c23f65c9d47f5911a95078204810621bcf1152abf8b0f7ab7e75
 Input files changed during collection: none
 
 SCOPE / CORE AND PRO
@@ -20,7 +20,7 @@ Windows-provided system WebView2 runtime is not included here. Rust WebView2 bin
 Actual enabled Rust dependencies depend on the final build lockfile, target, feature set and capabilities.
 No exact core/pro Rust dependency attribution is claimed until that feature graph is resolved.
 Including a component in this superset does not assert that it is linked into either edition.
-First-party components excluded: select2ai-tauri@0.5.1, hupomnema-pro@0.5.1. Public core Apache-2.0 and private assembly terms are separate; this notice grants no private-source license.
+First-party components excluded: select2ai-tauri@0.6.2, hupomnema-pro@0.6.2. Public core Apache-2.0 and private assembly terms are separate; this notice grants no private-source license.
 
 LICENSE EVIDENCE AND LIMITATIONS
 License expressions below are copied from package/crate metadata; they are not replaced with an assumed MIT license.
@@ -1453,15 +1453,6 @@ cargo: base64@0.23.1
   License/notice: texts/cargo-base64-0.23.1-c19b7c6f/LICENSE-APACHE [SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]
   License/notice: texts/cargo-base64-0.23.1-c19b7c6f/LICENSE-MIT [SHA-256 ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c]
 
-cargo: base64ct@1.8.3
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/formats
-  License/notice: texts/cargo-base64ct-1.8.3-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
-  License/notice: texts/cargo-base64ct-1.8.3-c19b7c6f/LICENSE-MIT [SHA-256 2d1c57bff28344b9e698f51063bc8509799cc4c99a4e0cf2aa3f7e7c3e1f9a9d]
-
 cargo: bit-set@0.8.0
   Scope: core-cargo-lock-superset-unresolved-features
   Declared license: Apache-2.0 OR MIT
@@ -1716,15 +1707,6 @@ cargo: combine@4.6.8
   Repository: https://github.com/Marwes/combine
   License/notice: texts/cargo-combine-4.6.8-c19b7c6f/LICENSE [SHA-256 9bbc1b3dc4674a9ebb12c2a62f54fe3c08672539717f8d05828f684b6cc419a3]
 
-cargo: const-oid@0.9.6
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/formats/tree/master/const-oid
-  License/notice: texts/cargo-const-oid-0.9.6-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
-  License/notice: texts/cargo-const-oid-0.9.6-c19b7c6f/LICENSE-MIT [SHA-256 bada9e7ed8dc00d63502053c455d7c8d7575dfb7e8277a2a832531844d900682]
-
 cargo: cookie@0.18.2
   Scope: core-cargo-lock-superset-unresolved-features
   Declared license: MIT OR Apache-2.0
@@ -1868,23 +1850,6 @@ cargo: ctor@1.0.13
   License/notice: texts/cargo-ctor-1.0.13-c19b7c6f/LICENSE-APACHE [SHA-256 a8ad31b1c3f40dca5a84119351b8fa8ddc868edd77fad8a8ebf6d8f2d16fa4ae]
   License/notice: texts/cargo-ctor-1.0.13-c19b7c6f/LICENSE-MIT [SHA-256 bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3]
 
-cargo: curve25519-dalek@4.1.3
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: BSD-3-Clause
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek
-  License/notice: texts/cargo-curve25519-dalek-4.1.3-c19b7c6f/LICENSE [SHA-256 cca0bd3c4fcdba74145ef9d49c62337e2c9fbf9368288f11d0547f1b0273219f]
-
-cargo: curve25519-dalek-derive@0.1.1
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: MIT/Apache-2.0
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/dalek-cryptography/curve25519-dalek
-  License/notice: texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/LICENSE-APACHE [SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]
-  License/notice: texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/LICENSE-MIT [SHA-256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]
-
 cargo: darling@0.24.1
   Scope: core-cargo-lock-superset-unresolved-features
   Declared license: MIT
@@ -1946,15 +1911,6 @@ cargo: defmt-parser@1.0.0
   License/notice: texts/cargo-defmt-parser-1.0.0-c19b7c6f/upstream/LICENSE-APACHE [SHA-256 8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90]
   Upstream evidence: upstream/LICENSE-MIT <- https://raw.githubusercontent.com/knurling-rs/defmt/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-MIT
   Upstream evidence: upstream/LICENSE-APACHE <- https://raw.githubusercontent.com/knurling-rs/defmt/4a8cdb44891ed57b8ff5a023b6bec7137c48708f/LICENSE-APACHE
-
-cargo: der@0.7.10
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/formats/tree/master/der
-  License/notice: texts/cargo-der-0.7.10-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
-  License/notice: texts/cargo-der-0.7.10-c19b7c6f/LICENSE-MIT [SHA-256 ad64fcb9589f162720f3cc5010ad76ca6ad3764e11861f9192c489df176bb71d]
 
 cargo: deranged@0.5.9
   Scope: core-cargo-lock-superset-unresolved-features
@@ -2095,23 +2051,6 @@ cargo: dyn-clone@1.0.20
   License/notice: texts/cargo-dyn-clone-1.0.20-c19b7c6f/LICENSE-APACHE [SHA-256 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]
   License/notice: texts/cargo-dyn-clone-1.0.20-c19b7c6f/LICENSE-MIT [SHA-256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]
 
-cargo: ed25519@2.2.3
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/signatures/tree/master/ed25519
-  License/notice: texts/cargo-ed25519-2.2.3-c19b7c6f/LICENSE-APACHE [SHA-256 78779d420019e6b4630376af8e86b6b335ee8a2f89ede6e0411e0469a326aaa4]
-  License/notice: texts/cargo-ed25519-2.2.3-c19b7c6f/LICENSE-MIT [SHA-256 b3470648aff02beb36d7a53240fc9260ed80ed93bd43bace6b67d7ef7336ee33]
-
-cargo: ed25519-dalek@2.2.0
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: BSD-3-Clause
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek
-  License/notice: texts/cargo-ed25519-dalek-2.2.0-c19b7c6f/LICENSE [SHA-256 7a313964a6e050794d2ad57f4863c11f6bbe055c0ae6ce2cf3b9fc45150bada3]
-
 cargo: embed-resource@3.0.12
   Scope: core-cargo-lock-superset-unresolved-features
   Declared license: MIT
@@ -2218,17 +2157,6 @@ cargo: fdeflate@0.3.7
   Repository: https://github.com/image-rs/fdeflate
   License/notice: texts/cargo-fdeflate-0.3.7-c19b7c6f/LICENSE-APACHE [SHA-256 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594]
   License/notice: texts/cargo-fdeflate-0.3.7-c19b7c6f/LICENSE-MIT [SHA-256 c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3]
-
-cargo: fiat-crypto@0.2.9
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: MIT OR Apache-2.0 OR BSD-1-Clause
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: checksum-verified-download
-  Repository: https://github.com/mit-plv/fiat-crypto
-  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/COPYRIGHT [SHA-256 6c935d087a2992d0f092665400a2fa99c98db58d96fbe29368f8f48182bed9aa]
-  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-APACHE [SHA-256 9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f]
-  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-BSD-1 [SHA-256 0c1240e29b4a2c528bcc3ccc38a98b1dba5e3e6b465da910208935f082e2ced6]
-  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-MIT [SHA-256 0034712d5e97a4f5b900a160a5c19d582b740d8e0638b4e44fd07e7b492dcd13]
 
 cargo: field-offset@0.3.6
   Scope: core-cargo-lock-superset-unresolved-features
@@ -3652,15 +3580,6 @@ cargo: pin-project-lite@0.2.17
   License/notice: texts/cargo-pin-project-lite-0.2.17-c19b7c6f/LICENSE-APACHE [SHA-256 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594]
   License/notice: texts/cargo-pin-project-lite-0.2.17-c19b7c6f/LICENSE-MIT [SHA-256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]
 
-cargo: pkcs8@0.10.2
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/formats/tree/master/pkcs8
-  License/notice: texts/cargo-pkcs8-0.10.2-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
-  License/notice: texts/cargo-pkcs8-0.10.2-c19b7c6f/LICENSE-MIT [SHA-256 ad64fcb9589f162720f3cc5010ad76ca6ad3764e11861f9192c489df176bb71d]
-
 cargo: pkg-config@0.3.34
   Scope: core-cargo-lock-superset-unresolved-features
   Declared license: MIT OR Apache-2.0
@@ -3843,16 +3762,6 @@ cargo: r-efi@6.0.0
   Evidence: checksum-verified-download
   Repository: https://github.com/r-efi/r-efi
   MISSING: LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file
-
-cargo: rand_core@0.6.4
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: MIT OR Apache-2.0
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/rust-random/rand
-  License/notice: texts/cargo-rand_core-0.6.4-c19b7c6f/COPYRIGHT [SHA-256 90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5]
-  License/notice: texts/cargo-rand_core-0.6.4-c19b7c6f/LICENSE-APACHE [SHA-256 6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51]
-  License/notice: texts/cargo-rand_core-0.6.4-c19b7c6f/LICENSE-MIT [SHA-256 209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b]
 
 cargo: raw-window-handle@0.6.2
   Scope: core-cargo-lock-superset-unresolved-features
@@ -4296,15 +4205,6 @@ cargo: signal-hook-registry@1.4.2
   License/notice: texts/cargo-signal-hook-registry-1.4.2-c19b7c6f/LICENSE-APACHE [SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]
   License/notice: texts/cargo-signal-hook-registry-1.4.2-c19b7c6f/LICENSE-MIT [SHA-256 503558bfefe66ca15e4e3f7955b3cb0ec87fd52f29bf24b336af7bd00e946d5c]
 
-cargo: signature@2.2.0
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/traits/tree/master/signature
-  License/notice: texts/cargo-signature-2.2.0-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
-  License/notice: texts/cargo-signature-2.2.0-c19b7c6f/LICENSE-MIT [SHA-256 b3470648aff02beb36d7a53240fc9260ed80ed93bd43bace6b67d7ef7336ee33]
-
 cargo: simd-adler32@0.3.10
   Scope: core-cargo-lock-superset-unresolved-features
   Declared license: MIT
@@ -4382,15 +4282,6 @@ cargo: soup3-sys@0.5.0
   Evidence: checksum-verified-download
   Repository: https://gitlab.gnome.org/World/Rust/soup3-rs
   License/notice: texts/cargo-soup3-sys-0.5.0-c19b7c6f/LICENSE [SHA-256 7ade43ec5e1a5e43000aa871d290dff4c0e9e2e16b7f6bea2ecf091e3d056d31]
-
-cargo: spki@0.7.3
-  Scope: core-cargo-lock-superset-unresolved-features
-  Declared license: Apache-2.0 OR MIT
-  Source: registry+https://github.com/rust-lang/crates.io-index
-  Evidence: local-cargo-registry
-  Repository: https://github.com/RustCrypto/formats/tree/master/spki
-  License/notice: texts/cargo-spki-0.7.3-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
-  License/notice: texts/cargo-spki-0.7.3-c19b7c6f/LICENSE-MIT [SHA-256 c995204cc6bad2ed67dd41f7d89bb9f1a9d48e0edd745732b30640d7912089a4]
 
 cargo: stable_deref_trait@1.2.1
   Scope: core-cargo-lock-superset-unresolved-features
@@ -5964,6 +5855,15 @@ cargo: arboard@3.7.0
   License/notice: texts/cargo-arboard-3.7.0-c19b7c6f/LICENSE-APACHE.txt [SHA-256 0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594]
   License/notice: texts/cargo-arboard-3.7.0-c19b7c6f/LICENSE-MIT.txt [SHA-256 f35468024534e0f4f16bb94cd0e88c87fbd1314f919c2645a07d350fb77b40c0]
 
+cargo: base64ct@1.8.3
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/formats
+  License/notice: texts/cargo-base64ct-1.8.3-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
+  License/notice: texts/cargo-base64ct-1.8.3-c19b7c6f/LICENSE-MIT [SHA-256 2d1c57bff28344b9e698f51063bc8509799cc4c99a4e0cf2aa3f7e7c3e1f9a9d]
+
 cargo: block-buffer@0.12.1
   Scope: extra-pro-cargo-lock-superset-unresolved-features
   Declared license: MIT OR Apache-2.0
@@ -6008,6 +5908,15 @@ cargo: combine@4.6.9
   Repository: https://github.com/Marwes/combine
   License/notice: texts/cargo-combine-4.6.9-c19b7c6f/LICENSE [SHA-256 9bbc1b3dc4674a9ebb12c2a62f54fe3c08672539717f8d05828f684b6cc419a3]
 
+cargo: const-oid@0.9.6
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/formats/tree/master/const-oid
+  License/notice: texts/cargo-const-oid-0.9.6-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
+  License/notice: texts/cargo-const-oid-0.9.6-c19b7c6f/LICENSE-MIT [SHA-256 bada9e7ed8dc00d63502053c455d7c8d7575dfb7e8277a2a832531844d900682]
+
 cargo: const-oid@0.10.2
   Scope: extra-pro-cargo-lock-superset-unresolved-features
   Declared license: Apache-2.0 OR MIT
@@ -6044,6 +5953,23 @@ cargo: crypto-common@0.2.2
   License/notice: texts/cargo-crypto-common-0.2.2-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
   License/notice: texts/cargo-crypto-common-0.2.2-c19b7c6f/LICENSE-MIT [SHA-256 d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963]
 
+cargo: curve25519-dalek@4.1.3
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: BSD-3-Clause
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek
+  License/notice: texts/cargo-curve25519-dalek-4.1.3-c19b7c6f/LICENSE [SHA-256 cca0bd3c4fcdba74145ef9d49c62337e2c9fbf9368288f11d0547f1b0273219f]
+
+cargo: curve25519-dalek-derive@0.1.1
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: MIT/Apache-2.0
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/dalek-cryptography/curve25519-dalek
+  License/notice: texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/LICENSE-APACHE [SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]
+  License/notice: texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/LICENSE-MIT [SHA-256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]
+
 cargo: data-encoding@2.11.1
   Scope: extra-pro-cargo-lock-superset-unresolved-features
   Declared license: MIT
@@ -6079,6 +6005,15 @@ cargo: defmt-parser@1.1.0
   License/notice: texts/cargo-defmt-parser-1.1.0-c19b7c6f/LICENSE-APACHE [SHA-256 8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90]
   License/notice: texts/cargo-defmt-parser-1.1.0-c19b7c6f/LICENSE-MIT [SHA-256 2710a622a896bba67356913d4d0492cab5465f61b2ecce6d880aeb483834fb50]
 
+cargo: der@0.7.10
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/formats/tree/master/der
+  License/notice: texts/cargo-der-0.7.10-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
+  License/notice: texts/cargo-der-0.7.10-c19b7c6f/LICENSE-MIT [SHA-256 ad64fcb9589f162720f3cc5010ad76ca6ad3764e11861f9192c489df176bb71d]
+
 cargo: digest@0.11.3
   Scope: extra-pro-cargo-lock-superset-unresolved-features
   Declared license: MIT OR Apache-2.0
@@ -6087,6 +6022,34 @@ cargo: digest@0.11.3
   Repository: https://github.com/RustCrypto/traits
   License/notice: texts/cargo-digest-0.11.3-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
   License/notice: texts/cargo-digest-0.11.3-c19b7c6f/LICENSE-MIT [SHA-256 af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad]
+
+cargo: ed25519@2.2.3
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/signatures/tree/master/ed25519
+  License/notice: texts/cargo-ed25519-2.2.3-c19b7c6f/LICENSE-APACHE [SHA-256 78779d420019e6b4630376af8e86b6b335ee8a2f89ede6e0411e0469a326aaa4]
+  License/notice: texts/cargo-ed25519-2.2.3-c19b7c6f/LICENSE-MIT [SHA-256 b3470648aff02beb36d7a53240fc9260ed80ed93bd43bace6b67d7ef7336ee33]
+
+cargo: ed25519-dalek@2.2.0
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: BSD-3-Clause
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek
+  License/notice: texts/cargo-ed25519-dalek-2.2.0-c19b7c6f/LICENSE [SHA-256 7a313964a6e050794d2ad57f4863c11f6bbe055c0ae6ce2cf3b9fc45150bada3]
+
+cargo: fiat-crypto@0.2.9
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: MIT OR Apache-2.0 OR BSD-1-Clause
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: checksum-verified-download
+  Repository: https://github.com/mit-plv/fiat-crypto
+  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/COPYRIGHT [SHA-256 6c935d087a2992d0f092665400a2fa99c98db58d96fbe29368f8f48182bed9aa]
+  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-APACHE [SHA-256 9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f]
+  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-BSD-1 [SHA-256 0c1240e29b4a2c528bcc3ccc38a98b1dba5e3e6b465da910208935f082e2ced6]
+  License/notice: texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-MIT [SHA-256 0034712d5e97a4f5b900a160a5c19d582b740d8e0638b4e44fd07e7b492dcd13]
 
 cargo: find-msvc-tools@0.1.15
   Scope: extra-pro-cargo-lock-superset-unresolved-features
@@ -6179,6 +6142,15 @@ cargo: libc@0.2.191
   License/notice: texts/cargo-libc-0.2.191-c19b7c6f/LICENSE-APACHE [SHA-256 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]
   License/notice: texts/cargo-libc-0.2.191-c19b7c6f/LICENSE-MIT [SHA-256 123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e]
 
+cargo: pkcs8@0.10.2
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/formats/tree/master/pkcs8
+  License/notice: texts/cargo-pkcs8-0.10.2-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
+  License/notice: texts/cargo-pkcs8-0.10.2-c19b7c6f/LICENSE-MIT [SHA-256 ad64fcb9589f162720f3cc5010ad76ca6ad3764e11861f9192c489df176bb71d]
+
 cargo: plist@1.10.3
   Scope: extra-pro-cargo-lock-superset-unresolved-features
   Declared license: MIT
@@ -6196,6 +6168,16 @@ cargo: rand@0.10.3
   License/notice: texts/cargo-rand-0.10.3-c19b7c6f/COPYRIGHT [SHA-256 90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5]
   License/notice: texts/cargo-rand-0.10.3-c19b7c6f/LICENSE-APACHE [SHA-256 35242e7a83f69875e6edeff02291e688c97caafe2f8902e4e19b49d3e78b4cab]
   License/notice: texts/cargo-rand-0.10.3-c19b7c6f/LICENSE-MIT [SHA-256 209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b]
+
+cargo: rand_core@0.6.4
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: MIT OR Apache-2.0
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/rust-random/rand
+  License/notice: texts/cargo-rand_core-0.6.4-c19b7c6f/COPYRIGHT [SHA-256 90eb64f0279b0d9432accfa6023ff803bc4965212383697eee27a0f426d5f8d5]
+  License/notice: texts/cargo-rand_core-0.6.4-c19b7c6f/LICENSE-APACHE [SHA-256 6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51]
+  License/notice: texts/cargo-rand_core-0.6.4-c19b7c6f/LICENSE-MIT [SHA-256 209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b]
 
 cargo: rand_core@0.10.1
   Scope: extra-pro-cargo-lock-superset-unresolved-features
@@ -6240,6 +6222,24 @@ cargo: signal-hook-registry@1.4.8
   Repository: https://github.com/vorner/signal-hook
   License/notice: texts/cargo-signal-hook-registry-1.4.8-c19b7c6f/LICENSE-APACHE [SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]
   License/notice: texts/cargo-signal-hook-registry-1.4.8-c19b7c6f/LICENSE-MIT [SHA-256 503558bfefe66ca15e4e3f7955b3cb0ec87fd52f29bf24b336af7bd00e946d5c]
+
+cargo: signature@2.2.0
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/traits/tree/master/signature
+  License/notice: texts/cargo-signature-2.2.0-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
+  License/notice: texts/cargo-signature-2.2.0-c19b7c6f/LICENSE-MIT [SHA-256 b3470648aff02beb36d7a53240fc9260ed80ed93bd43bace6b67d7ef7336ee33]
+
+cargo: spki@0.7.3
+  Scope: extra-pro-cargo-lock-superset-unresolved-features
+  Declared license: Apache-2.0 OR MIT
+  Source: registry+https://github.com/rust-lang/crates.io-index
+  Evidence: local-cargo-registry
+  Repository: https://github.com/RustCrypto/formats/tree/master/spki
+  License/notice: texts/cargo-spki-0.7.3-c19b7c6f/LICENSE-APACHE [SHA-256 a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]
+  License/notice: texts/cargo-spki-0.7.3-c19b7c6f/LICENSE-MIT [SHA-256 c995204cc6bad2ed67dd41f7d89bb9f1a9d48e0edd745732b30640d7912089a4]
 
 cargo: static_vcruntime@3.0.0
   Scope: extra-pro-cargo-lock-superset-unresolved-features

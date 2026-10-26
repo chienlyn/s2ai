@@ -96,6 +96,8 @@ if (-not $FrontendMetadataPath) { $FrontendMetadataPath = Join-Path $assemblyRoo
 if (-not $ThirdPartyNoticesPath) { $ThirdPartyNoticesPath = Join-Path $root 'THIRD-PARTY-NOTICES.txt' }
 foreach ($file in @($VersionConfigPath, $ExePath, $FrontendMetadataPath, $ThirdPartyNoticesPath, (Join-Path $root 'LICENSE'))) { Require-File $file }
 $version = [string](Get-Content -LiteralPath $VersionConfigPath -Raw | ConvertFrom-Json).version
+$productName = if ($Edition -eq 'core') { 's2ai' } else { 'Hupomnema' }
+if ([string](Get-Content -LiteralPath $VersionConfigPath -Raw | ConvertFrom-Json).productName -cne $productName) { throw 'Product brand does not match edition.' }
 if ($version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?$') { throw 'Invalid version configuration.' }
 $productVersion = (Get-Item -LiteralPath $ExePath).VersionInfo.ProductVersion
 if ($productVersion -cne $version) { throw "Rebuild release: executable version '$productVersion' does not match '$version'." }
@@ -128,13 +130,14 @@ $featureMarkers = @([regex]::Matches($binary, 'SELECT2AI_FEATURES_([a-z0-9,-]*)_
 if ($featureMarkers.Count -ne 1) { throw 'Executable Cargo feature metadata is missing or ambiguous.' }
 $cargoFeatures = @($featureMarkers[0].Split(',') | Where-Object { $_ })
 if ($cargoFeatures -contains 'development') { throw 'Development builds cannot be packaged as release artifacts.' }
-if (@($cargoFeatures | Where-Object { $_ -notin @('mcp', 'local-agents', 'hermes', 'obsidian', 'pro', 'development') }).Count) { throw 'Executable has unknown Cargo features.' }
-if (($Edition -eq 'core' -and $cargoFeatures.Count) -or ($Edition -eq 'pro' -and -not @($cargoFeatures | Where-Object { $_ -in @('mcp', 'local-agents', 'hermes', 'obsidian', 'pro') }).Count)) { throw 'Executable Cargo features do not match package edition.' }
+if (@($cargoFeatures | Where-Object { $_ -notin @('local-agents', 'hermes', 'obsidian', 'development') }).Count) { throw 'Executable has unknown Cargo features.' }
+if (($Edition -eq 'core' -and $cargoFeatures.Count) -or ($Edition -eq 'pro' -and ($cargoFeatures -join ',') -cne 'local-agents,hermes,obsidian')) { throw 'Executable Cargo features do not match package edition.' }
 $binary = $null
 $exeHash = Get-Sha256 $ExePath
 $provenance = Verify-ExecutableSource $ExePath
 if ($provenance.exeSha256 -cne $exeHash) { throw 'Executable changed during provenance validation.' }
 if ($provenance.identity.productVersion -cne $version) { throw 'Executable provenance product version does not match package authority.' }
+if ($provenance.identity.productName -cne $productName -or $frontend.productName -cne $productName) { throw 'Executable/frontend product brand does not match package.' }
 $guidePath = Join-Path $root 'README_core.md'
 Require-File $guidePath
 $guideHash = Get-Sha256 $guidePath
@@ -188,7 +191,7 @@ if ($legalFiles.Count -le 2) { throw 'Third-party license texts are missing.' }
 if ($Edition -eq 'pro') { $legalFiles += [ordered]@{ source = $ProLicensePath; path = 'PRO-LICENSE.txt' } }
 foreach ($entry in $legalFiles) { Require-File $entry.source; $entry.sha256 = Get-Sha256 $entry.source }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-$name = "Hupomnema-$version-$Edition-windows-x64-portable"
+$name = "$productName-$version-$Edition-windows-x64-portable"
 $folder = Join-Path $output $name
 $zip = "$folder.zip"
 $checksums = Join-Path $output "$name.sha256"
@@ -206,7 +209,7 @@ try {
 Copy-Verified $ExePath (Join-Path $folder 'Select2AI.exe') $exeHash
 '[portable]' | Set-Content (Join-Path $folder 'portable.ini') -Encoding ASCII
 $readme = @"
-# Hupomnema portable ($Edition)
+# $productName portable ($Edition)
 
 Version: $version
 
@@ -252,7 +255,7 @@ $coreState = Get-SourceState $root $CoreRevision
 $proState = if ($Edition -eq 'pro') { Get-SourceState $assemblyRoot $ProRevision } else { $null }
 if ($coreState.sourceSha256 -cne $provenance.identity.coreSourceSha256 -or ($Edition -eq 'pro' -and $proState.sourceSha256 -cne $provenance.identity.assemblySourceSha256)) { throw 'Source snapshot changed before BUILD.json creation.' }
 $build = [ordered]@{
-    schemaVersion = 2; version = $version; edition = $Edition; configuration = 'release (unsigned)'
+    schemaVersion = 2; version = $version; productName = $productName; edition = $Edition; configuration = 'release (unsigned)'
     executable = [ordered]@{ path = 'Select2AI.exe'; sha256 = $exeHash }
     core = $coreState; pro = $proState
     identity = $provenance.identity; provenance = [ordered]@{ schemaVersion = 2; verification = 'actual-executable-build-info-and-current-source'; exeSha256 = $exeHash }

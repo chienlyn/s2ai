@@ -1,9 +1,9 @@
 {
   "inputHashes": {
-    "package-lock.json": "8ada6acaa1ebaaa19d3e006ab13318fa47b387aa781f968e4b30701a9fd5a406",
-    "src-tauri/Cargo.lock": "f47e510c590168b3e6d5eaf0eedb76c39088cc2499398fa7beb6f6d11a70beb8",
-    "src-tauri/Cargo.toml": "b799ab3003579941440624c5611bc76c147ab4d6134af9cb1d0122a5d2430bd7",
-    "extra-cargo-lock/Cargo.lock": "9fd4835186be213782c8b5efa5fae62b45b437692caaed8018bc0725a9dee019"
+    "package-lock.json": "c51396c5649416224da1b44714106feac0d99fc605c1869a54b6108f74f06e8c",
+    "src-tauri/Cargo.lock": "7e6f85115197b58dfcd02cd8aaa5413f10bdcfd160845cfa90ecc15c7f97d56f",
+    "src-tauri/Cargo.toml": "531f483bced2b360df3090f7c5a4be144668a58c2dad105e2626d6e85659ee75",
+    "extra-cargo-lock/Cargo.lock": "b9ffbfea73c6c23f65c9d47f5911a95078204810621bcf1152abf8b0f7ab7e75"
   },
   "inputsChangedDuringCollection": [],
   "missing": [

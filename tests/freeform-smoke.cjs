@@ -77,7 +77,7 @@ let child;
   const debugPort = reservation.address().port;
   await new Promise(r => reservation.close(r));
   child = spawn(exe, [], { env: { ...process.env, APPDATA: profile,
-    SELECT2AI_CONTEXT_PORT: '0',
+    SELECT2AI_CONTEXT_PORT: '0', TAURI_TEST_HOTKEY:'Control+Shift+F11',
     WEBVIEW2_USER_DATA_FOLDER: path.join(profile, 'webview'),
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}` }, stdio: 'ignore' });
   child.on('error', e => console.error(e));

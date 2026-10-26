@@ -135,9 +135,24 @@ function renderSource(source, edition, slots = {}) {
   if (edition === 'pro') for (const id of Object.keys(slots)) if (!used.has(id)) throw Error('Unknown private frontend slot: '+id);
   return result;
 }
+function assertCoreAssets(assets) {
+  const privateFragments = ['tab-modules','panel-modules','modules-summary','modules-list','module-license',
+    'renderModules','importModuleLicense','reasonText','ProModules','import_module_license','set_module_enabled',
+    'license-required','license-expired','license-invalid','签名许可证','导入许可证',
+    'start_screenshot','screenshot_save','bot_send','create_bot','list_opencode_mcp','save_to_obsidian'];
+  for (const [file,source] of assets) {
+    if (/^pro-|^screenshot\.html$/.test(file)) throw Error('Private frontend asset in Core: '+file);
+    for (const match of source.matchAll(/\b(?:src|href)\s*=\s*(["'])(.*?)\1/gi)) {
+      const resource = match[2].split(/[?#]/,1)[0].split(/[\\/]/).pop();
+      if (/^pro-|^screenshot\.html$/i.test(resource)) throw Error('Private frontend resource reference in Core: '+file+' / '+match[2]);
+    }
+    for (const fragment of privateFragments) if (source.includes(fragment)) throw Error('Private frontend fragment in Core: '+file+' / '+fragment);
+  }
+}
 function build(options = {}) {
   const edition = options.edition || process.env.CORE_PRO_EDITION || 'core';
   if (!['core','pro'].includes(edition)) throw Error('CORE_PRO_EDITION must be core or pro');
+  const productName = edition === 'pro' ? 'Hupomnema' : 's2ai';
   const output = path.resolve(options.output || path.join(root,'dist'));
   if (output === root || output === path.join(root,'frontend')) throw Error('Unsafe frontend output path');
   let overlay = null, overlayDirectory = null;
@@ -166,6 +181,8 @@ function build(options = {}) {
     for(const script of scripts(source,file))validatePrivateScript(script,handlers);
     rendered.set(file,source);
   }
+  for (const [file,source] of rendered) rendered.set(file,source.replaceAll('__PRODUCT_NAME__',productName));
+  if (edition === 'core') assertCoreAssets(rendered);
   fs.rmSync(output,{recursive:true,force:true});
   fs.mkdirSync(output,{recursive:true});
   for(const [file,source] of rendered)fs.writeFileSync(path.join(output,file),source);
@@ -175,7 +192,7 @@ function build(options = {}) {
     for(const script of scripts(source,file))esbuild.transformSync(script,{loader:'js',target:'es2022'});
   }
   const assets=fs.readdirSync(output).sort().map(file=>({path:file,sha256:hash(fs.readFileSync(path.join(output,file)))}));
-  const metadata={schemaVersion:1,edition,features:edition==='pro'?['pro']:[],assets,assetsSha256:hash(JSON.stringify(assets))};
+  const metadata={schemaVersion:1,edition,productName,features:edition==='pro'?['pro']:[],assets,assetsSha256:hash(JSON.stringify(assets))};
   fs.writeFileSync(path.join(output,'build-variant.json'),JSON.stringify(metadata,null,2)+'\n');
   return metadata;
 }
@@ -184,4 +201,4 @@ if (require.main === module) {
   if(args.some(arg=>!arg.startsWith('--edition=')&&!arg.startsWith('--output=')))throw Error('Unknown frontend build argument');
   build({edition:editionArg?.slice('--edition='.length),output:outputArg?.slice('--output='.length)});
 }
-module.exports={build,renderSource,validatePrivateScript,coreFiles,defaultOverlay};
+module.exports={build,renderSource,validatePrivateScript,assertCoreAssets,coreFiles,defaultOverlay};

@@ -1,6 +1,6 @@
 [package]
 name = "select2ai-tauri"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 license = "Apache-2.0"
 
@@ -29,7 +29,6 @@ rusqlite = { version = "0.32", features = ["bundled", "backup"] }
 regex = "1"
 # Already present transitively; explicit for durable write fingerprints/local timestamps.
 sha2 = "0.10"
-ed25519-dalek = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tiny_http = "0.12"
 windows = { version = "0.58", features = [

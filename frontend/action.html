@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8"/>
+  <title>__PRODUCT_NAME__ · 动作</title>
   <link rel="stylesheet" href="markdown.css"/>
   <script src="modules.js"></script>
   <script src="extension-registry.js"></script>
@@ -12,9 +13,12 @@
   <style>
     * { box-sizing:border-box; }
     body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; overflow:hidden; display:flex; flex-direction:column; height:100vh; color-scheme:light; }
-    .hdr { padding:10px 14px; border-bottom:1px solid #eee; font-size:12px; color:#888; display:flex; gap:12px; align-items:center; }
-    #aid { flex:1; min-width:0; color:#555; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hdr { padding:5px 10px; border-bottom:1px solid #eee; font-size:12px; color:#888; display:flex; gap:6px; align-items:center; }
+    #aid { flex:1; min-width:0; color:#555; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .hdr button, #status { flex:none; white-space:nowrap; }
+    .hdr button { width:26px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; }
+    .hdr button[hidden] { display:none; }
+    .hdr button svg { width:14px; height:14px; }
     .body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; }
     button { cursor:pointer; border:1px solid #ddd; background:#fff; color:#555; padding:5px 9px; border-radius:6px; font:inherit; font-size:12px; }
     button:disabled { opacity:.4; cursor:default; }
@@ -43,6 +47,7 @@
     #execution-log { max-height:112px; overflow-y:auto; overflow-wrap:anywhere; padding-left:24px; margin:6px 0; }
     #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
     button.icon { width:34px; height:34px; padding:0; flex:none; align-items:center; justify-content:center; }
+    .hdr button.icon { width:26px; height:26px; }
     button.icon:not([hidden]) { display:inline-flex; }
     #pin[aria-pressed=true] { background:#e9ecf5; border-color:#b8c2dd; color:#334578; }
     #pin[aria-pressed=true] .pin-head { fill:currentColor; }
@@ -55,11 +60,11 @@
     <span id="aid" data-tauri-drag-region>…</span>
     <span id="status" data-tauri-drag-region role="status" aria-live="polite"></span>
     <span id="stage" role="status" aria-live="polite"></span>
-    <button id="stop" class="icon" hidden title="停止生成" aria-label="停止生成" onclick="stopPi()"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
-    <button id="copy" class="icon" title="复制" aria-label="复制" onclick="copyAnswer()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-    <button id="regen" class="icon" title="重新生成" aria-label="重新生成" onclick="regenerate()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg></button>
-    <button id="pin" class="icon" title="置顶" aria-label="置顶" aria-pressed="false" onclick="togglePin()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="pin-head" d="M8 3h8l-1 7 3 3v2H6v-2l3-3-1-7z"/><path d="M12 15v6"/></svg></button>
-    <button onclick="closeAction()" aria-label="关闭">✕</button>
+    <button id="stop" class="icon" hidden title="停止生成" aria-label="停止生成" onclick="stopPi()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <button id="copy" class="icon" title="复制" aria-label="复制" onclick="copyAnswer()" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    <button id="regen" class="icon" title="重新生成" aria-label="重新生成" onclick="regenerate()" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg></button>
+    <button id="pin" class="icon" title="置顶" aria-label="置顶" aria-pressed="false" onclick="togglePin()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="pin-head" d="M8 3h8l-1 7 3 3v2H6v-2l3-3-1-7z"/><path d="M12 15v6"/></svg></button>
+    <button class="icon" title="关闭" onclick="closeAction()" aria-label="关闭">✕</button>
   </div>
   <details class="src" id="src-panel" hidden><summary>原文</summary><div class="sel" id="sel"></div></details>
   <details class="src" id="context-panel" hidden><summary>上下文 <span id="context-source"></span></summary><div class="sel" id="context-text"></div></details>

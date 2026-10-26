@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Hupomnema",
-  "version": "0.6.1",
+  "productName": "s2ai",
+  "version": "0.6.2",
   "identifier": "com.select2ai.app",
   "build": {
     "beforeDevCommand": "npm run build",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Hupomnema",
+        "title": "s2ai",
         "width": 700,
         "height": 500,
         "skipTaskbar": true,

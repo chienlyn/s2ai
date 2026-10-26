@@ -1,5 +1,5 @@
 //! Narrow assembly hooks. The public core owns configuration, sessions and cancellation.
-use crate::{ai, native_shared, request_manager::Request, modules::{CompiledModules, ModuleSnapshot}, entitlement::LicenseVerifier};
+use crate::{ai, native_shared, request_manager::Request, modules::{CapabilityProvider, ModuleSnapshot}};
 use futures_util::future::BoxFuture;
 use std::sync::Arc;
 use tauri::AppHandle;
@@ -22,6 +22,9 @@ pub struct BackendResult {
 }
 
 pub trait HostExtension: Send + Sync + 'static {
+    /// Called while holding the data-root lock, before opening application databases.
+    fn before_open(&self, _root: &std::path::Path) -> Result<(), String> { Ok(()) }
+    fn capability_provider(&self, _root: &std::path::Path) -> Result<Option<Arc<dyn CapabilityProvider>>, String> { Ok(None) }
     fn setup(&self, _app: &AppHandle) -> Result<(), String> { Ok(()) }
     fn reconcile(&self, _app: &AppHandle, _snapshot: &ModuleSnapshot) -> Result<(), String> { Ok(()) }
     fn invoke(&self, _invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool { false }
@@ -37,7 +40,6 @@ pub trait HostExtension: Send + Sync + 'static {
 
 #[derive(Default)]
 pub struct AssemblyOptions {
-    pub compiled: Option<CompiledModules>,
-    pub verifier: Option<LicenseVerifier>,
+    pub product_name: Option<&'static str>,
     pub extension: Option<Arc<dyn HostExtension>>,
 }

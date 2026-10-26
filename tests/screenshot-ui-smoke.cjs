@@ -92,7 +92,7 @@ async function harness(initial=task()) {
   const raw=await harness(task('failed',{error:'typesetting failed'}));
   await raw.get('save-raw').onclick();
   assert.deepEqual(raw.calls.find(c => c.name==='screenshot_save').args,{taskId:'shot-1',raw:true},'Raw fallback uses frozen backend OCR, not editor text');
-  assert.match(html,/<textarea id="raw-text"[^>]*readonly/);
+  assert.match(html, /<textarea\b(?=[^>]*\bid="raw-text")(?=[^>]*\breadonly(?:\s|=|>))[^>]*>/);
 
   const pending=await harness(task('preview'));
   const stale=deferred(); pending.handlers.screenshot_get=() => stale.promise;

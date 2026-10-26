@@ -1,4 +1,4 @@
-//! Private MCP retrieval and streaming tool execution.
+//! Shared free MCP retrieval and streaming tool execution.
 use crate::ai::{AiProvider, ActionContext, Retrieval, StreamEvent};
 use futures_util::StreamExt;
 

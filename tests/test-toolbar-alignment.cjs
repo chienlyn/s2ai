@@ -88,7 +88,7 @@ async function runMode(mode) {
   const exe = path.join(dir, 'Select2AI.exe'); fs.copyFileSync(process.env[mode === 'core' ? 'TAURI_TEST_CORE_EXE' : 'TAURI_TEST_PRO_EXE'], exe);
   const port = await reservePort();
   const child = spawn(exe, [], {cwd:dir, stdio:'ignore', env:{...process.env, APPDATA:roaming, LOCALAPPDATA:local,
-    SELECT2AI_CONTEXT_PORT:'0', WEBVIEW2_USER_DATA_FOLDER:path.join(dir, 'webview'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port} --no-proxy-server`}});
+    SELECT2AI_CONTEXT_PORT:'0', TAURI_TEST_HOTKEY:'Control+Shift+F11', WEBVIEW2_USER_DATA_FOLDER:path.join(dir, 'webview'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:`--remote-debugging-port=${port} --no-proxy-server`}});
   let spawnError; child.on('error', error => { spawnError = error; }); processes.push(child);
   const chat = await connect(port, 'chat', mode); if (spawnError) throw spawnError;
   await until(() => chat.evaluate('!!window.Modules?.snapshot && !!window.Extensions'), mode+' shared initialization');

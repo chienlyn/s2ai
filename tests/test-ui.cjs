@@ -5,6 +5,8 @@ const path = require('node:path');
 const http = require('node:http');
 const { spawn, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
+const productName = process.env.TAURI_TEST_MODE === 'pro' ? 'Hupomnema' : 's2ai';
+process.env.TAURI_TEST_HOTKEY ??= 'Control+Shift+F11';
 const scratch = path.join(root, '.amp', 'in');
 const artifacts = path.join(scratch, 'artifacts', require('../package.json').package.version + '-ui');
 fs.mkdirSync(artifacts, { recursive: true });
@@ -80,7 +82,7 @@ function nativeTray(operation, menuIndex = -1, screenshot) {
   const args = ['-NoProfile','-File',path.join(__dirname,'test-native-access.ps1'),'-ProcessId',String(child.pid),'-Operation',operation,'-MenuIndex',String(menuIndex)];
   if (operation === 'Hotkey') args.push('-Key',process.env.TAURI_TEST_HOTKEY === 'Control+Shift+F11' ? '122' : '32');
   if (operation === 'ActionHotkey') { args[args.indexOf('ActionHotkey')] = 'Hotkey'; args.push('-Modifier','18','-Key',process.env.TAURI_TEST_ACTION_HOTKEY === 'Control+Alt+Space' ? '32' : '123'); }
-  if (operation === 'Drag') args.push('-WindowHandle',String(nativeWindows(child.pid).find(w=>w.title==='Select2AI' && w.visible).handle));
+  if (operation === 'Drag') args.push('-WindowHandle',String(nativeWindows(child.pid).find(w=>w.title===productName && w.visible).handle));
   if (screenshot) args.push('-Screenshot',path.join(artifacts,screenshot+'.png'));
   return JSON.parse(execFileSync('powershell.exe', args, {encoding:'utf8',windowsHide:true}));
 }
@@ -110,7 +112,7 @@ function assertSingleTaskbarEntry() {
   const buttons = JSON.parse(execFileSync('powershell.exe', ['-NoProfile','-EncodedCommand', Buffer.from(source,'utf16le').toString('base64')], {encoding:'utf8',windowsHide:true}));
   fs.writeFileSync(path.join(artifacts, 'parity-taskbar-windows.json'), JSON.stringify({windows, buttons}, null, 2));
   assert.equal(buttons.length, 1, 'Explorer displays only one app taskbar button');
-  assert.equal(buttons[0].id, 'Window: 0x' + windows.find(w => w.title === 'Hupomnema Chat').handle.toString(16));
+  assert.equal(buttons[0].id, 'Window: 0x' + windows.find(w => w.title === productName + ' Chat').handle.toString(16));
   assert.match(buttons[0].name, /- 1 running window$/, 'group contains chat only, not hidden auxiliary entries');
 }
 const server = http.createServer(async (req, res) => {
@@ -616,8 +618,8 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await action.evaluate('document.querySelector("#pin").getAttribute("aria-pressed")'),String(expected));
     assert.equal(await action.evaluate('document.querySelector("#pin").title'),expected?'取消置顶':'置顶');
     const windows=nativeWindows(child.pid);
-    assert.equal(windows.filter(w=>w.title==='Hupomnema' && (w.style & 0x8)).length,expected?1:0,'Windows WS_EX_TOPMOST matches pin');
-    assert.equal(!!(windows.find(w=>w.title==='Hupomnema Chat').style & 0x8),false,'pin never changes chat');
+    assert.equal(windows.filter(w=>w.title===productName && (w.style & 0x8)).length,expected?1:0,'Windows WS_EX_TOPMOST matches pin');
+    assert.equal(!!(windows.find(w=>w.title===productName+' Chat').style & 0x8),false,'pin never changes chat');
   }
   await checkActionPin(false);
   assert.equal(await action.evaluate(`Promise.all(Array.from({length:200}, () => window.__TAURI__.core.invoke('new_session'))).then(ids => new Set(ids).size)`), 200, 'rapid session allocation cannot merge independent actions');
@@ -1917,7 +1919,7 @@ const server = http.createServer(async (req, res) => {
   await settings.screenshot('parity-settings-save-error');
   console.log('PASS: WebView2 chat/action streaming, multiline follow-up, action persistence, regeneration into new session with old history retained, configured actions add/edit/disable/reorder/delete/hot reload, request isolation, history reload/deletion, error recovery, Markdown/Mermaid, inert HTML, configuration IPC success/failure.');
   execFileSync('powershell.exe', ['-NoProfile', '-Command', `
-    Add-Type -TypeDefinition 'using System;using System.Text;using System.Runtime.InteropServices;public class Close{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public static void Chat(uint pid){bool found=false;EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var title=new StringBuilder(256);GetWindowText(h,title,256);if(id==pid&&title.ToString()=="Hupomnema Chat"){found=true;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);if(!found)throw new Exception("Test chat window not found");}}'
+    Add-Type -TypeDefinition 'using System;using System.Text;using System.Runtime.InteropServices;public class Close{public delegate bool EnumProc(IntPtr h,IntPtr p);[DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);public static void Chat(uint pid){bool found=false;EnumWindows((h,p)=>{uint id;GetWindowThreadProcessId(h,out id);var title=new StringBuilder(256);GetWindowText(h,title,256);if(id==pid&&title.ToString()=="${productName} Chat"){found=true;PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);if(!found)throw new Exception("Test chat window not found");}}'
     [Close]::Chat(${child.pid})
   `], {windowsHide:true});
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible().then(v=>!v)'), 'closing main window hides to tray');
@@ -1960,7 +1962,7 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isVisible()'), 'single tray click restores chat');
   assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true, 'tray click switches from settings to chat');
   await chat.evaluate('document.querySelector("#inp").value="Tray draft"');
-  const chatHandle = nativeWindows(child.pid).find(w=>w.title==='Hupomnema Chat').handle;
+  const chatHandle = nativeWindows(child.pid).find(w=>w.title===productName+' Chat').handle;
   assert.deepEqual(nativeTray('Menu',1,'parity-tray-menu').names, ['打开聊天','设置','退出']);
   await until(() => chat.evaluate('!document.querySelector("#settings-view").hidden'), 'native tray Settings opens embedded page');
   execFileSync('powershell.exe', ['-NoProfile','-Command', `Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Minimize{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}';[Minimize]::PostMessage([IntPtr]${chatHandle},0x112,[IntPtr]0xf020,[IntPtr]::Zero)|Out-Null`], {windowsHide:true});
@@ -1970,7 +1972,7 @@ const server = http.createServer(async (req, res) => {
   await until(() => chat.evaluate('window.__TAURI__.window.getCurrentWindow().isMinimized().then(v=>!v)'), 'tray Open restores minimized window');
   assert.equal(await chat.evaluate('document.querySelector("#settings-view").hidden'), true);
   assert.equal(await chat.evaluate('document.querySelector("#inp").value'), 'Tray draft');
-  assert.equal(nativeWindows(child.pid).find(w=>w.title==='Hupomnema Chat').handle,chatHandle, 'tray restores existing HWND');
+  assert.equal(nativeWindows(child.pid).find(w=>w.title===productName+' Chat').handle,chatHandle, 'tray restores existing HWND');
   assertSingleTaskbarEntry();
   nativeTray('Menu',2);
   await until(() => child.exitCode !== null, 'native tray Exit terminates background process');

@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8"/>
+  <title>__PRODUCT_NAME__ · 设置</title>
   <script src="modules.js"></script>
   <script src="extension-registry.js"></script>
   <script src="background-gestures.js"></script>
@@ -34,7 +35,8 @@
     .msg { font-size:12px; margin:8px 0; min-height:18px; }
     .msg.ok { color:#237a3b; } .msg.err { color:#cf1322; }
     .models { font-size:11px; color:#555; max-height:60px; overflow-y:auto; margin-top:4px; }
-    .bar { display:flex; gap:10px; padding:8px 20px; border-top:1px solid #eee; align-items:center; flex:none; }
+    .bar { display:none; gap:10px; padding:6px 20px; border-top:1px solid #ffccc7; background:#fff1f0; align-items:center; flex:none; }
+    .bar:has(.msg.err:not(:empty)) { display:flex; }
     .bar > button { display:none; }
     .bar .msg { min-width:0; overflow-wrap:anywhere; margin:0; }
     .del { float:right; background:none; border:none; color:#cf1322; cursor:pointer; font-size:12px; }
@@ -82,7 +84,6 @@
     <!-- @pro-slot settings-pro-1 --><!-- @end-pro-slot settings-pro-1 -->
     <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
     <!-- @pro-slot settings-pro-2 --><!-- @end-pro-slot settings-pro-2 -->
-    <button id="tab-modules" role="tab" aria-controls="panel-modules" aria-selected="false" tabindex="-1" onclick="setTab('modules')">模块</button>
     <button id="tab-general" role="tab" aria-controls="panel-general" aria-selected="false" tabindex="-1" onclick="setTab('general')">通用</button>
   </nav>
   <main id="content">
@@ -100,11 +101,7 @@
     <div class="entry-editor"><div class="entry-side"><nav id="profiles-list" class="entry-list" aria-label="Profile 列表"></nav><button class="ghost" onclick="addProfile()">+ 添加 Profile</button></div><div id="profiles" class="entry-detail"></div></div>
   </section>
     <!-- @pro-slot settings-pro-5 --><!-- @end-pro-slot settings-pro-5 -->
-  <section id="panel-modules" role="tabpanel" aria-labelledby="tab-modules" hidden>
-    <p id="modules-summary" role="status">正在读取模块状态…</p>
-    <div id="modules-list"></div>
     <!-- @pro-slot settings-pro-6 --><!-- @end-pro-slot settings-pro-6 -->
-  </section>
   <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
     <div class="entry-editor">
       <div class="entry-side"><nav id="general-list" class="entry-list" aria-label="通用列表"></nav></div>
@@ -201,12 +198,11 @@
       else { const empty=document.createElement('p');empty.className='entry-empty';empty.textContent='暂无条目';detail.append(empty); }
     }
     let tab = 'ai';
-    const tabModules = {bots:'hermes',obsidian:'obsidian',screenshot:'obsidian'};
     const tabIds = [...document.querySelectorAll('.nav [role=tab]')].map(button=>button.id.slice(4));
-    const visibleTabs = () => tabIds.filter(id=>(id!=='modules'||Modules.snapshot?.edition==='pro')&&(!tabModules[id] || Modules.active(tabModules[id])));
+    const visibleTabs = () => tabIds.filter(id=>{const capability=document.getElementById('tab-'+id).dataset.capability;return !capability || Modules.active(capability);});
     const positions = Object.fromEntries(tabIds.map(id => [id, 0]));
     function setTab(next) {
-      if (!visibleTabs().includes(next)) next='modules';
+      if (!visibleTabs().includes(next)) next=visibleTabs()[0];
       positions[tab] = document.getElementById('content').scrollTop;
       tab = next;
       for (const id of tabIds) {
@@ -216,7 +212,6 @@
         button.tabIndex = id === next ? 0 : -1;
       }
       document.getElementById('content').scrollTop = positions[next];
-      if (next === 'screenshot') renderScreenshot();
     }
     document.querySelector('.nav').addEventListener('keydown', event => {
       const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
@@ -400,7 +395,7 @@
         const card = document.createElement('section'); card.className='prov'; card.dataset.id=p.id;
         const summary = document.createElement('h4'); summary.textContent=p.name || p.id; card.append(summary);
         const remove = document.createElement('button'); remove.className='del'; remove.textContent='删除';
-        remove.onclick=()=>{cfg.promptProfiles.splice(i,1); if(cfg.defaultProfileId===p.id) cfg.defaultProfileId=null; renderProfiles()}; card.append(remove);
+        remove.onclick=()=>{cfg.promptProfiles.splice(i,1); if(cfg.defaultProfileId===p.id) cfg.defaultProfileId=null; renderProfiles();scheduleAutoSave()}; card.append(remove);
         const metaGrid = document.createElement('div'); metaGrid.className = 'profile-meta'; card.append(metaGrid);
         const defLabel=document.createElement('label'), radio=document.createElement('input'); defLabel.className='profile-default'; radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
         radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,' 设为默认 Profile'); card.append(defLabel);
@@ -445,7 +440,7 @@
             label.append(box,' '+(action?.name||id)+(local?'（不可用：本地摘录不支持消息动作，可取消关联）':action?.enabled?'':'（不可用）'));row.append(label);
             if(box.checked)for(const [text,step] of [['上移',-1],['下移',1]]) {
               const b=document.createElement('button'), index=p.actionIds.indexOf(id);b.className='ghost';b.textContent=text;b.disabled=index+step<0||index+step>=p.actionIds.length;
-              b.onclick=()=>{p.actionIds.splice(index,1);p.actionIds.splice(index+step,0,id);fillActions()};row.append(b,' ');
+              b.onclick=()=>{p.actionIds.splice(index,1);p.actionIds.splice(index+step,0,id);fillActions();scheduleAutoSave()};row.append(b,' ');
             }
             actionList.append(row);
           }
@@ -456,7 +451,7 @@
       renderEntryList('profiles');
     }
     function addProfile() {
-      cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:'新 Profile',systemPrompt:'',mcpServerIds:[]}); renderProfiles();
+      cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:'新 Profile',systemPrompt:'',mcpServerIds:[]}); renderProfiles();scheduleAutoSave();
       const field=document.querySelector('#profiles > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
     }
     function renderActions() {
@@ -467,7 +462,7 @@
         const card = document.createElement('section'); card.className = 'prov'; card.dataset.id = action.id;
         const summary = document.createElement('h4'); summary.textContent = action.name || action.id; card.append(summary);
         const remove = document.createElement('button'); remove.className = 'del'; remove.textContent = '删除'; remove.disabled = action.isBuiltIn;
-        remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions(); }; card.append(remove);
+        remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions();scheduleAutoSave(); }; card.append(remove);
         const name = document.createElement('input'); name.value = action.name; name.placeholder = '动作名称'; name.setAttribute('aria-label', '动作名称'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; renameEntry('actions',action.id,summary.textContent); }; card.append(name);
         const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = action.enabled;
         enabled.onchange = () => action.enabled = enabled.checked; label.append(enabled, ' 启用'); card.append(label);
@@ -513,7 +508,7 @@
         }
         for (const [title, delta] of [['上移', -1], ['下移', 1]]) {
           const button = document.createElement('button'); button.className = 'ghost'; button.textContent = title; button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
-          button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions(); }; card.append(button, ' ');
+          button.onclick = () => { const [item] = cfg.actionItems.splice(i, 1); cfg.actionItems.splice(i + delta, 0, item); renderActions();scheduleAutoSave(); }; card.append(button, ' ');
         }
         list.append(card);
       });
@@ -564,6 +559,22 @@
       read.onclick=async()=>{read.disabled=true;info.textContent='读取中…';try{const tools=await invoke('list_mcp_tools',{serverId:server.value});fillTools(tools);info.textContent=tools.map(t=>t.name+' — '+t.description+'\n'+JSON.stringify(t.inputSchema)).join('\n\n')}catch(e){info.textContent='读取失败：'+e+'；请先保存 MCP 服务器配置。'}finally{read.disabled=false}};
       panel.append(serverLabel,toolLabel,read,info,argsLabel,hint);card.append(modeLabel,panel);showMode();
     }
+    function renderCoreMcpAnswer(action, panel, direct = action.mcpAnswer) {
+      const help=document.createElement('p');help.textContent='直接调用指定 MCP 工具；不会再请求应用 AI 端点，也不会失败后回退。{{prompt}} 替换为上方提示词与选中内容；追问包含会话文本。工具可联网或写入数据，仅使用可信服务。';panel.append(help);
+      const serverLabel=document.createElement('label');serverLabel.textContent='MCP 服务器';
+      const server=document.createElement('select');server.dataset.field='answer-server';
+      const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));if(!servers.has(direct.serverId))servers.set(direct.serverId,{id:direct.serverId,name:direct.serverId,enabled:false});
+      for(const s of servers.values())server.add(new Option((s.name||s.id)+(s.enabled?'':'（不可用）'),s.id));
+      server.value=direct.serverId;server.onchange=()=>direct.serverId=server.value;serverLabel.append(server);panel.append(serverLabel);
+      const toolLabel=document.createElement('label');toolLabel.textContent='工具名称';
+      const tool=document.createElement('input');tool.dataset.field='answer-tool';tool.value=direct.toolName;tool.oninput=()=>direct.toolName=tool.value;toolLabel.append(tool);panel.append(toolLabel);
+      const read=document.createElement('button');read.textContent='读取可用工具';read.className='test';
+      const status=document.createElement('p');status.setAttribute('role','status');
+      read.onclick=async()=>{read.disabled=true;try{const tools=await invoke('list_mcp_tools',{serverId:direct.serverId});status.textContent=tools.map(t=>t.name).join('、')||'无工具'}catch(e){status.textContent=String(e)}finally{read.disabled=false}};panel.append(read,status);
+      const argLabel=document.createElement('label');argLabel.textContent='工具参数（JSON，支持 {{prompt}}）';
+      const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
+      args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};argLabel.append(args);panel.append(argLabel);
+    }
     function renderActionBackend(action, card, profile = false, onChange = () => {}) {
       if (Extensions.call('settings.actionBackend', action, card, profile, onChange) !== undefined) return;
       if (profile || !Modules.permits(action)) return;
@@ -578,20 +589,7 @@
       function showBackend() {
         panel.replaceChildren();
         if (action.mcpAnswer) {
-          const help=document.createElement('p');help.textContent='直接调用指定 MCP 工具；不会再请求应用 AI 端点，也不会失败后回退。{{prompt}} 替换为上方提示词与选中内容；追问包含会话文本。工具可联网或写入数据，仅使用可信服务。';panel.append(help);
-          const serverLabel=document.createElement('label');serverLabel.textContent='MCP 服务器';
-          const server=document.createElement('select');server.dataset.field='answer-server';
-          const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));if(!servers.has(direct.serverId))servers.set(direct.serverId,{id:direct.serverId,name:direct.serverId,enabled:false});
-          for(const s of servers.values())server.add(new Option((s.name||s.id)+(s.enabled?'':'（不可用）'),s.id));
-          server.value=direct.serverId;server.onchange=()=>direct.serverId=server.value;serverLabel.append(server);panel.append(serverLabel);
-          const toolLabel=document.createElement('label');toolLabel.textContent='工具名称';
-          const tool=document.createElement('input');tool.dataset.field='answer-tool';tool.value=direct.toolName;tool.oninput=()=>direct.toolName=tool.value;toolLabel.append(tool);panel.append(toolLabel);
-          const read=document.createElement('button');read.textContent='读取可用工具';read.className='test';
-          const status=document.createElement('p');status.setAttribute('role','status');
-          read.onclick=async()=>{read.disabled=true;try{const tools=await invoke('list_mcp_tools',{serverId:direct.serverId});status.textContent=tools.map(t=>t.name).join('、')||'无工具'}catch(e){status.textContent=String(e)}finally{read.disabled=false}};panel.append(read,status);
-          const argLabel=document.createElement('label');argLabel.textContent='工具参数（JSON，支持 {{prompt}}）';
-          const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
-          args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('参数必须是 JSON 对象');direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity('JSON 参数无效：'+e.message)}};argLabel.append(args);panel.append(argLabel);return;
+          renderCoreMcpAnswer(action, panel, direct);return;
         }
         renderCoreActionMcp(action, panel);
       }
@@ -603,7 +601,7 @@
     function addAction(cliExample = false) {
       const action=Extensions.createAction(cliExample ? 'cli-example' : 'default');
       /* @pro-slot settings-pro-11 *//* @end-pro-slot settings-pro-11 */
-      cfg.actionItems.push(action); renderActions();
+      cfg.actionItems.push(action); renderActions();scheduleAutoSave();
       const field=document.querySelector('#actions > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
     }
     function render() {
@@ -636,9 +634,10 @@
     function addProv() {
       cfg.aiProviders.push({ id: 'prov'+Date.now(), name: '', baseUrl: '', apiKey: '', model: '' });
       render();
+      scheduleAutoSave();
       const field=document.querySelector('#provs > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();
     }
-    function delProv(i) { cfg.aiProviders.splice(i, 1); render(); }
+    function delProv(i) { cfg.aiProviders.splice(i, 1); render();scheduleAutoSave(); }
     async function test(i) {
       const el = document.getElementById('models-'+i);
       el.textContent = '…';
@@ -656,7 +655,7 @@
       for (const type of ['input', 'change']) {
         document.getElementById('content').addEventListener(type, event => {
           const t = event.target;
-          if (!t || t.closest?.('#panel-bots, #panel-modules, [data-id="import-config"], [data-id="import-data"]')) return;
+          if (!t || t.closest?.('[data-save-separately], [data-id="import-config"], [data-id="import-data"]')) return;
           scheduleAutoSave();
         });
       }
@@ -744,10 +743,11 @@
       renderMcp();
       renderProfiles();
       renderActions();
+      scheduleAutoSave();
       const field = document.querySelector('#mcps > .prov:last-child input');
       if (field) { field.scrollIntoView({block:'center'}); field.focus(); }
     }
-    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); renderActions(); }
+    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); renderActions();scheduleAutoSave(); }
     async function testMcp(i) {
       const el = document.getElementById('mtest-'+i);
       el.textContent = '…';
@@ -766,19 +766,8 @@
       message.textContent = '加载失败: ' + error;
       message.className = 'msg err';
     });
-    const reasonText={'not-compiled':'需安装 Pro 版本','license-required':'需要许可证','license-unconfigured':'尚未配置许可证验证','license-invalid':'许可证无效','license-not-yet-valid':'许可证尚未生效','license-expired':'许可证已到期','not-entitled':'许可证未包含此模块',disabled:'已停用'};
-    function renderModules(snapshot) {
-      const summary=document.getElementById('modules-summary');
-      document.getElementById('tab-modules').hidden=snapshot.edition==='core';
-      summary.textContent=snapshot.edition==='core'?'基础版包含划词、自定义动作、API 聊天、Profile 与历史。Pro 模块需另行下载安装。':(snapshot.development?'Pro 开发构建':'Pro')+' · 许可证：'+(snapshot.license.state||'missing')+(snapshot.license.subject?' · '+snapshot.license.subject:'')+(snapshot.license.expiresAt?' · 到期 '+new Date(snapshot.license.expiresAt*1000).toLocaleString():'');
-      const list=document.getElementById('modules-list');list.replaceChildren();
-      /* @pro-slot settings-pro-16 *//* @end-pro-slot settings-pro-16 */
-      for(const [id,moduleId] of Object.entries(tabModules)){const button=document.getElementById('tab-'+id);if(button)button.hidden=!Modules.active(moduleId);}
-      const cliButton=document.getElementById('add-cli');if(cliButton)cliButton.hidden=!Modules.active('local-agents');
-      if(!visibleTabs().includes(tab))setTab('modules');
-    }
     /* @pro-slot settings-pro-17 *//* @end-pro-slot settings-pro-17 */
-    Modules.subscribe(snapshot=>{renderModules(snapshot);if(cfg.actionItems){renderActions();renderProfiles();renderMcp();renderObsidian();renderScreenshot();}if(Modules.active('hermes')){refreshConnStatus();refreshBots();}});
+    Modules.subscribe(snapshot=>{Extensions.call('settings.capabilities',snapshot);if(!visibleTabs().includes(tab))setTab(visibleTabs()[0]);if(cfg.actionItems){renderActions();renderProfiles();renderMcp();renderObsidian();renderScreenshot();}});
   </script>
 </body>
 </html>
