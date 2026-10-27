@@ -4,14 +4,14 @@ Windows x64 desktop assistant built with Rust, Tauri v2 and system WebView2.
 The public **s2ai** core provides selection actions, editable prompts, ordinary API
 chat, Profiles, local history, browser/native context and free MCP workflows.
 **Hupomnema** is the private advanced assembly over that same base; its local
-Agents, Hermes Bots and Obsidian/OCR implementations live in `../hupomnema-pro`.
+Agents, Hermes Bots and Obsidian/OCR implementations live in `../hupomnema`.
 Both remain unsigned local builds, not a newly published release.
 
-Core 用户操作、空白区手势、快捷键、设置与数据导入说明见 [Core 使用指南](README_core.md)。
+s2ai 用户操作、空白区手势、快捷键、设置与数据导入说明见 [s2ai 使用指南](README_core.md)。
 
 本轮版本 **0.7.0** 泛化本地执行循环，增加无品牌依赖的 MCP 引用与动态步骤状态。所有 MCP 均由用户配置，不提供默认服务；标准内容可直接显示，非标准业务字段可通过可选 JSON Pointer 映射。回答正文引用由宿主编号并附文末来源，direct 模式仅列参考资源，不猜逐句出处。新增工具次数/结果体积上限，沿用取消与整体超时。新交付目录为 `.amp/in/release-0.7.0/`，只以当前来源绑定的门禁、EXE与包验证判断完成，不预设通过。历史0.6.2记录保留于[原迭代说明](docs/releases/v0.6.2.md)。
 
-## Core and Pro builds
+## s2ai and Hupomnema builds
 
 The public core is Apache-2.0 and builds independently of private sources:
 
@@ -33,9 +33,9 @@ implementations and frontend slots live in the adjacent private repository; the
 public app exposes neutral assembly and data-compatibility contracts.
 No signing private key is read or packaged by either application build.
 
-Installing Pro normally uses the same `Select2AI` data root and first creates
+Installing Hupomnema normally uses the same `Select2AI` data root and first creates
 a SQLite-aware upgrade backup. Module enablement, license entitlement and
-compiled availability remain separate. Release Pro requires a valid license;
+compiled availability remain separate. Release Hupomnema requires a valid license;
 importing one does not enable all modules. Only explicit debug `development`
 builds retain development authorization. Expiry preserves preferences/data.
 Unavailable historical backends are read-only, never silently replaced by API.
@@ -44,14 +44,14 @@ For different portable directories, General settings can inspect and stage
 settings plus local history for replacement on restart. Existing files are
 backed up first; missing source databases leave the corresponding current data
 untouched. License files, module preferences, environment/DPAPI credentials,
-WebView data and external vaults are not imported. Do not run Core and Pro
+WebView data and external vaults are not imported. Do not run s2ai and Hupomnema
 against the same data root simultaneously.
 
 The feature-preview and release-history sections below include historical
-Pro-capable builds, not features included in the public Core package. Current
+advanced builds, not features included in the public s2ai package. Current
 edition boundaries and validation limits are in [the modularization plan](docs/plans/2026-10-23-core-pro-modularization.md).
 
-### Core updates and edition alignment
+### Shared-base updates and edition alignment
 
 The maintenance target is **one core, two assemblies**: implement shared behavior
 once in the public core, then rebuild and validate both editions against the same
@@ -59,12 +59,12 @@ reviewed core snapshot. Already installed binaries do not gain a fix until rebui
 and delivered. This is not automatic two-edition release synchronization.
 
 The alignment mechanisms now live in code:
-- Pro directly depends on `select2ai_core`; Core has no reverse private dependency.
-- Shared frontend JavaScript is identical in both assemblies. Core owns ordinary
+- Hupomnema directly depends on `select2ai_core`; s2ai has no reverse private dependency.
+- Shared frontend JavaScript is identical in both assemblies. s2ai owns ordinary
   toolbar dispatch, search, close/refresh/busy, action creation and API labels.
-  Pro registers capabilities; builds reject nonempty slot fallbacks and detected
+  Hupomnema registers capabilities; builds reject nonempty slot fallbacks and detected
   core-handler redeclarations/monkeypatches using AST ownership checks.
-- Both Cargo build scripts capture versioned source identities; Pro validates its
+- Both Cargo build scripts capture versioned source identities; Hupomnema validates its
   explicitly approved Core pin even for direct Cargo calls. All-file source hashes
   include docs/tools; the obsolete generated `build-provenance.json` is excluded.
 - EXEs embed Core/assembly/contract/version/frontend identities and return them via
@@ -92,7 +92,7 @@ evidence. These checks prevent accidental stale/mixed trusted local builds, not
 malicious source/toolchain patches or changes reverted between samples. AST
 ownership is not a JavaScript sandbox or exhaustive semantic equivalence proof.
 The local paired gate is not remote dual-repository CI or automatic publishing;
-public CI still covers Core only. Detailed implementation and test scope are in
+public CI still covers s2ai only. Detailed implementation and test scope are in
 [the alignment plan](docs/plans/2026-10-23-core-pro-modularization.md#七持续对齐三项约束实施本轮).
 Existing binaries do not gain fixes until rebuilt and delivered. Do not describe
 an unrun/failed local gate or an older artifact as a verified current pair.
@@ -105,10 +105,15 @@ The cleanup follow-up and its required fresh verification are tracked in the pla
 
 ## Project structure
 
-The Core checkout directory is `s2ai`, adjacent to `hupomnema-pro` and
-`hupomnema-dev-kit`. Pro Cargo dependencies, Rust includes and active scripts use
-this layout. Existing application-data locations and executable names are unchanged;
-historical source pins and build receipts retain their original provenance.
+The current workspace is `C:/Users/chienlyn/dev/dev2`, with adjacent `s2ai`,
+`hupomnema` and `hupomnema-dev-kit` directories. This is a copy migration; the old
+three directories under `C:/Users/chienlyn/dev` are rollback-only and must not be
+modified or deleted until cache arrangements and migration acceptance are separately
+confirmed. `target/`, `node_modules/` and `dist/` were not copied; old caches remain
+intact. No build or acceptance is implied. New packages use `s2ai.exe` and
+`Hupomnema.exe`; old packages retain their original names. Application-data
+locations, identifiers, internal edition/crate/license contracts, historical source
+pins and build receipts retain their existing provenance.
 
 ```text
 s2ai/
@@ -133,9 +138,10 @@ s2ai/
 Edit frontend files in `frontend/`, never in `dist/`. `npm run build` recreates
 `dist/` from those sources and bundles Markdown/Mermaid; Tauri embeds that output.
 The generated `dist/`, `node_modules/` and `src-tauri/target/` directories are
-disposable. Test captures and scratch data belong under `.amp/in/` (locally
-excluded from Git), not in the source folders. User settings, credentials and
-conversation history stay outside the repository.
+recreatable, but the old workspace caches must remain intact pending the separate
+cache and migration acceptance confirmation above. Test captures and scratch data
+belong under `.amp/in/` (locally excluded from Git), not in the source folders.
+User settings, credentials and conversation history stay outside the repository.
 
 Keep new files in the directory that owns their responsibility; avoid extra
 nesting unless a distinct subsystem needs it. Rust unit tests remain alongside
@@ -252,7 +258,7 @@ See [usage, safety and validation](docs/implementation/obsidian-ai-capture.md).
 
 The screenshot and selection-capture sections above describe advanced workflows
 and historical iterations. Current source version is **0.6.2**; current products
-are s2ai (Core) and Hupomnema (Pro). New local delivery output belongs under
+are s2ai and Hupomnema. New local delivery output belongs under
 `.amp/in/release-0.6.2/`; old packages and their historical evidence remain intact.
 No commit, tag or GitHub publication is implied. See the current iteration plan
 for boundary requirements and the recorded verification scope.
@@ -839,7 +845,7 @@ in an isolated PowerShell process with a five-second timeout.
 ## Build on tc
 
 ```powershell
-cd C:\Users\chienlyn\dev\s2ai
+cd C:\Users\chienlyn\dev\dev2\s2ai
 npm ci                          # local Markdown/Mermaid build dependencies
 cargo tauri dev                  # or: cargo tauri build --no-bundle
 ```
@@ -847,11 +853,11 @@ cargo tauri dev                  # or: cargo tauri build --no-bundle
 Requires Node.js, Rust and the Windows SDK. Both direct Cargo and Tauri builds
 generate the edition-matched frontend automatically.
 
-Core does not use an OCR runtime. Use the independent Core commands above for
-Core builds and base UI acceptance. The legacy broad `test-ui.cjs` is not the
+s2ai does not use an OCR runtime. Use the independent s2ai commands above for
+s2ai builds and base UI acceptance. The legacy broad `test-ui.cjs` is not the
 current two-edition release gate; it includes historical advanced workflows.
 
-For Pro OCR, prepare resources in the public checkout:
+For Hupomnema OCR, prepare resources in the public checkout:
 
 ```powershell
 node scripts\prepare-ocr-runtime.cjs
@@ -860,9 +866,9 @@ node scripts\prepare-ocr-runtime.cjs
 The preparation tool downloads pinned assets and requires the matching licensed
 Visual Studio 2022 CRT redist (14.44.35112). A different machine may supply
 `--visual-studio-redist <CRT folder>`; missing/different DLLs fail closed.
-Then use the adjacent [Pro README](../hupomnema-pro/README.md#core-update-alignment-one-core-two-locally-verified-assemblies)
+Then use the adjacent [Hupomnema README](../hupomnema/README.md#shared-base-update-alignment-one-core-two-locally-verified-assemblies)
 for explicit pin approval and the complete local gate. Its OCR step targets the
-Pro EXE and is worker-only; it does not certify native screenshot interaction.
+Hupomnema EXE and is worker-only; it does not certify native screenshot interaction.
 
 The storage acceptance starts the same EXE with and without a portable marker,
 uses only disposable seeded data, verifies directory isolation and the real
@@ -914,26 +920,32 @@ since the hook deliberately rejects injected Ctrl.
 
 ## Build a portable ZIP
 
-After building and verifying the current Core release executable:
+After building and verifying the current s2ai release executable:
 
 ```powershell
 .\scripts\package-portable.ps1 -Edition core -OutputDirectory .amp\in\release-0.6.2 -ReceiptPath src-tauri\target\release\build-receipt.json
-node tests\test-portable-package.cjs .amp\in\release-0.6.2\s2ai-0.6.2-core-windows-x64-portable.zip --edition core --receipt src-tauri\target\release\build-receipt.json
+node tests\test-portable-package.cjs .amp\in\release-0.6.2\s2ai-0.6.2-windows-x64-portable.zip --edition core --receipt src-tauri\target\release\build-receipt.json
 ```
 
-Use a fresh output directory. Core packaging does not require OCR resources and
-the Core package test must not use `--ui` (that option runs advanced Pro scenarios).
-Pro packaging must explicitly set `-Edition pro`, `-ProSourceDirectory`, the Pro
-`-ExePath` and `-OcrRuntimeDirectory`; see the adjacent Pro checkout and
+Use a fresh output directory. s2ai packaging does not require OCR resources and
+the s2ai package test must not use `--ui` (that option runs advanced Hupomnema scenarios).
+Hupomnema packaging must explicitly set `-Edition pro`, `-ProSourceDirectory`, its
+`-ExePath` and `-OcrRuntimeDirectory`; see the adjacent Hupomnema checkout and
 [portable documentation](docs/portable.md). No new ZIP is implied by these examples.
+
+New portable folders and ZIPs use `s2ai-<version>-windows-x64-portable` and
+`Hupomnema-<version>-windows-x64-portable` (ZIPs add `.zip`), without a `core`/`pro`
+suffix. Their launch entries are `s2ai.exe` / `Hupomnema.exe`. Internal edition
+values remain `core` / `pro`, and Cargo output names remain `select2ai-tauri.exe` /
+`hupomnema-pro.exe`. Historical package names and delivery paths are not rewritten.
 
 Packaging verifies actual EXE identity against current source/frontend and,
 when supplied, `-ReceiptPath`; it rejects stale/mixed inputs, produces a checksum
-and never copies app-data. Pro additionally verifies pinned OCR/model/license
+and never copies app-data. Hupomnema additionally verifies pinned OCR/model/license
 assets. A passing local gate does not itself execute or approve external publishing.
 
 `.github/workflows/build.yml` listens to pushes and pull requests on both `main`
-and `master`, plus manual dispatch. Public CI builds Core only and uploads
-`s2ai-core-windows-x64-portable`. This describes configuration, not a claim
+and `master`, plus manual dispatch. Public CI builds s2ai only and uploads
+`s2ai-windows-x64-portable`. This describes configuration, not a claim
 that a remote CI run passed. Interactive Word/UIA, native selection and physical
 desktop verification remain separate; GitHub Releases require separate approval.

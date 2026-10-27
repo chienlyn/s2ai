@@ -30,7 +30,8 @@ const expectedExe = path.resolve(options['--exe'] || path.join(assemblyRoot, 'sr
 const metadataPath = path.resolve(options['--frontend-metadata'] || path.join(assemblyRoot, 'dist/build-variant.json'));
 const version = JSON.parse(fs.readFileSync(versionConfig, 'utf8').replace(/^\uFEFF/, '')).version;
 const productName = edition === 'core' ? 's2ai' : 'Hupomnema';
-const name = `${productName}-${version}-${edition}-windows-x64-portable`;
+const executableName = `${productName}.exe`;
+const name = `${productName}-${version}-windows-x64-portable`;
 assert.equal(path.basename(zip), name + '.zip');
 const scratch = path.resolve(process.env.TAURI_TEST_SCRATCH_ROOT || process.env.TAURI_TEST_ARTIFACT_DIR || path.join(root, '.amp/in'));
 fs.mkdirSync(scratch, { recursive: true });
@@ -50,12 +51,12 @@ try {
   const script = 'Add-Type -AssemblyName System.IO.Compression.FileSystem;[IO.Compression.ZipFile]::ExtractToDirectory(' + quote(zip) + ',' + quote(extraction) + ')';
   execFileSync(powershell, ['-NoProfile', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { stdio: 'inherit' });
   assert.deepEqual(fs.readdirSync(extraction), [name], 'Exactly one package root');
-  const pkg = path.join(extraction, name), exe = path.join(pkg, 'Select2AI.exe');
+  const pkg = path.join(extraction, name), exe = path.join(pkg, executableName);
   const build = json(path.join(pkg, 'BUILD.json'));
   assert.equal(build.schemaVersion, 2); assert.equal(build.version, version); assert.equal(build.edition, edition);
   assert.equal(build.productName, productName); assert.equal(build.identity.productName, productName);
   assert.equal(build.configuration, 'release (unsigned)');
-  assert.deepEqual(build.executable, { path: 'Select2AI.exe', sha256: sha(exe) });
+  assert.deepEqual(build.executable, { path: executableName, sha256: sha(exe) });
   assert.equal(sha(exe), sha(expectedExe), 'Packaged EXE equals the specified tested build');
   const verified = provenance.verifyBinary({coreRoot, assemblyRoot, edition, buildProfile:'release', development:false, exe, frontendManifestPath:metadataPath});
   assert.deepEqual(build.identity, verified.identity, 'BUILD identity is from the actual packaged executable, checked against current source');
@@ -117,7 +118,7 @@ try {
     assetPaths.add(asset.path); assert.match(asset.sha256, /^[a-f0-9]{64}$/);
     assert.equal(sha(path.join(path.dirname(metadataPath), asset.path)), asset.sha256, 'Recorded frontend asset ' + asset.path);
   }
-  const allowed = new Set(['Select2AI.exe', 'portable.ini', 'README.md', 'README_core.md', 'BUILD.json', 'frontend-build-variant.json', 'extension/manifest.json', 'extension/background.js', 'extension/content.js']);
+  const allowed = new Set([executableName, 'portable.ini', 'README.md', 'README_core.md', 'BUILD.json', 'frontend-build-variant.json', 'extension/manifest.json', 'extension/background.js', 'extension/content.js']);
   assert.ok(Array.isArray(build.licenses) && build.licenses.length > 2);
   for (const license of build.licenses) {
     assert.ok(safePath(license.path) && !allowed.has(license.path), 'Unique safe license path');
@@ -130,6 +131,7 @@ try {
   assert.equal(fs.readFileSync(path.join(pkg, 'portable.ini'), 'utf8').trim(), '[portable]');
   const readme = fs.readFileSync(path.join(pkg, 'README.md'), 'utf8');
   assert.ok(readme.includes('Version: ' + version) && readme.includes('API provider') && readme.includes('extension'));
+  assert.ok(readme.includes(`run ${executableName}.`), 'Package guide names the actual product executable');
   assert.ok(readme.includes('README_core.md'), 'Package entry guide links detailed instructions');
   assert.equal(sha(path.join(pkg, 'README_core.md')), sha(path.join(coreRoot, 'README_core.md')), 'Both editions ship the exact current usage guide');
   assert.ok(!readme.includes('implementation/') && !readme.includes('＋ 添加摘录动作'), 'No wholesale Pro docs copied');

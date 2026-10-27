@@ -4,6 +4,152 @@
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 
+/// Classify only the configured HTTP(S) URL host, without DNS lookups.
+/// Public hostnames retain reqwest's existing system/environment proxy behavior.
+pub fn endpoint_requires_direct_connection(endpoint: &str) -> Result<bool, String> {
+    let valid_scheme = endpoint.split_once("://")
+        .is_some_and(|(scheme, rest)| (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+            && !rest.is_empty() && !rest.starts_with('/'));
+    if !valid_scheme || endpoint.contains('\\') || endpoint.chars().any(|c| c.is_ascii_whitespace() || c.is_control()) {
+        return Err("AI 端点必须为有效的 HTTP(S) URL".into());
+    }
+    let url = reqwest::Url::parse(endpoint).map_err(|_| "AI 端点 URL 无效")?;
+    let local_ipv4 = |ip: std::net::Ipv4Addr| ip.is_loopback() || ip.is_private();
+    match url.host() {
+        Some(url::Host::Domain(host)) => {
+            let host = host.strip_suffix('.').unwrap_or(host);
+            Ok(host == "localhost" || host.ends_with(".localhost"))
+        }
+        Some(url::Host::Ipv4(ip)) => Ok(local_ipv4(ip)),
+        Some(url::Host::Ipv6(ip)) => Ok(ip.is_loopback()
+            || (ip.segments()[0] & 0xfe00) == 0xfc00
+            || ip.to_ipv4_mapped().is_some_and(local_ipv4)),
+        None => Err("AI 端点缺少主机名".into()),
+    }
+}
+
+/// Apply AI endpoint routing without changing process-wide proxy settings.
+/// Callers retain their timeout/TLS settings. Direct clients never follow redirects:
+/// a local service must not redirect an unproxied request onto the public Internet.
+/// Build a separate client per routing class; do not reuse a direct client for public URLs.
+pub fn client_builder_for_endpoint(
+    endpoint: &str,
+    builder: reqwest::ClientBuilder,
+) -> Result<reqwest::ClientBuilder, String> {
+    if endpoint_requires_direct_connection(endpoint)? {
+        Ok(builder.no_proxy().redirect(reqwest::redirect::Policy::none()))
+    } else {
+        Ok(builder)
+    }
+}
+
+pub fn client_for_endpoint(endpoint: &str) -> Result<reqwest::Client, String> {
+    client_builder_for_endpoint(endpoint, reqwest::Client::builder())?
+        .build().map_err(|_| "无法初始化 AI 请求客户端".into())
+}
+
+#[cfg(test)]
+mod endpoint_proxy_tests {
+    use super::*;
+    use std::{sync::Arc, time::Duration};
+
+    #[test]
+    fn ai_endpoint_address_classification() {
+        for (endpoint, direct) in [
+            ("http://localhost/v1", true), ("HTTPS://LOCALHOST:443/v1", true),
+            ("http://api.localhost/v1", true), ("http://localhost./v1", true),
+            ("http://api.localhost./v1", true), ("http://127.0.0.1:9000", true),
+            ("http://127.255.255.254", true), ("http://127.1", true),
+            ("http://2130706433", true), ("http://0x7f000001", true),
+            ("http://10.0.0.0", true), ("http://10.255.255.255", true),
+            ("http://172.16.0.0", true), ("http://172.31.255.255", true),
+            ("http://192.168.0.0", true), ("http://192.168.255.255", true),
+            ("http://[::1]:9000/v1", true), ("http://[fc00::]", true),
+            ("http://[fdff:ffff::1]", true), ("http://[::ffff:127.0.0.1]", true),
+            ("http://[::ffff:192.168.1.1]", true),
+            ("https://api.example.com/v1", false), ("https://localhost.example.com", false),
+            ("https://notlocalhost", false), ("https://localhost@public.example/v1", false),
+            ("https://public.example/localhost/192.168.0.1", false),
+            ("http://9.255.255.255", false), ("http://11.0.0.0", false),
+            ("http://172.15.255.255", false), ("http://172.32.0.0", false),
+            ("http://192.167.255.255", false), ("http://192.169.0.0", false),
+            ("http://169.254.1.1", false), ("http://100.64.0.1", false),
+            ("http://8.8.8.8", false), ("http://[fe80::1]", false),
+            ("http://[2001:4860:4860::8888]", false), ("http://[::]", false),
+            ("http://[::ffff:8.8.8.8]", false),
+        ] {
+            assert_eq!(endpoint_requires_direct_connection(endpoint).unwrap(), direct, "{endpoint}");
+        }
+        for endpoint in ["", "localhost:8000", "http:localhost", "http:///localhost", "http://", "file:///localhost", "ftp://localhost", "http://[::1", "http://localhost:bad", " http://localhost", "http://local\nhost", "http://localhost\\@public.example"] {
+            assert!(endpoint_requires_direct_connection(endpoint).is_err(), "{endpoint:?}");
+        }
+    }
+
+    fn server() -> Arc<tiny_http::Server> {
+        Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap())
+    }
+
+    // Explicit per-client proxies make these fixtures independent of environment
+    // and system proxy settings, with no process-global environment mutation.
+    #[tokio::test]
+    async fn ai_endpoint_client_routes_without_global_env() {
+        for (host, direct) in [("127.0.0.1", true), ("localhost", true), ("api.localhost", true), ("public.invalid", false), ("localhost.public.invalid", false)] {
+            let origin = server();
+            let proxy = server();
+            let origin_address = origin.server_addr().to_ip().unwrap();
+            let endpoint = format!("http://{host}:{}/v1/models", origin_address.port());
+            let selected = Arc::clone(if direct { &origin } else { &proxy });
+            let worker = std::thread::spawn(move || {
+                let request = selected.recv_timeout(Duration::from_secs(5)).unwrap().expect("routed request");
+                request.respond(tiny_http::Response::from_string("fixture")).unwrap();
+            });
+            let builder = reqwest::Client::builder()
+                .proxy(reqwest::Proxy::all(format!("http://{}", proxy.server_addr())).unwrap())
+                .resolve(host, origin_address).timeout(Duration::from_secs(3));
+            let response = client_builder_for_endpoint(&endpoint, builder).unwrap().build().unwrap()
+                .get(&endpoint).send().await.unwrap();
+            assert_eq!(response.text().await.unwrap(), "fixture", "{host}");
+            worker.join().unwrap();
+            let unused = if direct { &proxy } else { &origin };
+            assert!(unused.recv_timeout(Duration::from_millis(50)).unwrap().is_none(), "wrong route: {host}");
+        }
+    }
+
+    #[tokio::test]
+    async fn ai_endpoint_direct_redirects_blocked_public_redirects_preserved() {
+        for direct in [true, false] {
+            let origin = server();
+            let proxy = server();
+            let redirect_target = server();
+            let redirect_address = redirect_target.server_addr().to_ip().unwrap();
+            let location = format!("http://public.invalid:{}/redirected", redirect_address.port());
+            let endpoint = if direct { format!("http://{}/v1/models", origin.server_addr()) }
+                else { "http://public.invalid/v1/models".to_owned() };
+            let selected = Arc::clone(if direct { &origin } else { &proxy });
+            let worker = std::thread::spawn(move || {
+                let request = selected.recv_timeout(Duration::from_secs(5)).unwrap().expect("initial request");
+                request.respond(tiny_http::Response::empty(302).with_header(
+                    tiny_http::Header::from_bytes("Location", location.as_bytes()).unwrap())).unwrap();
+                if !direct {
+                    let next = selected.recv_timeout(Duration::from_secs(5)).unwrap().expect("public redirect preserved");
+                    next.respond(tiny_http::Response::from_string("redirected")).unwrap();
+                }
+            });
+            let builder = reqwest::Client::builder()
+                .proxy(reqwest::Proxy::all(format!("http://{}", proxy.server_addr())).unwrap())
+                .resolve("public.invalid", redirect_address).timeout(Duration::from_secs(3));
+            let response = client_builder_for_endpoint(&endpoint, builder).unwrap().build().unwrap()
+                .get(&endpoint).send().await.unwrap();
+            assert_eq!(response.status().as_u16(), if direct { 302 } else { 200 });
+            worker.join().unwrap();
+            if direct {
+                assert!(proxy.recv_timeout(Duration::from_millis(50)).unwrap().is_none(), "local redirect must not reach public proxy");
+                assert!(redirect_target.recv_timeout(Duration::from_millis(50)).unwrap().is_none(), "local redirect must not reach public target");
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiProvider {
@@ -264,7 +410,7 @@ pub async fn stream_answer<F: FnMut(StreamEvent)>(
     if let Some(system) = system_prompt { msgs.push(serde_json::json!({"role":"system","content":system})); }
     msgs.extend(messages);
     let body = serde_json::json!({"model":provider.model,"messages":msgs,"stream":true});
-    let mut request = reqwest::Client::new().post(url).json(&body)
+    let mut request = client_for_endpoint(&url)?.post(url).json(&body)
         .timeout(std::time::Duration::from_secs(120));
     if !api_key.is_empty() { request = request.bearer_auth(api_key); }
     let response = request.send().await.map_err(|e| format!("request failed: {e}"))?;

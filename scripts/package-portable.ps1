@@ -97,6 +97,7 @@ if (-not $ThirdPartyNoticesPath) { $ThirdPartyNoticesPath = Join-Path $root 'THI
 foreach ($file in @($VersionConfigPath, $ExePath, $FrontendMetadataPath, $ThirdPartyNoticesPath, (Join-Path $root 'LICENSE'))) { Require-File $file }
 $version = [string](Get-Content -LiteralPath $VersionConfigPath -Raw | ConvertFrom-Json).version
 $productName = if ($Edition -eq 'core') { 's2ai' } else { 'Hupomnema' }
+$executableName = "$productName.exe"
 if ([string](Get-Content -LiteralPath $VersionConfigPath -Raw | ConvertFrom-Json).productName -cne $productName) { throw 'Product brand does not match edition.' }
 if ($version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?$') { throw 'Invalid version configuration.' }
 $productVersion = (Get-Item -LiteralPath $ExePath).VersionInfo.ProductVersion
@@ -191,7 +192,7 @@ if ($legalFiles.Count -le 2) { throw 'Third-party license texts are missing.' }
 if ($Edition -eq 'pro') { $legalFiles += [ordered]@{ source = $ProLicensePath; path = 'PRO-LICENSE.txt' } }
 foreach ($entry in $legalFiles) { Require-File $entry.source; $entry.sha256 = Get-Sha256 $entry.source }
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-$name = "$productName-$version-$Edition-windows-x64-portable"
+$name = "$productName-$version-windows-x64-portable"
 $folder = Join-Path $output $name
 $zip = "$folder.zip"
 $checksums = Join-Path $output "$name.sha256"
@@ -206,14 +207,14 @@ foreach ($sourceRoot in @($root, $assemblyRoot) | Select-Object -Unique) {
 }
 try {
 [IO.Directory]::CreateDirectory($folder) | Out-Null
-Copy-Verified $ExePath (Join-Path $folder 'Select2AI.exe') $exeHash
+Copy-Verified $ExePath (Join-Path $folder $executableName) $exeHash
 '[portable]' | Set-Content (Join-Path $folder 'portable.ini') -Encoding ASCII
 $readme = @"
-# $productName portable ($Edition)
+# $productName portable
 
 Version: $version
 
-Extract this entire folder to a writable location and run Select2AI.exe.
+Extract this entire folder to a writable location and run $executableName.
 Keep portable.ini next to the executable. Settings and local history are created
 in this portable folder when the app runs; no personal data is shipped.
 
@@ -227,17 +228,17 @@ configuration, backup and upgrade instructions (Chinese).
 The extension folder contains the optional browser extension. In a Chromium-based
 browser, enable developer mode on the extensions page and load that folder unpacked.
 
-Close Select2AI before moving or replacing the portable folder. Back up your own
+Close $productName before moving or replacing the portable folder. Back up your own
 settings and history separately before upgrading. BUILD.json records the package
 edition, executable hash, frontend assets and source working-tree state. Source
 hashes describe actual working-tree files, not a committed revision; a null source
 revision means the repository has no HEAD commit. Dirty trees include local changes.
 
-Core source is licensed under the included LICENSE. Third-party notices and license
-texts are included separately. Public CI validates core; private Pro assembly and
+s2ai source is licensed under the included LICENSE. Third-party notices and license
+texts are included separately. Public CI validates s2ai; Hupomnema assembly and
 validation run locally and are not evidence that source migration is complete.
 "@
-if ($Edition -eq 'pro') { $readme += "`nThis package also contains the pinned OCR runtime. Pro terms are in PRO-LICENSE.txt.`nPro capabilities require a valid offline-signed license.`n" }
+if ($Edition -eq 'pro') { $readme += "`nThis package also contains the pinned OCR runtime. Hupomnema terms are in PRO-LICENSE.txt.`nHupomnema advanced capabilities require a valid offline-signed license.`n" }
 $readme | Set-Content (Join-Path $folder 'README.md') -Encoding UTF8
 Copy-Verified $guidePath (Join-Path $folder 'README_core.md') $guideHash
 # An explicit allowlist avoids importing docs, source trees, or browser/user data.
@@ -249,14 +250,14 @@ foreach ($relative in @('manifest.json', 'background.js', 'content.js')) {
 foreach ($entry in $legalFiles) { Copy-Verified $entry.source (Join-Path $folder $entry.path) $entry.sha256 }
 Copy-Verified $FrontendMetadataPath (Join-Path $folder 'frontend-build-variant.json') $metadataHash
 foreach ($relative in $runtimeFiles) { Copy-Verified (Join-Path $OcrRuntimeDirectory $relative) (Join-Path (Join-Path $folder 'ocr-runtime') $relative) $runtimeHashes[$relative] }
-$copiedProvenance = Verify-ExecutableSource (Join-Path $folder 'Select2AI.exe')
+$copiedProvenance = Verify-ExecutableSource (Join-Path $folder $executableName)
 if ($copiedProvenance.exeSha256 -cne $exeHash -or ($copiedProvenance.identity | ConvertTo-Json -Compress) -cne ($provenance.identity | ConvertTo-Json -Compress)) { throw 'Source or executable changed during package copy.' }
 $coreState = Get-SourceState $root $CoreRevision
 $proState = if ($Edition -eq 'pro') { Get-SourceState $assemblyRoot $ProRevision } else { $null }
 if ($coreState.sourceSha256 -cne $provenance.identity.coreSourceSha256 -or ($Edition -eq 'pro' -and $proState.sourceSha256 -cne $provenance.identity.assemblySourceSha256)) { throw 'Source snapshot changed before BUILD.json creation.' }
 $build = [ordered]@{
     schemaVersion = 2; version = $version; productName = $productName; edition = $Edition; configuration = 'release (unsigned)'
-    executable = [ordered]@{ path = 'Select2AI.exe'; sha256 = $exeHash }
+    executable = [ordered]@{ path = $executableName; sha256 = $exeHash }
     core = $coreState; pro = $proState
     identity = $provenance.identity; provenance = [ordered]@{ schemaVersion = 2; verification = 'actual-executable-build-info-and-current-source'; exeSha256 = $exeHash }
     features = @($frontend.features); featuresScope = 'frontend'; cargoFeatures = $cargoFeatures
@@ -268,7 +269,7 @@ $build = [ordered]@{
 $build | ConvertTo-Json -Depth 15 | Set-Content (Join-Path $folder 'BUILD.json') -Encoding UTF8
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($folder, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
-$finalProvenance = Verify-ExecutableSource (Join-Path $folder 'Select2AI.exe')
+$finalProvenance = Verify-ExecutableSource (Join-Path $folder $executableName)
 if ((Get-Sha256 (Join-Path $folder 'frontend-build-variant.json')) -cne $metadataHash) { throw 'Packaged frontend manifest changed during ZIP creation.' }
 if ((Get-Sha256 (Join-Path $folder 'README_core.md')) -cne $guideHash) { throw 'Packaged usage guide changed during ZIP creation.' }
 foreach ($entry in $legalFiles) { if ((Get-Sha256 (Join-Path $folder $entry.path)) -cne $entry.sha256) { throw 'Packaged legal input changed during ZIP creation.' } }

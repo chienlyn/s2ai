@@ -595,7 +595,7 @@ async fn test_provider(provider: ai::AiProvider) -> Result<Vec<String>, String> 
         .or_else(|| std::env::var("CLIPROXY_API_KEY").ok())
         .or_else(|| std::env::var("OPENAI_API_KEY").ok())
         .unwrap_or_default();
-    let client = reqwest::Client::new();
+    let client = ai::client_for_endpoint(&url)?;
     let mut req = client.get(&url).timeout(std::time::Duration::from_secs(8));
     if !api_key.is_empty() {
         req = req.header("Authorization", format!("Bearer {}", api_key));
@@ -1539,6 +1539,8 @@ async fn chat_send(
                     || opencode_config.is_some()
                     || cli_config.is_some()
                     || direct.is_some()
+                    || !mcp_ids.is_empty()
+                    || action_context.as_ref().is_some_and(|a|a.retrieval.is_some())
                 {
                     dbg_log("[chat_send] backend failed; details shown in window");
                 } else {

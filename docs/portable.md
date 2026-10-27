@@ -1,16 +1,30 @@
 # s2ai / Hupomnema portable — Windows x64
 
-Current source version: **0.6.2**, an unsigned local iteration.
-No commit, tag or GitHub publication is implied. Verification details are recorded
-in the external package-verification report and this delivery's summary.
-Exit the previous version from its tray before starting this one. Keep existing
-configuration/history backed up; no data is bundled with the download.
+Current source version: **0.7.0**, an unsigned local development iteration.
+No commit, tag or GitHub publication is implied. Verification results apply only
+to the source snapshot and actual executables named in each report.
+Exit the previous version from its tray before starting another copy.
+Clean distribution ZIPs contain no personal data; personal test versions follow
+the separate provisioning and acceptance requirements below.
 
-## 当前 Core / Pro 边界
+## 当前 s2ai / Hupomnema 边界
 
-公开 s2ai（Core）提供划词动作、普通 API 聊天、Profiles、本地历史、上下文及免费 MCP；私有 Hupomnema（Pro）复用同一底座，另含本地 Agents、Hermes、Obsidian 和截图 OCR。高级执行器、授权界面及升级策略仅由私有组装提供；被动配置/历史兼容不启用这些功能。下文高级能力与旧包记录仅适用于相应历史或高级版本。
+公开 s2ai 提供划词动作、普通 API 聊天、Profiles、本地历史、上下文及免费 MCP；私有 Hupomnema 复用同一底座，另含本地 Agents、Hermes、Obsidian 和截图 OCR。高级执行器、授权界面及升级策略仅由私有组装提供；被动配置/历史兼容不启用这些功能。下文高级能力与旧包记录仅适用于相应历史或高级版本。
 
-当前构建 / 打包入口以 [README](../README.md#core-and-pro-builds) 为准；0.6.2 的实现范围与验收要求见 [本轮计划](plans/2026-10-26-project-reality-and-agent-roadmap.md)。s2ai 不附带 OCR runtime；只有 Hupomnema 打包需要相应固定资源。两产品继续使用原有 Select2AI 数据位置和应用 identifier，名称变化不会搬迁数据；历史包路径保留，不代表新包已验证或发布。
+当前构建 / 打包入口以 [README](../README.md#s2ai-and-hupomnema-builds) 为准；0.6.2 的实现范围与验收要求见 [本轮计划](plans/2026-10-26-project-reality-and-agent-roadmap.md)。s2ai 不附带 OCR runtime；只有 Hupomnema 打包需要相应固定资源。新包入口为 `s2ai.exe` / `Hupomnema.exe`，旧包原名保留。两产品继续使用原有 Select2AI 数据位置和应用 identifier，名称变化不会搬迁数据；历史包路径保留，不代表新包已验证或发布。
+
+新便携目录及 ZIP 基名为 `s2ai-<version>-windows-x64-portable` / `Hupomnema-<version>-windows-x64-portable`，不再附加 `core` / `pro`（ZIP 加 `.zip`）。内部 edition 值仍为 `core` / `pro`，Cargo 输出仍为 `select2ai-tauri.exe` / `hupomnema-pro.exe`；这些兼容字段与旧包名称、旧交付路径不随产品命名改写。
+
+## 开发阶段默认交付：仓库外 s2ai / Hupomnema 双版
+
+- 在用户明确进入正式发布准备前，每次新版便携打包默认同时交付 s2ai 和 Hupomnema 两份个人功能测试版；用户明确限定单版或空白环境时按其要求执行。
+- 最终便携目录和交付 ZIP 放在源码仓库外的 `../hupomnema-dev-kit/portable/`，按版本、edition 和本轮唯一标识分开；备份放在该工具包 `backups/`。不覆盖旧交付或真实数据。源码、构建缓存保留原位，仓库内 `.amp/in/` 可存日志、验收证据及中间包，不作为日常启动目录。
+- 两版使用独立的 `data/Select2AI`、`data/webview`，不共享可写数据库；从明确的权威来源继承设置、配置、完整本地会话历史和附件依赖。Hupomnema 另验证有效个人许可证及预期权益；s2ai 不依赖 Hupomnema 授权，不因保留高级配置或历史而启用高级实现。
+- 迁移前备份，SQLite 使用一致备份包含已提交 WAL；有分叉时保留双方记录。逐版验证配置完整性、会话内容覆盖及重开、附件可访问和实际便携数据根。缺失或未验证项须明确报告，单版通过不能代替双版完成。
+- 这些个人环境是功能测试必要条件。干净包仅用于构建隔离、安全和分发结构验证，不能替代个人验收；个人数据不得进入源码、编译资源或干净 ZIP，个人版本不得对外分发。
+- 双版交付优先复用来源匹配的已验收产物；不自动授权重编或全量重建。继承服务配置也不自动授权外部调用、历史上传或登录状态变更。
+
+这是交付要求，不是自动化已完成的声明；首次启动的旧设置继承机制不保证完整历史，见下文历史说明。
 
 
 ## 截图识别与摘录（0.5.1）

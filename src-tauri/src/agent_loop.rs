@@ -98,8 +98,21 @@ impl Sources {
 }
 #[derive(Debug)]
 pub struct Normalized { pub text:String, pub evidence:Value }
+fn tool_error(result:&Value,label:&str)->String {
+    // Remote diagnostics are untrusted: never retain URLs, credentials or full payloads.
+    let raw=result["content"].as_array().into_iter().flatten()
+        .filter(|v|v["type"]=="text").filter_map(|v|v["text"].as_str())
+        .flat_map(str::chars).take(4096).collect::<String>();
+    let secrets=regex::Regex::new(r#"(?i)(bearer\s+\S+|(?:api[_-]?key|token|secret|password|authorization|cookie|credential|signature)\s*["']?\s*[:=]\s*["']?[^\s,;"'}]+|https?://[^\s<>"']+|[a-z0-9_+/=-]{32,})"#).unwrap();
+    let safe=secrets.replace_all(&raw,"[已隐藏]");
+    let detail=safe.chars().filter(|c|!c.is_control()||c.is_whitespace()).collect::<String>()
+        .split_whitespace().collect::<Vec<_>>().join(" ");
+    let label: String=label.chars().filter(|c|!c.is_control()).take(100).collect();
+    if detail.is_empty(){format!("配置的 MCP 工具返回错误（{label}；服务器未提供文本诊断）")}
+    else {format!("配置的 MCP 工具返回错误（{label}）：{}",bounded(&detail,600))}
+}
 pub fn normalize(result:&Value,label:&str,mapping:Option<&ResultMapping>,sources:&mut Sources)->Result<Normalized,String> {
-    if result["isError"]==true {return Err("配置的 MCP 工具返回错误".into());}
+    if result["isError"]==true {return Err(tool_error(result,label));}
     let mut texts=Vec::new();let mut refs=Vec::new();
     if let Some(content)=result["content"].as_array(){for item in content {
         match item["type"].as_str() {
@@ -133,9 +146,9 @@ impl Execution {
         self.calls+=1;
         self.status(emit,"tool",0,&format!("正在调用 {}",tool.name));
         emit(StreamEvent::Tool{name:tool.name.clone(),status:"调用中".into()});
-        let value=executor.call(tool,args).await?;
+        let value=match executor.call(tool,args).await {Ok(v)=>v,Err(e)=>{emit(StreamEvent::Tool{name:tool.name.clone(),status:"失败".into()});return Err(e);}};
         let mut candidate=self.sources.clone();
-        let normalized=normalize(&value,&tool.name,executor.mapping(tool).as_ref(),&mut candidate)?;
+        let normalized=match normalize(&value,&tool.name,executor.mapping(tool).as_ref(),&mut candidate) {Ok(v)=>v,Err(e)=>{emit(StreamEvent::Tool{name:tool.name.clone(),status:"失败".into()});return Err(e);}};
         let bytes=serde_json::to_vec(&normalized.evidence).map_err(|e|e.to_string())?.len();
         if self.bytes.saturating_add(bytes)>self.limits.result_bytes{return Err("预算耗尽：累计工具结果超过上限".into());}
         self.bytes+=bytes;self.sources=candidate;
@@ -202,4 +215,6 @@ mod tests {
     }
     #[tokio::test] async fn last_round_never_executes_new_tool(){let mut e=Execution::default();e.limits.rounds=1;assert!(run(&LastRoundModel,&Fixture,vec![],vec![fixture_tool()],&mut e,&mut |_|{}).await.unwrap_err().contains("预算耗尽"));assert_eq!(e.calls,0);}
     #[test] fn unterminated_citation_preserves_trailing_text(){let s=Sources::default();let text=format!("[[cite:{} trailing", "x".repeat(300));assert!(s.render(&text,true,false).ends_with(" trailing"));}
+    #[test] fn tool_errors_preserve_safe_diagnostics_without_sources(){let mut s=Sources::default();let e=normalize(&json!({"isError":true,"content":[{"type":"text","text":"Invalid arguments: query is required; token=private-value https://example.org/?key=private-value"}]}),"arbitrary",None,&mut s).unwrap_err();assert!(e.contains("query is required"));assert!(!e.contains("private-value"));assert!(!e.contains("https://"));assert!(s.entries.is_empty());assert!(normalize(&json!({"isError":true}),"x",None,&mut s).unwrap_err().contains("未提供文本诊断"));}
+    #[test] fn tool_diagnostics_are_bounded(){let mut s=Sources::default();let e=normalize(&json!({"isError":true,"content":[{"type":"text","text":"failure ".repeat(1000)}]}),"x",None,&mut s).unwrap_err();assert!(e.chars().count()<700);}
 }

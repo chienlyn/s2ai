@@ -37,7 +37,7 @@ try{
   assert.equal(process.platform,'win32','Windows/WebView2 and MSVC are required; no skip-success mode');
   const original=provenance.sourceSnapshot(root);result.source=original;
   for(const record of original.files){
-    assert.doesNotMatch(record.path,/(^|\/)(?:\.git|\.amp|target|dist|node_modules|hupomnema-pro|\.local)(\/|$)/i,'Generated/private tree must not be a public source input');
+    assert.doesNotMatch(record.path,/(^|\/)(?:\.git|\.amp|target|dist|node_modules|hupomnema(?:-pro)?|\.local)(\/|$)/i,'Generated/private tree must not be a public source input');
     const source=path.join(root,record.path),destination=path.join(isolated,record.path);
     fs.mkdirSync(path.dirname(destination),{recursive:true});fs.copyFileSync(source,destination);
     assert.equal(provenance.hashFile(destination),record.sha256,'Copied source changed: '+record.path);

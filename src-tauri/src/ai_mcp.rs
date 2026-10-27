@@ -48,7 +48,7 @@ impl Model for ProviderModel<'_>{
             let key=provider.api_key.clone().or_else(||std::env::var("CLIPROXY_API_KEY").ok()).or_else(||std::env::var("OPENAI_API_KEY").ok()).unwrap_or_default();
             let mut body=json!({"model":provider.model,"messages":messages,"stream":true});
             if !tools.is_empty(){body["tools"]=tools.iter().map(|t|json!({"type":"function","function":{"name":t.wire_name,"description":t.description,"parameters":t.schema}})).collect();}
-            let mut req=reqwest::Client::new().post(url).json(&body).timeout(std::time::Duration::from_secs(120));
+            let mut req=crate::ai::client_for_endpoint(&url)?.post(url).json(&body).timeout(std::time::Duration::from_secs(120));
             if !key.is_empty(){req=req.bearer_auth(key);}
             let resp=req.send().await.map_err(|_|"模型请求连接失败")?;
             if !resp.status().is_success(){return Err(format!("模型请求失败：HTTP {}",resp.status()));}
