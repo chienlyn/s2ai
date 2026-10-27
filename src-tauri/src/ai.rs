@@ -260,6 +260,10 @@ pub struct PromptProfile {
     pub user_prompt_template: Option<String>,
     #[serde(default)]
     pub model_override: Option<String>,
+    /// Endpoint quick-access subset of a selected model profile.
+    /// Missing or false keeps the profile in 已选 and out of 快捷栏.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quick_access: bool,
     #[serde(default)]
     pub mcp_server_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -35,6 +35,17 @@
     .msg { font-size:12px; margin:8px 0; min-height:18px; }
     .msg.ok { color:#237a3b; } .msg.err { color:#cf1322; }
     .models { font-size:11px; color:#555; max-height:60px; overflow-y:auto; margin-top:4px; }
+    .model-layers { clear:both; margin:6px 0 8px; display:flex; flex-direction:column; gap:8px; }
+    .model-layers h5 { margin:0 0 4px; font-size:12px; font-weight:600; color:#334578; }
+    .model-empty { margin:0; color:#888; font-size:12px; }
+    .model-selected-list, .model-bar { display:flex; flex-direction:column; gap:4px; max-height:220px; overflow:auto; }
+    .model-bar { margin-top:6px; }
+    .model-selected-row, .model-bar-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:4px 8px; border:1px solid #ececf2; border-radius:6px; background:#fff; }
+    .model-selected-row .name, .model-bar-row .name, .model-chip .name { flex:1; min-width:0; overflow-wrap:anywhere; font-size:12.5px; color:#1d1d1f; }
+    .model-selected-row label { margin:0; display:inline-flex; align-items:center; gap:4px; }
+    .model-quick-list { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; }
+    .model-chip { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:2px 4px 2px 8px; border:1px solid #d5dcf3; border-radius:999px; background:#f4f6fd; color:#2c3d8f; font-size:12px; }
+    .model-selected-row button.test, .model-bar-row button.test, .model-chip button.test { flex:none; }
     .bar { display:none; gap:10px; padding:6px 20px; border-top:1px solid #ffccc7; background:#fff1f0; align-items:center; flex:none; }
     .bar:has(.msg.err:not(:empty)) { display:flex; }
     .bar > button { display:none; }
@@ -388,7 +399,7 @@
       }
     }
     function renderProfiles() {
-      if(!cfg.promptProfiles)return;
+      if(!cfg.promptProfiles){ renderModelLayers(); refreshFetchedModelBars(); return; }
       const list = document.getElementById('profiles'); list.replaceChildren();
       cfg.promptProfiles.forEach((p,i) => {
         if(!Modules.permits(p))return;
@@ -405,7 +416,7 @@
           field.dataset.field=key; field.value=p[key]||''; if(field.tagName==='TEXTAREA') field.rows=3;
           if(key==='modelOverride')field.placeholder='使用端点默认模型';
           if(key==='userPromptTemplate')field.placeholder='{{text}}';
-          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id;renameEntry('profiles',p.id,summary.textContent)}; label.append(field);
+          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id;renameEntry('profiles',p.id,summary.textContent); if(key==='name'||key==='modelOverride') renderModelLayers();}; label.append(field);
           if(key==='name'||key==='modelOverride') metaGrid.append(label);
           else card.append(label);
         }
@@ -449,6 +460,8 @@
         list.append(card);
       });
       renderEntryList('profiles');
+      renderModelLayers();
+      refreshFetchedModelBars();
     }
     function addProfile() {
       cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:'新 Profile',systemPrompt:'',mcpServerIds:[]}); renderProfiles();scheduleAutoSave();
@@ -604,6 +617,187 @@
       cfg.actionItems.push(action); renderActions();scheduleAutoSave();
       const field=document.querySelector('#actions > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
     }
+    // Selected models are prompt profiles created by 加入可选:
+    // id model-{providerId}-{modelOverride}. quickAccess is only the 快捷栏
+    // subset. Profiles saved before this flag existed stay in 已选 and start
+    // unchecked, because nothing previously pinned every joined model into a bar.
+    let fetchedProviderModels = new Map();
+    function modelProfileId(providerId, model) {
+      return 'model-' + providerId + '-' + model;
+    }
+    function modelProfileLabel(profile) {
+      return profile.name || profile.modelOverride || profile.id;
+    }
+    function selectedModelProfiles(provider) {
+      if (!provider || !cfg.promptProfiles) return [];
+      return cfg.promptProfiles.filter(profile => {
+        const model = profile && profile.modelOverride;
+        return typeof model === 'string' && model !== '' && profile.id === modelProfileId(provider.id, model) && Modules.permits(profile);
+      });
+    }
+    function renderModelLayers() {
+      for (const holder of document.querySelectorAll('#provs .model-layers')) {
+        const provider = (cfg.aiProviders || []).find(item => item.id === holder.dataset.provider);
+        holder.replaceChildren();
+        if (!provider) continue;
+        const selected = selectedModelProfiles(provider);
+        holder.append(renderSelectedModels(selected), renderQuickModels(selected));
+      }
+    }
+    function renderSelectedModels(selected) {
+      const block = document.createElement('div');
+      block.className = 'model-selected';
+      const title = document.createElement('h5');
+      title.textContent = '已选';
+      block.append(title);
+      if (!selected.length) {
+        const empty = document.createElement('p');
+        empty.className = 'model-empty';
+        empty.dataset.layer = 'selected';
+        empty.textContent = '暂无已选模型';
+        block.append(empty);
+        return block;
+      }
+      const list = document.createElement('div');
+      list.className = 'model-selected-list';
+      for (const profile of selected) {
+        const row = document.createElement('div');
+        row.className = 'model-selected-row';
+        row.dataset.profileId = profile.id;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = modelProfileLabel(profile);
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.dataset.field = 'quick-access';
+        box.checked = profile.quickAccess === true;
+        box.onchange = () => setModelQuickAccess(profile, box.checked);
+        label.append(box, ' 快捷栏');
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'test';
+        remove.textContent = '移除';
+        remove.onclick = () => removeSelectedModel(profile);
+        row.append(name, label, remove);
+        list.append(row);
+      }
+      block.append(list);
+      return block;
+    }
+    function renderQuickModels(selected) {
+      const block = document.createElement('div');
+      block.className = 'model-quick';
+      const title = document.createElement('h5');
+      title.textContent = '快捷栏';
+      block.append(title);
+      const quick = selected.filter(profile => profile.quickAccess === true);
+      if (!quick.length) {
+        const empty = document.createElement('p');
+        empty.className = 'model-empty';
+        empty.dataset.layer = 'quick';
+        empty.textContent = '暂无快捷模型';
+        block.append(empty);
+        return block;
+      }
+      const list = document.createElement('div');
+      list.className = 'model-quick-list';
+      for (const profile of quick) {
+        const chip = document.createElement('span');
+        chip.className = 'model-chip';
+        chip.dataset.profileId = profile.id;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = modelProfileLabel(profile);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'test';
+        remove.textContent = '移出';
+        remove.setAttribute('aria-label', '移出快捷栏 ' + modelProfileLabel(profile));
+        remove.onclick = () => setModelQuickAccess(profile, false);
+        chip.append(name, remove);
+        list.append(chip);
+      }
+      block.append(list);
+      return block;
+    }
+    function setModelQuickAccess(profile, enabled) {
+      if (!profile || !(cfg.promptProfiles || []).some(item => item.id === profile.id)) return;
+      profile.quickAccess = !!enabled;
+      renderModelLayers();
+      scheduleAutoSave();
+    }
+    function removeSelectedModel(profile) {
+      const profiles = cfg.promptProfiles || [];
+      const index = profiles.findIndex(item => item && item.id === profile.id);
+      if (index < 0) return;
+      profiles.splice(index, 1);
+      if (cfg.defaultProfileId === profile.id) cfg.defaultProfileId = null;
+      renderProfiles();
+      scheduleAutoSave();
+    }
+    function addSelectableModel(provider, model) {
+      if (!provider || typeof model !== 'string' || model === '') return;
+      cfg.promptProfiles = cfg.promptProfiles || [];
+      const id = modelProfileId(provider.id, model);
+      if (cfg.promptProfiles.some(profile => profile.id === id)) return;
+      cfg.promptProfiles.push({
+        id: id,
+        name: model,
+        systemPrompt: '',
+        modelOverride: model,
+        mcpServerIds: [],
+        quickAccess: false
+      });
+      renderProfiles();
+      scheduleAutoSave();
+    }
+    function setProviderDefaultModel(index, model) {
+      const provider = cfg.aiProviders[index];
+      if (!provider) return;
+      u(index, 'model', model);
+      const card = document.querySelectorAll('#provs > .prov')[index];
+      const input = card && card.querySelector('[data-field=model]');
+      if (input) input.value = model;
+      scheduleAutoSave();
+    }
+    function refreshFetchedModelBars() {
+      (cfg.aiProviders || []).forEach((provider, index) => renderFetchedModels(index));
+    }
+    function renderFetchedModels(index) {
+      const provider = cfg.aiProviders && cfg.aiProviders[index];
+      const bar = document.getElementById('model-bar-' + index);
+      const status = document.getElementById('models-' + index);
+      if (!provider || !bar) return;
+      const models = fetchedProviderModels.get(provider.id);
+      bar.replaceChildren();
+      if (!models) return;
+      if (status && status.textContent === '') status.textContent = models.length ? '✓ ' + models.join(', ') : '✓ 已连接（未返回模型列表）';
+      for (const model of models) {
+        if (typeof model !== 'string' || model === '') continue;
+        const row = document.createElement('div');
+        row.className = 'model-bar-row';
+        row.dataset.model = model;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = model;
+        const setDefault = document.createElement('button');
+        setDefault.type = 'button';
+        setDefault.className = 'test';
+        setDefault.textContent = '设为默认';
+        setDefault.setAttribute('aria-pressed', String(provider.model === model));
+        setDefault.onclick = () => setProviderDefaultModel(index, model);
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'test';
+        const added = (cfg.promptProfiles || []).some(profile => profile.id === modelProfileId(provider.id, model));
+        add.textContent = added ? '已加入' : '加入可选';
+        add.disabled = added;
+        add.onclick = () => addSelectableModel(provider, model);
+        row.append(name, setDefault, add);
+        bar.append(row);
+      }
+    }
     function render() {
       document.getElementById('provs').innerHTML = cfg.aiProviders.map((p, i) => `
         <section class="prov" data-id="${escapeHtml(p.id)}">
@@ -612,13 +806,17 @@
           <label>名称<input value="${escapeHtml(p.name)}" onchange="u(${i},'name',this.value)"/></label>
           <label>Base URL<input value="${escapeHtml(p.baseUrl)}" onchange="u(${i},'baseUrl',this.value)" placeholder="https://api.openai.com/v1"/></label>
           <label>API Key<input type="password" value="${escapeHtml(p.apiKey)}" onchange="u(${i},'apiKey',this.value)"/></label>
-          <label>模型<input value="${escapeHtml(p.model)}" onchange="u(${i},'model',this.value)"/></label>
+          <label>模型<input data-field="model" value="${escapeHtml(p.model)}" onchange="u(${i},'model',this.value)"/></label>
+          <div class="model-layers" data-provider="${escapeHtml(p.id)}"></div>
           <label><input type="radio" name="def" ${cfg.defaultProviderId===p.id?'checked':''} onchange="setDefault(cfg.aiProviders[${i}].id)"/> 默认</label>
           <button class="test" onclick="test(${i})">测试连接</button>
           <div class="models" id="models-${i}"></div>
+          <div class="model-bar" id="model-bar-${i}"></div>
         </section>`).join('');
       document.querySelectorAll('#provs h4').forEach((s,i) => s.textContent = cfg.aiProviders[i].name || '新端点');
       renderEntryList('provs');
+      renderModelLayers();
+      refreshFetchedModelBars();
     }
     function u(i, k, v) {
       const provider = cfg.aiProviders[i];
@@ -626,6 +824,7 @@
       provider[k] = v;
       document.querySelectorAll('#provs h4')[i].textContent = provider.name || '新端点';
       renameEntry('provs',provider.id,provider.name || '新端点');
+      if (k === 'model') refreshFetchedModelBars();
     }
     function setDefault(id) {
       /* @pro-slot settings-pro-13 *//* @end-pro-slot settings-pro-13 */
@@ -640,11 +839,19 @@
     function delProv(i) { cfg.aiProviders.splice(i, 1); render();scheduleAutoSave(); }
     async function test(i) {
       const el = document.getElementById('models-'+i);
+      const provider = cfg.aiProviders[i];
       el.textContent = '…';
+      const bar = document.getElementById('model-bar-'+i);
+      if (bar) bar.replaceChildren();
       try {
-        const models = await invoke('test_provider', { provider: cfg.aiProviders[i] });
+        const models = await invoke('test_provider', { provider: provider });
         el.textContent = models.length ? '✓ ' + models.join(', ') : '✓ 已连接（未返回模型列表）';
-      } catch(e) { el.textContent = '✗ ' + e; }
+        fetchedProviderModels.set(provider.id, models);
+        renderFetchedModels(i);
+      } catch(e) {
+        fetchedProviderModels.delete(provider.id);
+        el.textContent = '✗ ' + e;
+      }
     }
     let autoSaveTimer = null;
     function scheduleAutoSave() {

@@ -78,7 +78,7 @@ fn fields(kind: &str) -> &'static [&'static str] {
         "aiProviders" => &["id", "name", "baseUrl", "apiKey", "model"],
         "mcpServers" => &["id", "name", "enabled", "transport", "command", "args", "env", "url", "headers"],
         "actionItems" => &["id", "name", "briefing", "enabled", "isBuiltIn", "prompt", "searchEngine", "mcpServerIds", "mcpRetrieval", "pi", "opencode", "cli", "mcpAnswer", "obsidianCapture", "contextSources", "agentLoop", "freeform"],
-        "promptProfiles" => &["id", "name", "systemPrompt", "userPromptTemplate", "modelOverride", "mcpServerIds", "pi", "opencode", "cli", "contextSources", "agentLoop", "actionIds"],
+        "promptProfiles" => &["id", "name", "systemPrompt", "userPromptTemplate", "modelOverride", "quickAccess", "mcpServerIds", "pi", "opencode", "cli", "contextSources", "agentLoop", "actionIds"],
         "pi" => &["research", "launcher", "nodePath", "agentDirectory", "provider", "model", "timeoutSeconds"],
         "opencode" => &["launcher", "nodePath", "profileDirectory", "model", "tools", "mcpServers", "websearch", "timeoutSeconds"],
         "cli" => &["launcher", "nodePath", "args", "workingDirectory", "model", "timeoutSeconds"],
@@ -454,6 +454,47 @@ mod tests {
         fs::remove_file(&path).unwrap();
         save(&path, &edits).unwrap();
         assert!(path.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn prompt_profile_quick_access_roundtrips_and_uncheck_keeps_the_profile() {
+        let original = json!({
+            "promptProfiles": [
+                {"id": "model-prov-gpt", "name": "gpt", "modelOverride": "gpt"},
+                {"id": "keep", "name": "Keep", "systemPrompt": "stay", "future": 4}
+            ]
+        });
+        let (dir, path) = fixture("quick-access", &original);
+        let untouched = load_for_ui(&path).unwrap();
+        assert!(untouched["promptProfiles"][0].get("quickAccess").is_none(), "missing flag stays unchecked rather than becoming an implied quick-access entry");
+        assert_eq!(untouched["promptProfiles"][1]["future"], 4);
+        let enabled = save_with_policy(&path, &json!({
+            "promptProfiles": [
+                {"id": "model-prov-gpt", "name": "gpt", "modelOverride": "gpt", "quickAccess": true},
+                {"id": "keep", "name": "Keep", "systemPrompt": "stay"}
+            ]
+        }), &[]).unwrap();
+        assert!(enabled.prompt_profiles[0].quick_access);
+        assert!(!enabled.prompt_profiles[1].quick_access);
+        let checked = load_raw(&path).unwrap();
+        assert_eq!(checked["promptProfiles"][0]["quickAccess"], true);
+        assert_eq!(checked["promptProfiles"][0]["modelOverride"], "gpt");
+        assert!(checked["promptProfiles"][1].get("quickAccess").is_none());
+        assert_eq!(checked["promptProfiles"][1]["future"], 4);
+        let unchecked = save_with_policy(&path, &json!({
+            "promptProfiles": [
+                {"id": "model-prov-gpt", "name": "gpt", "modelOverride": "gpt", "quickAccess": false},
+                {"id": "keep", "name": "Keep", "systemPrompt": "stay"}
+            ]
+        }), &[]).unwrap();
+        assert!(!unchecked.prompt_profiles[0].quick_access);
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["promptProfiles"].as_array().unwrap().len(), 2);
+        assert_eq!(disk["promptProfiles"][0]["id"], "model-prov-gpt");
+        assert_eq!(disk["promptProfiles"][0]["quickAccess"], false);
+        assert_eq!(disk["promptProfiles"][0]["modelOverride"], "gpt");
+        assert_eq!(disk["promptProfiles"][1]["id"], "keep");
         fs::remove_dir_all(dir).unwrap();
     }
 }
