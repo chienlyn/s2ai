@@ -77,12 +77,13 @@ fn fields(kind: &str) -> &'static [&'static str] {
         "root" => &["aiProviders", "defaultProviderId", "mcpServers", "actionItems", "promptProfiles", "defaultProfileId", "autoCopyChatSelection", "autoCopyActionSelection", "obsidian", "screenshot"],
         "aiProviders" => &["id", "name", "baseUrl", "apiKey", "model"],
         "mcpServers" => &["id", "name", "enabled", "transport", "command", "args", "env", "url", "headers"],
-        "actionItems" => &["id", "name", "briefing", "enabled", "isBuiltIn", "prompt", "searchEngine", "mcpServerIds", "mcpRetrieval", "pi", "opencode", "cli", "mcpAnswer", "obsidianCapture", "freeform"],
-        "promptProfiles" => &["id", "name", "systemPrompt", "userPromptTemplate", "modelOverride", "mcpServerIds", "pi", "opencode", "cli", "actionIds"],
+        "actionItems" => &["id", "name", "briefing", "enabled", "isBuiltIn", "prompt", "searchEngine", "mcpServerIds", "mcpRetrieval", "pi", "opencode", "cli", "mcpAnswer", "obsidianCapture", "contextSources", "agentLoop", "freeform"],
+        "promptProfiles" => &["id", "name", "systemPrompt", "userPromptTemplate", "modelOverride", "mcpServerIds", "pi", "opencode", "cli", "contextSources", "agentLoop", "actionIds"],
         "pi" => &["research", "launcher", "nodePath", "agentDirectory", "provider", "model", "timeoutSeconds"],
         "opencode" => &["launcher", "nodePath", "profileDirectory", "model", "tools", "mcpServers", "websearch", "timeoutSeconds"],
         "cli" => &["launcher", "nodePath", "args", "workingDirectory", "model", "timeoutSeconds"],
         "mcpRetrieval" | "mcpAnswer" => &["serverId", "toolName", "arguments"],
+        "contextSources" => &["selection", "surrounding", "session", "note", "attachment"],
         "obsidianCapture" => &["notePath", "format", "createIfMissing", "collapsed", "ai"],
         "ai" => &["providerId", "template", "titleTemplate"],
         "obsidian" => &["enabled", "vaultPath", "defaultFolder", "captureNotePath", "captureFormat", "createIfMissing", "createParentFolders", "includeSourceTitle", "includeSourceLink", "includeTimestamp", "sessionFolder"],
@@ -243,6 +244,36 @@ mod tests {
             assert_eq!(disk[key], original[key], "changed {key}");
         }
         assert_eq!(disk["autoCopyChatSelection"], true);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn context_sources_and_agent_loop_roundtrip_without_losing_future_fields() {
+        let original = json!({
+            "actionItems":[{"id":"a","prompt":"text","contextSources":{"future":7}}],
+            "promptProfiles":[{"id":"p","contextSources":{"future":8}}]
+        });
+        let (dir, path) = fixture("context-roundtrip", &original);
+        let enabled = save_with_policy(&path, &json!({
+            "actionItems":[{"id":"a","contextSources":{"selection":true},"agentLoop":true}],
+            "promptProfiles":[{"id":"p","contextSources":{"session":true},"agentLoop":true}]
+        }), &[]).unwrap();
+        assert!(enabled.action_items[0].context_sources.selection);
+        assert!(enabled.action_items[0].agent_loop);
+        assert!(enabled.prompt_profiles[0].context_sources.session);
+        assert!(enabled.prompt_profiles[0].agent_loop);
+        assert!(enabled.prompt_profiles[0].action_ids.is_empty());
+        let disabled = save_with_policy(&path, &json!({
+            "actionItems":[{"id":"a","contextSources":{"selection":false},"agentLoop":false}],
+            "promptProfiles":[{"id":"p","contextSources":{"session":false},"agentLoop":false}]
+        }), &[]).unwrap();
+        assert!(disabled.action_items[0].context_sources.is_empty());
+        assert!(!disabled.action_items[0].agent_loop);
+        assert!(disabled.prompt_profiles[0].context_sources.is_empty());
+        assert!(!disabled.prompt_profiles[0].agent_loop);
+        let disk = load_raw(&path).unwrap();
+        assert_eq!(disk["actionItems"][0]["contextSources"]["future"], 7);
+        assert_eq!(disk["promptProfiles"][0]["contextSources"]["future"], 8);
         fs::remove_dir_all(dir).unwrap();
     }
 

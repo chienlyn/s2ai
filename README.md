@@ -58,6 +58,19 @@ once in the public core, then rebuild and validate both editions against the sam
 reviewed core snapshot. Already installed binaries do not gain a fix until rebuilt
 and delivered. This is not automatic two-edition release synchronization.
 
+Source development uses the private repositories `chienlyn/s2ai` and
+`chienlyn/Hupomnema`. The term "public core" describes the independent edition
+and extension boundary; it does not change either repository's GitHub visibility.
+Keep the checkouts adjacent as `s2ai/` and `hupomnema/`. Hupomnema consumes the
+complete core tree (Rust, frontend, scripts and packaging materials), not just a
+Cargo Git dependency. Its `core-source.json` fixes the reviewed core commit and
+file/contract hashes. Core changes are committed first, then the assembly pin is
+explicitly reviewed and updated; consumers do not automatically follow `main`.
+Both repositories enforce LF text checkouts with `.gitattributes`, because source
+identity hashes the actual file bytes. Personal data, signing keys, caches and
+portable deliveries remain outside tracked source. Source synchronization alone
+does not rebuild applications or establish a new release verification result.
+
 The alignment mechanisms now live in code:
 - Hupomnema directly depends on `select2ai_core`; s2ai has no reverse private dependency.
 - Shared frontend JavaScript is identical in both assemblies. s2ai owns ordinary
@@ -108,9 +121,9 @@ The cleanup follow-up and its required fresh verification are tracked in the pla
 The current workspace is `C:/Users/chienlyn/dev/dev2`, with adjacent `s2ai`,
 `hupomnema` and `hupomnema-dev-kit` directories. This is a copy migration; the old
 three directories under `C:/Users/chienlyn/dev` are rollback-only and must not be
-modified or deleted until cache arrangements and migration acceptance are separately
-confirmed. `target/`, `node_modules/` and `dist/` were not copied; old caches remain
-intact. No build or acceptance is implied. New packages use `s2ai.exe` and
+modified or deleted until their retirement is separately approved. The new workspace
+reuses the existing Cargo and frontend caches and has passed targeted two-application
+checks; this does not establish a complete release gate. New packages use `s2ai.exe` and
 `Hupomnema.exe`; old packages retain their original names. Application-data
 locations, identifiers, internal edition/crate/license contracts, historical source
 pins and build receipts retain their existing provenance.

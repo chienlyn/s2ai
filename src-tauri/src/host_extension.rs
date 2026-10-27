@@ -28,6 +28,8 @@ pub trait HostExtension: Send + Sync + 'static {
     fn setup(&self, _app: &AppHandle) -> Result<(), String> { Ok(()) }
     fn reconcile(&self, _app: &AppHandle, _snapshot: &ModuleSnapshot) -> Result<(), String> { Ok(()) }
     fn invoke(&self, _invoke: tauri::ipc::Invoke<tauri::Wry>) -> bool { false }
+    /// Optional context selected by an action or profile. Empty means unchanged behavior.
+    fn prepare_context(&self, _action: Option<&ai::ActionItem>, _profile: Option<&ai::PromptProfile>, _selected: &str, _surrounding: Option<&str>, _history: &[crate::session::ChatMessage]) -> Result<String, String> { Ok(String::new()) }
     /// Return None for the core API route; an extension must fail visibly for unsupported Pro routes.
     fn answer(&self, _input: BackendRequest) -> Option<BoxFuture<'static, Result<BackendResult, String>>> { None }
     fn capture(&self, _app: AppHandle, _config: ai::AppConfig, _action_id: String, _request_id: String, _text: String, _source: native_shared::SourceMetadata, _allow_ai: bool, _target: Option<native_shared::AiTarget>) -> BoxFuture<'static, Result<native_shared::WriteReceipt, String>> {

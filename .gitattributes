@@ -1,0 +1,14 @@
+# Source provenance hashes checkout bytes; keep text identical across platforms.
+* text=auto eol=lf
+*.ico -text
+*.png -text
+*.jpg -text
+*.jpeg -text
+*.gif -text
+*.webp -text
+*.pdf -text
+*.zip -text
+*.exe -text
+*.dll -text
+*.woff -text
+*.woff2 -text

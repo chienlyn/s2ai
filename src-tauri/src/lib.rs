@@ -687,6 +687,10 @@ async fn run_action(
                 prompt.push_str(&format!("\n\n上下文（用于理解选中内容）：\n{}", context));
             }
         }
+        if let Some(extension) = &state.extension {
+            let prepared = extension.prepare_context(Some(item), None, &text, context_text, &[])?;
+            if !prepared.is_empty() { prompt.push_str(&format!("\n\n上下文包：\n{prepared}")); }
+        }
         format!("> {}\n\n{}", text.replace('\n', "\n> "), prompt)
     };
     let w = app
@@ -699,7 +703,7 @@ async fn run_action(
         "actionId": item.id, "name": item.name, "selectedText": text,
         "context": captured,
         "awaitingInput": freeform,
-        "actionContext": ai::ActionContext { action_id: Some(item.id.clone()), action_name: Some(item.name.clone()), parent_session_id: None, profile: None, action_snapshot: Some(item.clone()), selected_text: text.clone(), briefing: item.briefing.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), opencode:item.opencode.clone(), cli:item.cli.clone(), mcp_answer:item.mcp_answer.clone() },
+        "actionContext": ai::ActionContext { action_id: Some(item.id.clone()), action_name: Some(item.name.clone()), parent_session_id: None, profile: None, action_snapshot: Some(item.clone()), selected_text: text.clone(), briefing: item.briefing.clone(), mcp_server_ids: item.mcp_server_ids.clone(), retrieval: item.mcp_retrieval.clone(), pi: item.pi.clone(), opencode:item.opencode.clone(), cli:item.cli.clone(), mcp_answer:item.mcp_answer.clone(), agent_loop:item.agent_loop },
         "mcpSummary": item.mcp_server_ids.iter().map(|id| cfg.mcp_servers.iter().find(|s| &s.id == id).map(|s| s.name.clone()).unwrap_or_else(|| id.clone())).collect::<Vec<_>>().join("、"),
         "message": message,
     })).map_err(|e| e.to_string())?;
@@ -1058,6 +1062,7 @@ fn build_message_action(
         } else {
             profile.cli.clone()
         },
+        agent_loop: item.agent_loop || profile.agent_loop,
     };
     let message = if item.freeform {
         String::new()
@@ -1378,7 +1383,7 @@ async fn chat_send(
             provider.model = model.clone();
         }
     }
-    let message = match profile
+    let mut message = match profile
         .as_ref()
         .filter(|_| !is_action)
         .and_then(|p| p.user_prompt_template.as_deref())
@@ -1388,6 +1393,13 @@ async fn chat_send(
         Some(template) => format!("{template}\n\n{message}"),
         None => message,
     };
+    if let Some(extension) = &state.extension {
+        let action = action_context.as_ref().and_then(|ctx| ctx.action_snapshot.as_ref());
+        let selected = action_context.as_ref().map(|ctx| ctx.selected_text.as_str()).unwrap_or("");
+        let prior_history = stored.as_ref().map(|session| session.messages.as_slice()).unwrap_or(&[]);
+        let prepared = extension.prepare_context(action, profile.as_ref(), selected, None, prior_history)?;
+        if !prepared.is_empty() { message.push_str(&format!("\n\n上下文包：\n{prepared}")); }
+    }
     let history: Vec<session::ChatMessage> = {
         let store = state.sessions.lock().unwrap();
         let store = store.as_ref().ok_or("session store unavailable")?;
@@ -1467,18 +1479,20 @@ async fn chat_send(
             if pi_config.is_some() || opencode_config.is_some() || cli_config.is_some() {
                 return Err("此构建未提供请求的执行后端；未回退到 API".into());
             }
-            if direct.is_some() || !mcp_ids.is_empty() || action_context.as_ref().is_some_and(|a| a.retrieval.is_some()) {
+            let agent_loop_requested = action_context.as_ref().is_some_and(|action| action.agent_loop) || profile.as_ref().is_some_and(|profile| profile.agent_loop);
+            if direct.is_some() || (!mcp_ids.is_empty() && agent_loop_requested) || action_context.as_ref().is_some_and(|a| a.retrieval.is_some()) {
                 let mcp = mcp::McpManager::new(frozen_config.mcp_servers.clone());
                 let mut execution = agent_loop::Execution::default();
                 let operation = async {
                     if let Some(target) = &direct {
                         return ai_mcp::direct_answer(target, &history, &mcp, emit).await;
                     }
-                    let tools = mcp.merged_tools(&mcp_ids).await?;
+                    let mut tools = mcp.merged_tools(&mcp_ids).await?;
                     let mut messages = msgs;
                     if let Some(action) = &action_context {
                         ai_mcp::retrieve(action, &tools, &mcp, &mut messages, &mut execution, emit).await?;
                     }
+                    if !agent_loop_requested { tools.clear(); }
                     ai_mcp::stream_answer(provider.as_ref().ok_or("AI 未配置")?, system, messages, tools, &mcp, &mut execution, emit).await
                 };
                 return tokio::select! {

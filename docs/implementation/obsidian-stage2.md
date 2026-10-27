@@ -3,6 +3,10 @@
 日期：2026-10-22。阶段 1 的安全写入服务已接入划词工具栏。
 交付为本地 Windows x64 **Release profile** EXE / 便携 ZIP，未签名、未提交/打 tag、未发布 GitHub Release。
 
+## 当前状态
+
+本文仍是 alpha.34 划词摘录的交付记录，后文验收与未纳入范围保持原文。截图 OCR 的现行边界是：识别和文本排版不要求 vault 或笔记已经存在；vault 路径检查只在 Obsidian 摘录消费者 dispatch 写入时进行；含行几何的 `OcrDocument` 保留在内存截图 commit 上，直到 release。非 Obsidian 动作仍不能发起截图流程，这是下一步能力，不是已完成功能。
+
 ## 使用
 
 1. 从托盘完全退出旧版，再启动新 EXE。正常 EXE 保留现有 `%APPDATA%\Select2AI` 配置；便携 ZIP 有自己的 `data`，不会自动继承普通版设置。

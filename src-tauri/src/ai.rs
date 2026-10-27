@@ -268,6 +268,10 @@ pub struct PromptProfile {
     pub opencode: Option<crate::native_shared::OpenCodeConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cli: Option<crate::native_shared::CliConfig>,
+    #[serde(default, skip_serializing_if = "ContextSources::is_empty")]
+    pub context_sources: ContextSources,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub agent_loop: bool,
     #[serde(default)]
     pub action_ids: Vec<String>,
 }
@@ -302,7 +306,10 @@ pub struct ActionItem {
     pub mcp_answer: Option<Retrieval>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub obsidian_capture: Option<crate::native_shared::CaptureAction>,
-
+    #[serde(default, skip_serializing_if = "ContextSources::is_empty")]
+    pub context_sources: ContextSources,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub agent_loop: bool,
     /// Freeform actions carry no prompt template; the first turn is the user's
     /// typed instruction with the selection quoted as a reference block.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -343,6 +350,29 @@ pub struct ActionContext {
     pub cli: Option<crate::native_shared::CliConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_answer: Option<Retrieval>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub agent_loop: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextSources {
+    #[serde(default)]
+    pub selection: bool,
+    #[serde(default)]
+    pub surrounding: bool,
+    #[serde(default)]
+    pub session: bool,
+    #[serde(default)]
+    pub note: bool,
+    #[serde(default)]
+    pub attachment: bool,
+}
+impl ContextSources {
+    pub fn is_empty(&self) -> bool { !self.selection && !self.surrounding && !self.session && !self.note && !self.attachment }
+    pub fn selected(action: Option<&ActionItem>, profile: Option<&PromptProfile>) -> Self {
+        action.map(|item| item.context_sources.clone()).filter(|sources| !sources.is_empty()).or_else(|| profile.map(|item| item.context_sources.clone())).unwrap_or_default()
+    }
 }
 
 fn enabled() -> bool { true }
