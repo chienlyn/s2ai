@@ -72,6 +72,11 @@
     .import-hint p { color:#3d4a78; margin:0 0 8px; }
     .import-summary { white-space:pre-wrap; overflow-wrap:anywhere; background:#f6f7fb; border:1px solid #e7e9f1; border-radius:9px; padding:11px 12px; margin:8px 0; font-size:12px; color:#3b4050; }
     .import-summary[hidden] { display:none; }
+    .shortcut-row { position:relative; display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:7px 2px; border-bottom:1px solid #f2f2f6; }
+    .shortcut-row:last-child { border-bottom:0; }
+    .shortcut-label { color:#1d1d1f; cursor:help; }
+    .shortcut-key { color:#666; font-size:12px; white-space:nowrap; }
+    .shortcut-desc { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     @media(max-width:560px) { .workspace { flex-direction:column; } .nav { width:auto; padding:8px; flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid #eee; } .nav button { flex:1 1 100px; text-align:center; padding:8px 4px; } #content { padding:16px; } }
   </style>
 </head>
@@ -144,6 +149,10 @@
           <h4>文字选择</h4>
           <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> 聊天正文选中即复制</label>
           <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> 回答浮窗正文选中即复制</label>
+        </section>
+        <section class="prov" data-id="shortcuts" hidden>
+          <h4>快捷键</h4>
+          <div id="shortcut-rows"></div>
         </section>
       </div>
     </div>
@@ -232,6 +241,7 @@
       renderProfiles();
       renderObsidian();
       renderScreenshot();
+      renderShortcuts();
     }
 
     /* @pro-slot settings-pro-7 *//* @end-pro-slot settings-pro-7 */
@@ -765,7 +775,61 @@
     function refreshConnStatus(...args) { return Extensions.call('settings.connection',...args); }
     function refreshBots(...args) { return Extensions.call('settings.bots',...args); }
     /* @pro-slot settings-pro-15 *//* @end-pro-slot settings-pro-15 */
-    renderEntryList('general', [{id:'storage'},{id:'import-config'},{id:'import-data'},{id:'selection'}]);
+    function formatHotkey(value) {
+      return String(value || '').trim().replace(/CommandOrControl/gi, 'Ctrl').replace(/\bControl\b/gi, 'Ctrl');
+    }
+    function renderShortcuts() {
+      const host = document.getElementById('shortcut-rows');
+      if (!host) return;
+      const rows = [
+        ['history', '侧栏', 'Ctrl+B', '左键单击空白背景打开或切换会话历史（Ctrl+B）'],
+        ['settings', '设置', 'Ctrl+,', '右键单击空白背景打开设置（Ctrl+,）'],
+        ['new-session', '新建会话', 'Ctrl+N', '新建普通会话（Ctrl+N）'],
+        ['send', '发送', 'Enter', '在输入框按 Enter 发送消息'],
+        ['newline', '换行', 'Shift+Enter', '在输入框按 Shift+Enter 换行'],
+        ['copy', '复制', 'Ctrl+C', '复制当前选中的文字'],
+      ];
+      if (cfg && Object.prototype.hasOwnProperty.call(cfg, 'chatHotkey')) {
+        const key = formatHotkey(cfg.chatHotkey);
+        rows.push(['chat-hotkey', '主窗口', key || '已关闭', key ? '用全局热键恢复聊天窗口（' + key + '）' : '主窗口全局热键已关闭']);
+      }
+      if (cfg && Object.prototype.hasOwnProperty.call(cfg, 'actionHotkey')) {
+        const key = formatHotkey(cfg.actionHotkey);
+        rows.push(['action-hotkey', '回答浮窗', key || '已关闭', key ? '用全局热键显示或隐藏回答浮窗（' + key + '）' : '回答浮窗全局热键已关闭']);
+      }
+      for (const action of cfg?.actionItems || []) {
+        if (action.enabled === false || !Modules.permits(action)) continue;
+        const raw = [action.hotkey, action.shortcut, action.key].find(value => typeof value === 'string' && value.trim());
+        if (!raw) continue;
+        const key = formatHotkey(raw);
+        const name = action.name || action.id || '未命名';
+        rows.push(['action-' + (action.id || name), '运行划词动作：' + name, key, '按 ' + key + ' 运行划词动作「' + name + '」']);
+      }
+      host.replaceChildren();
+      rows.forEach(([id, name, key, description], index) => {
+        const row = document.createElement('div');
+        row.className = 'shortcut-row';
+        row.dataset.shortcut = id;
+        const label = document.createElement('span');
+        label.className = 'shortcut-label';
+        label.textContent = name;
+        label.title = description;
+        label.setAttribute('aria-description', description);
+        const described = document.createElement('span');
+        described.className = 'shortcut-desc';
+        described.id = 'shortcut-desc-' + index;
+        described.textContent = description;
+        label.setAttribute('aria-describedby', described.id);
+        const keys = document.createElement('span');
+        keys.className = 'shortcut-key';
+        keys.textContent = key;
+        row.title = description;
+        row.append(label, keys, described);
+        host.append(row);
+      });
+    }
+    renderEntryList('general', [{id:'storage'},{id:'import-config'},{id:'import-data'},{id:'selection'},{id:'shortcuts'}]);
+    renderShortcuts();
     loadStorage();
     load().catch(error => {
       const message = document.getElementById('msg');
@@ -773,7 +837,7 @@
       message.className = 'msg err';
     });
     /* @pro-slot settings-pro-17 *//* @end-pro-slot settings-pro-17 */
-    Modules.subscribe(snapshot=>{Extensions.call('settings.capabilities',snapshot);if(!visibleTabs().includes(tab))setTab(visibleTabs()[0]);if(cfg.actionItems){renderActions();renderProfiles();renderMcp();renderObsidian();renderScreenshot();}});
+    Modules.subscribe(snapshot=>{Extensions.call('settings.capabilities',snapshot);if(!visibleTabs().includes(tab))setTab(visibleTabs()[0]);if(cfg.actionItems){renderActions();renderProfiles();renderMcp();renderObsidian();renderScreenshot();renderShortcuts();}});
   </script>
 </body>
 </html>
