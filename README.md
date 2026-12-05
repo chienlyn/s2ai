@@ -31,9 +31,9 @@ Captures surrounding paragraphs automatically (native in-process COM `IUIAutomat
   <img src="docs/preview-action.png" alt="s2ai context-aware selection action window" width="700" />
 </p>
 
-### 3. Main chat with Markdown & Mermaid diagrams
+### 3. Main chat with rich Markdown & bilingual UI
 <p align="center">
-  <img src="docs/preview-chat.png" alt="s2ai main chat window with Mermaid diagram" width="780" />
+  <img src="docs/preview-chat.png" alt="s2ai main chat window" width="780" />
 </p>
 
 ---
