@@ -19,9 +19,10 @@ Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2*
 
 ## Interface Tour
 
-### 1. Select text anywhere & hold `Ctrl` (~350 ms)
+### 1. Trigger actions on any selection
+Hold **`Ctrl`** (~350 ms) after selecting text to pop up the compact action bar — or bind a **direct global shortcut** to any action in **Settings → Shortcuts** to run it immediately without showing the bar.
 <p align="center">
-  <img src="docs/preview-toolbar.png" alt="s2ai floating selection action bar" width="460" />
+  <img src="docs/preview-toolbar.png" alt="s2ai compact floating selection action bar" width="380" />
 </p>
 
 ### 2. Context-aware floating answer overlay
@@ -65,7 +66,8 @@ Get the latest Windows x64 build from **[GitHub Releases](https://github.com/chi
 
 ## Key Features
 
-- **Selection-to-Action Everywhere**: Highlight text in any Windows app or browser, hold **`Ctrl`** (~350 ms) to pop up the floating action toolbar, and stream answers in a lightweight overlay with follow-up chat.
+- **Selection-to-Action Everywhere**: Highlight text in any Windows app or browser, then hold **`Ctrl`** (~350 ms) for the floating action bar — or press a **custom per-action global shortcut** to trigger your favorite action directly without opening the bar.
+- **Markdown & Mermaid Rendering**: Built-in Markdown renderer with strict-mode **Mermaid** diagram rendering (inline in the floating overlay, on-demand preview in main chat).
 - **Browser Companion Extension**: Minimal-permission Manifest V3 extension (`extension/`) supporting Chrome, Edge, Brave, Opera, Vivaldi, Firefox, Arc, and Zen — captures surrounding paragraphs across `<iframe>` and open Shadow DOM while filtering sensitive password/payment inputs.
 - **Customizable Actions & Profiles**: Define reusable prompt templates (`{{text}}`, `{{context}}`), organize Profiles, and switch Profiles or per-endpoint model short-lists directly from the chat status bar.
 - **MCP Tool Loop & Citations**: Connect local `stdio` or HTTP MCP servers with dynamic step status, JSON Pointer result mapping, and numbered source citations.
@@ -76,7 +78,7 @@ Get the latest Windows x64 build from **[GitHub Releases](https://github.com/chi
 ## Quick Start
 
 1. **Configure an AI Provider**: Click the gear icon in the bottom-right status bar (or press **`Ctrl+,`**) → **AI Providers**, and add an OpenAI-compatible base URL, API key, and your model short-list.
-2. **Try Selection Actions**: Select any text on screen and hold **`Ctrl`** (~350 ms) to trigger the floating toolbar, or press **`Ctrl+Shift+Space`** to open Chat.
+2. **Try Selection Actions**: Select any text on screen and hold **`Ctrl`** (~350 ms) to trigger the floating toolbar (or assign a direct global shortcut to any action in **Settings → Shortcuts** to skip the toolbar), or press **`Ctrl+Shift+Space`** to open Chat.
 3. **Optional — Load Browser Extension**: In Chrome/Edge, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder inside your install or portable directory.
 
 ---
