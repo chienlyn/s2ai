@@ -15,8 +15,24 @@ Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2*
 
 </div>
 
+---
+
+## Interface Tour
+
+### 1. Select text anywhere & hold `Ctrl` (~350 ms)
 <p align="center">
-  <img src="docs/preview.png" alt="s2ai desktop interface preview" width="800" />
+  <img src="docs/preview-toolbar.png" alt="s2ai floating selection action bar" width="460" />
+</p>
+
+### 2. Context-aware floating answer overlay
+Captures surrounding paragraphs automatically (native in-process COM `IUIAutomation`, Word COM, or browser companion extension) so answers stay grounded in what you are reading.
+<p align="center">
+  <img src="docs/preview-action.png" alt="s2ai context-aware selection action window" width="700" />
+</p>
+
+### 3. Main chat with Markdown & Mermaid diagrams
+<p align="center">
+  <img src="docs/preview-chat.png" alt="s2ai main chat window with Mermaid diagram" width="780" />
 </p>
 
 ---
@@ -115,7 +131,7 @@ s2ai/
 ├── extension/             # Optional MV3 browser companion extension (iframe & Shadow DOM support)
 ├── scripts/               # Frontend bundler, core-boundary verifier, portable packager
 ├── tests/                 # Unit, fixture, and Windows UI/storage test suites
-└── docs/                  # Portable packaging guide and interface preview
+└── docs/                  # Portable packaging guide and interface previews
 ```
 
 ---
