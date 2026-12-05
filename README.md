@@ -4,7 +4,7 @@
 
 **Select text anywhere on Windows. Get context-aware AI answers in milliseconds.**
 
-Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2**, and system **WebView2** — **~6.3 MB** installer, zero Electron bloat, local-first SQLite history, and built-in MCP tool calling.
+Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2**, and system **WebView2** — **~6.3 MB** installer, local-first SQLite history, and built-in MCP tool calling.
 
 [![Latest Release](https://img.shields.io/github/v/release/chienlyn/s2ai?style=flat-square&color=2563eb)](https://github.com/chienlyn/s2ai/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/chienlyn/s2ai/build.yml?branch=main&style=flat-square&label=CI)](https://github.com/chienlyn/s2ai/actions/workflows/build.yml)
@@ -15,22 +15,18 @@ Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2*
 
 </div>
 
-<!-- Tip: Record a 10-second demo GIF (select text -> hold Ctrl -> floating AI answer), save it as docs/demo.gif, and uncomment below:
 <p align="center">
-  <img src="docs/demo.gif" alt="s2ai selection-to-action demo" width="800" />
+  <img src="docs/preview.png" alt="s2ai desktop interface preview" width="800" />
 </p>
--->
 
 ---
 
-## Why s2ai?
+## Highlights
 
-Most desktop AI tools are 150 MB+ Electron wrappers that only send your isolated clipboard string to a chat box. **`s2ai` is built differently:**
-
-- **~6.3 MB native binary**: Rust + Tauri v2 + system WebView2, compiled with LTO — starts fast and stays light in your tray.
-- **Real context awareness, not blind clipboard pasting**: Automatically captures surrounding paragraphs around your selection — via **in-process Rust COM `IUIAutomation`** for desktop apps, Word COM for Microsoft Word, and a minimal Manifest V3 extension (with `<iframe>` and Shadow DOM support) for browsers.
-- **Bounded MCP tool loop with citations**: Connect your own local (`stdio`) or HTTP MCP servers with explicit per-action/Profile authorization, numbered inline citations, and hard safety caps (8 rounds / 32 calls / 120s timeout).
-- **Local-first & BYOK**: Bring any OpenAI-compatible API (OpenAI, DeepSeek, Ollama, LM Studio, etc.). Conversations live locally in SQLite with zero telemetry and no mandatory cloud account.
+- **~6.3 MB native Windows binary**: Built with Rust, Tauri v2, and system WebView2 with LTO — fast startup and minimal memory footprint in the system tray.
+- **Context-aware selection**: Automatically captures surrounding paragraphs around your selection — via **in-process Rust COM `IUIAutomation`** for desktop apps, Word COM for Microsoft Word, and a minimal Manifest V3 extension (with `<iframe>` and open Shadow DOM support) for browsers.
+- **Bounded MCP tool loop with citations**: Connect local (`stdio`) or HTTP MCP servers with explicit per-action/Profile authorization, numbered inline citations, and hard safety caps (8 rounds / 32 calls / 120s timeout).
+- **Local-first & BYOK**: Works with any OpenAI-compatible API (OpenAI, DeepSeek, Ollama, LM Studio, etc.). Conversations stay locally in SQLite with no telemetry and no cloud account required.
 
 ---
 
@@ -119,7 +115,7 @@ s2ai/
 ├── extension/             # Optional MV3 browser companion extension (iframe & Shadow DOM support)
 ├── scripts/               # Frontend bundler, core-boundary verifier, portable packager
 ├── tests/                 # Unit, fixture, and Windows UI/storage test suites
-└── docs/                  # Portable packaging guide
+└── docs/                  # Portable packaging guide and interface preview
 ```
 
 ---
