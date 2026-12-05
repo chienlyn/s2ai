@@ -31,9 +31,13 @@ Captures surrounding paragraphs automatically (native in-process COM `IUIAutomat
   <img src="docs/preview-action.png" alt="s2ai context-aware selection action window" width="700" />
 </p>
 
-### 3. Main chat with rich Markdown & bilingual UI
+### 3. Main chat with local history & MCP
+Toggle the local history sidebar anytime with `Ctrl+B` (grouped by **Selections** and **Chats** with instant search), or collapse it for distraction-free reading.
 <p align="center">
-  <img src="docs/preview-chat.png" alt="s2ai main chat window" width="780" />
+  <img src="docs/preview-chat.png" alt="s2ai main chat window with history sidebar" width="800" />
+</p>
+<p align="center">
+  <img src="docs/preview-chat-clean.png" alt="s2ai main chat window without sidebar" width="760" />
 </p>
 
 ---
