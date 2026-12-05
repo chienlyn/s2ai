@@ -4,7 +4,7 @@
 
 **Select to AI — turn any Windows text selection into instant, context-aware AI actions.**
 
-Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2**, and system **WebView2** — **~6.3 MB** installer, local-first SQLite history, and built-in MCP tool calling.
+Select-to-AI actions plus a simple local chatbot with MCP support. Native Windows app built with **Rust**, **Tauri v2**, and **WebView2** (~6.3 MB).
 
 [![Latest Release](https://img.shields.io/github/v/release/chienlyn/s2ai?style=flat-square&color=2563eb)](https://github.com/chienlyn/s2ai/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/chienlyn/s2ai/build.yml?branch=main&style=flat-square&label=CI)](https://github.com/chienlyn/s2ai/actions/workflows/build.yml)
