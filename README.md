@@ -2,7 +2,7 @@
 
 # s2ai
 
-**Select text anywhere on Windows. Get context-aware AI answers in milliseconds.**
+**Select to AI — turn any Windows text selection into instant, context-aware AI actions.**
 
 Lightweight native Windows AI desktop assistant built with **Rust**, **Tauri v2**, and system **WebView2** — **~6.3 MB** installer, local-first SQLite history, and built-in MCP tool calling.
 
