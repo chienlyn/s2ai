@@ -1,0 +1,38 @@
+{
+  "id": "npm-roughjs-4.6.6-89dd82d8",
+  "ecosystem": "npm",
+  "name": "roughjs",
+  "version": "4.6.6",
+  "location": "node_modules/roughjs",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/roughjs/-/roughjs-4.6.6.tgz",
+  "archiveUrl": "https://registry.npmjs.org/roughjs/-/roughjs-4.6.6.tgz",
+  "integrity": "sha512-ZUz/69+SYpFN/g/lUlo2FXcIjRkSu3nDarreVdGGndHEBJ6cXPdKguS8JGxwj5HA5xIbVKSmLgr5b3AWxtRfvQ==",
+  "lockIdentity": "sha512-ZUz/69+SYpFN/g/lUlo2FXcIjRkSu3nDarreVdGGndHEBJ6cXPdKguS8JGxwj5HA5xIbVKSmLgr5b3AWxtRfvQ==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-roughjs-4.6.6-89dd82d8/package.json",
+      "sha256": "5e7a5b1b095c0f529236f758a579f9e21736745f7cca5ea413f680584d73915a",
+      "bytes": 1291,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-roughjs-4.6.6-89dd82d8/LICENSE",
+      "sha256": "dca9a392272606ac748ac0976a2a1133f14eef841c27beaa51a844d53c56a09d",
+      "bytes": 1068,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/pshihn/rough.git",
+  "attributionMetadata": {
+    "author": "Preet Shihn <preetshihn@gmail.com>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

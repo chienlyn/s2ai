@@ -1,0 +1,59 @@
+{
+  "id": "cargo-bytemuck-1.25.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "bytemuck",
+  "version": "1.25.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/bytemuck/bytemuck-1.25.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797",
+  "license": "Zlib OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-bytemuck-1.25.2-c19b7c6f/Cargo.toml",
+      "sha256": "7b99bce6fd19ac16efd0fa94051b95f6cee7945f9d76842e072e4176a152794c",
+      "bytes": 3107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-bytemuck-1.25.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c8aecf533b8af2b661d1426cd5658915273bed7a059ca5bb93b874145d2fcf80",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-bytemuck-1.25.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
+      "bytes": 10398,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-bytemuck-1.25.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2",
+      "bytes": 1110,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-ZLIB",
+      "path": "texts/cargo-bytemuck-1.25.2-c19b7c6f/LICENSE-ZLIB",
+      "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
+      "bytes": 851,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Lokathor/bytemuck",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

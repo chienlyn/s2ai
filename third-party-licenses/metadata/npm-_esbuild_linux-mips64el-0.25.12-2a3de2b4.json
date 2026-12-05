@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_linux-mips64el-0.25.12-2a3de2b4",
+  "ecosystem": "npm",
+  "name": "@esbuild/linux-mips64el",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/linux-mips64el",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-mips64el/-/linux-mips64el-0.25.12.tgz",
+  "integrity": "sha512-iyRrM1Pzy9GFMDLsXn1iHUm18nhKnNMWscjmp4+hpafcZjrr2WbT//d20xaGljXDBYHqRcl8HnxbX6uaA/eGVw==",
+  "lockIdentity": "sha512-iyRrM1Pzy9GFMDLsXn1iHUm18nhKnNMWscjmp4+hpafcZjrr2WbT//d20xaGljXDBYHqRcl8HnxbX6uaA/eGVw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_linux-mips64el-0.25.12-2a3de2b4/package.json",
+      "sha256": "8e09020348111571bb1cde676e9ef7a8f66c336deb52251e3059c373d02347dd",
+      "bytes": 402,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

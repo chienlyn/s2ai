@@ -1,0 +1,59 @@
+{
+  "id": "cargo-tauri-plugin-global-shortcut-2.4.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tauri-plugin-global-shortcut",
+  "version": "2.4.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "93ff17919fe09852d269bd37b1d3d2e993b9dbb514afe7acbf3346c1d3627e2d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tauri-plugin-global-shortcut/tauri-plugin-global-shortcut-2.4.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#93ff17919fe09852d269bd37b1d3d2e993b9dbb514afe7acbf3346c1d3627e2d",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tauri-plugin-global-shortcut-2.4.1-c19b7c6f/Cargo.toml",
+      "sha256": "ceb319b36eb2838a3d21c7d5d308072e26009bc34c4725f96a6190f08b5f0bf8",
+      "bytes": 2045,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tauri-plugin-global-shortcut-2.4.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6e1f96e08f69d9ababe1e014312a6f5ff3a71d7d383223b26b6191ac99683cba",
+      "bytes": 117,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE_APACHE-2.0",
+      "path": "texts/cargo-tauri-plugin-global-shortcut-2.4.1-c19b7c6f/LICENSE_APACHE-2.0",
+      "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+      "bytes": 10173,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE_MIT",
+      "path": "texts/cargo-tauri-plugin-global-shortcut-2.4.1-c19b7c6f/LICENSE_MIT",
+      "sha256": "89ff9689dcf9dd53968785d05a26f7898bb169dbfcada8d032b3e68cf0d55607",
+      "bytes": 1089,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.spdx",
+      "path": "texts/cargo-tauri-plugin-global-shortcut-2.4.1-c19b7c6f/LICENSE.spdx",
+      "sha256": "eb8a6c84630461b352badcab1dbe5d0168c56d377358b2b8c86b51003272d5ef",
+      "bytes": 888,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/plugins-workspace",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "cargo-dtoa-short-0.3.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "dtoa-short",
+  "version": "0.3.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/dtoa-short/dtoa-short-0.3.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87",
+  "license": "MPL-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-dtoa-short-0.3.5-c19b7c6f/Cargo.toml",
+      "sha256": "f6316d9ba867b8cdcdc39142bcc1690f769cc54e41c4425b96fe33ee442e11b5",
+      "bytes": 1030,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-dtoa-short-0.3.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5b1c95547aaba08b15aac1a0d0bfdf2c27665d4305e89942c30418ec89d57680",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-dtoa-short-0.3.5-c19b7c6f/LICENSE",
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "bytes": 16725,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/upsuper/dtoa-short",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

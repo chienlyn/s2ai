@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-drag-3.0.0-37f15f8c",
+  "ecosystem": "npm",
+  "name": "d3-drag",
+  "version": "3.0.0",
+  "location": "node_modules/d3-drag",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-drag/-/d3-drag-3.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-drag/-/d3-drag-3.0.0.tgz",
+  "integrity": "sha512-pWbUJLdETVA8lQNJecMxoXfH6x+mO2UQo8rSmZ+QqxcbyA3hfeprFgIT//HW2nlHChWeIIMwS2Fq+gEARkhTkg==",
+  "lockIdentity": "sha512-pWbUJLdETVA8lQNJecMxoXfH6x+mO2UQo8rSmZ+QqxcbyA3hfeprFgIT//HW2nlHChWeIIMwS2Fq+gEARkhTkg==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-drag-3.0.0-37f15f8c/package.json",
+      "sha256": "daecac22c0dfda72109fdd75e3817a15082a6f58d9bdc1380d77e06f7f44c218",
+      "bytes": 1658,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-drag-3.0.0-37f15f8c/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-drag.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

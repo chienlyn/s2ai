@@ -1,0 +1,45 @@
+{
+  "id": "cargo-gio-sys-0.18.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "gio-sys",
+  "version": "0.18.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "37566df850baf5e4cb0dfb78af2e4b9898d817ed9263d1090a2df958c64737d2",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/gio-sys/gio-sys-0.18.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#37566df850baf5e4cb0dfb78af2e4b9898d817ed9263d1090a2df958c64737d2",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-gio-sys-0.18.1-c19b7c6f/Cargo.toml",
+      "sha256": "62612db6fdc380745ea127be3966699e63c48cd72df9172386605051c8ad7652",
+      "bytes": 2395,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-gio-sys-0.18.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "35b7e439607ece2acc6409627f0684647a8e3811c17a346ecf9a191dfcc0ac83",
+      "bytes": 101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-gio-sys-0.18.1-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk-rs-core",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

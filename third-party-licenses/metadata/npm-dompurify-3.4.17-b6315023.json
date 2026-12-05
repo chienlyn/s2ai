@@ -1,0 +1,52 @@
+{
+  "id": "npm-dompurify-3.4.17-b6315023",
+  "ecosystem": "npm",
+  "name": "dompurify",
+  "version": "3.4.17",
+  "location": "node_modules/dompurify",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz",
+  "archiveUrl": "https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz",
+  "integrity": "sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==",
+  "lockIdentity": "sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==",
+  "license": "(MPL-2.0 OR Apache-2.0)",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-dompurify-3.4.17-b6315023/package.json",
+      "sha256": "e6235e2a233d3f5550e2be3bf826a39f4ff5180a710779c1e16dcdf4b9eb20b9",
+      "bytes": 6662,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-dompurify-3.4.17-b6315023/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MPL",
+      "path": "texts/npm-dompurify-3.4.17-b6315023/LICENSE-MPL",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "bytes": 16726,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "src/license_header",
+      "path": "texts/npm-dompurify-3.4.17-b6315023/src/license_header",
+      "sha256": "5803fa925ae1703b9c752921c95a321570e6cabf06fcf2de895ddaf1687cebef",
+      "bytes": 192,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git://github.com/cure53/DOMPurify.git",
+  "attributionMetadata": {
+    "author": "Dr.-Ing. Mario Heiderich, Cure53 <mario@cure53.de> (https://cure53.de/)",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

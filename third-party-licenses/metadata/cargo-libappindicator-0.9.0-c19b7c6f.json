@@ -1,0 +1,59 @@
+{
+  "id": "cargo-libappindicator-0.9.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "libappindicator",
+  "version": "0.9.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "03589b9607c868cc7ae54c0b2a22c8dc03dd41692d48f2d7df73615c6a95dc0a",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/libappindicator/libappindicator-0.9.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#03589b9607c868cc7ae54c0b2a22c8dc03dd41692d48f2d7df73615c6a95dc0a",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-libappindicator-0.9.0-c19b7c6f/Cargo.toml",
+      "sha256": "ab35819c217045d7a83b724ed25f85c5aacd3927cc3cfe558886a1a794c351cf",
+      "bytes": 982,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-libappindicator-0.9.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "415a0343e684487048df8f40b710fd06e06860988d3b379821a574b19108b104",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".license_template",
+      "path": "texts/cargo-libappindicator-0.9.0-c19b7c6f/.license_template",
+      "sha256": "9aca48869404894538e54a881bcc2ece2142a709b665ced1fd2d284ae7c44595",
+      "bytes": 151,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-libappindicator-0.9.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-libappindicator-0.9.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "eb227437252b2a7a9c1fc342c93ade1f3d7ce38cc6dd754f613db07d53ceff0b",
+      "bytes": 1109,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": null,
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

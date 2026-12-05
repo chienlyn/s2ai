@@ -1,0 +1,44 @@
+{
+  "id": "cargo-rustls-webpki-0.103.16-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "rustls-webpki",
+  "version": "0.103.16",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "4443b1b6d39d7c663139942cc4558262562d2c84123bb6282ef177009ca8b281",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/rustls-webpki/rustls-webpki-0.103.16.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#4443b1b6d39d7c663139942cc4558262562d2c84123bb6282ef177009ca8b281",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-rustls-webpki-0.103.16-c19b7c6f/Cargo.toml",
+      "sha256": "5b759da0e12ee54e9b3ee5e0d3fac82e0ecee11317d464f9dfbb53e9d73d0948",
+      "bytes": 3327,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-rustls-webpki-0.103.16-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "deb653f04dc9dd00de94b3a46895b708e2782fdf83e72db9be5cdc4f778aadc2",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-rustls-webpki-0.103.16-c19b7c6f/LICENSE",
+      "sha256": "5b698ca13897be3afdb7174256fa1574f8c6892b8bea1a66dd6469d3fe27885a",
+      "bytes": 916,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rustls/webpki",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

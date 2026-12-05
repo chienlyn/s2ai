@@ -1,0 +1,40 @@
+{
+  "id": "cargo-r-efi-5.3.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "r-efi",
+  "version": "5.3.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/r-efi/r-efi-5.3.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
+  "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-r-efi-5.3.0-c19b7c6f/Cargo.toml",
+      "sha256": "dba000c0173b09b1e3b69afa42a715b5ab64355e6502ce6d9d1767c7845cf402",
+      "bytes": 1582,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-r-efi-5.3.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "50e0c72ee0164f182d7b5db0213cdb1626bad950f2443b05d006c28c7f0641b5",
+      "bytes": 94,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/r-efi/r-efi",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

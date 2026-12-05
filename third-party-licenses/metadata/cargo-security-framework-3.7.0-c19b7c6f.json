@@ -1,0 +1,52 @@
+{
+  "id": "cargo-security-framework-3.7.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "security-framework",
+  "version": "3.7.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b7f4bc775c73d9a02cde8bf7b2ec4c9d12743edf609006c7facc23998404cd1d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/security-framework/security-framework-3.7.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b7f4bc775c73d9a02cde8bf7b2ec4c9d12743edf609006c7facc23998404cd1d",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-security-framework-3.7.0-c19b7c6f/Cargo.toml",
+      "sha256": "499f371131655dac4bb1ab105e04594ce1e28c5a8df9a0a42e7222e44bd03b5e",
+      "bytes": 3231,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-security-framework-3.7.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a6f3270ca5c1d35093967811fa900f6eeea475255ce2fe3c09cf8b18e821d34d",
+      "bytes": 112,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-security-framework-3.7.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-security-framework-3.7.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "91e934255ba3b2f21103d68c5581c23ef34aa95c4628e4405b8c901935e11c69",
+      "bytes": 1081,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/kornelski/rust-security-framework",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

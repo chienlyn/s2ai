@@ -1,0 +1,59 @@
+{
+  "id": "cargo-global-hotkey-0.8.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "global-hotkey",
+  "version": "0.8.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8c386b0a4a70cb2d39fffd74480f985b6f0bfbcb934b6a6b6b7e630e448f242e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/global-hotkey/global-hotkey-0.8.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8c386b0a4a70cb2d39fffd74480f985b6f0bfbcb934b6a6b6b7e630e448f242e",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-global-hotkey-0.8.0-c19b7c6f/Cargo.toml",
+      "sha256": "0268d1b546325d9c0c0e730e7e043b9681ba65136f8112ba188c64477cea4dc4",
+      "bytes": 2695,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-global-hotkey-0.8.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "0837999e59eba8f9e8faff826fcfd626a04fd479a1121890a51f6b8e0cdb1281",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-global-hotkey-0.8.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-global-hotkey-0.8.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "2ab5537b8c0cb1d475e2145b6a7994b04e7c71e6e5bd836f7f9c47c221a5ad9a",
+      "bytes": 1108,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.spdx",
+      "path": "texts/cargo-global-hotkey-0.8.0-c19b7c6f/LICENSE.spdx",
+      "sha256": "3b3a242fa1704327a51563c614c1043deab014f58ebbbdd173262c990104497e",
+      "bytes": 845,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/global-hotkey",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_linux-ppc64-0.25.12-7eeffd7e",
+  "ecosystem": "npm",
+  "name": "@esbuild/linux-ppc64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/linux-ppc64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-ppc64/-/linux-ppc64-0.25.12.tgz",
+  "integrity": "sha512-9meM/lRXxMi5PSUqEXRCtVjEZBGwB7P/D4yT8UG/mwIdze2aV4Vo6U5gD3+RsoHXKkHCfSxZKzmDssVlRj1QQA==",
+  "lockIdentity": "sha512-9meM/lRXxMi5PSUqEXRCtVjEZBGwB7P/D4yT8UG/mwIdze2aV4Vo6U5gD3+RsoHXKkHCfSxZKzmDssVlRj1QQA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_linux-ppc64-0.25.12-7eeffd7e/package.json",
+      "sha256": "c6fae9f5a57bf2e3bd075c195eee1d5866bfb0dabb890187b82434d9c623979f",
+      "bytes": 399,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

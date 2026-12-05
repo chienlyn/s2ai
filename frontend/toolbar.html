@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title data-i18n="toolbar.title">__PRODUCT_NAME__ · 划词工具栏</title>
+  <script src="i18n.js"></script>
+  <script src="i18n-messages.js"></script>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <script src="window-interactions.js"></script>
+  <script src="toolbar-controller.js"></script>
+  <style>
+    body { margin:0; font:13px system-ui; color:#f2f3f7; border-radius:14px; overflow:hidden; border:1px solid rgba(255,255,255,.12); background:linear-gradient(160deg,rgba(33,35,45,.97),rgba(19,20,26,.98)); box-shadow:0 18px 48px -22px rgba(0,0,0,.7); }
+    @media (prefers-color-scheme: light) { body { color:#1d2030; border-color:#dfe3ee; background:linear-gradient(160deg,rgba(255,255,255,.99),rgba(243,246,252,.99)); box-shadow:0 18px 44px -26px rgba(24,38,74,.45); } }
+    :root { --line:rgba(255,255,255,.12); --surface:rgba(255,255,255,.07); --muted:#aeb4c5; --accent:#a9c2ff; --ok:#72e2a4; --warn:#ffd479; --err:#ffa2a2; }
+    @media (prefers-color-scheme: light) { :root { --line:#e1e5ef; --surface:#eef1f8; --muted:#697086; --accent:#3f5fc4; --ok:#187a48; --warn:#9a6400; --err:#b3261e; } }
+    .bar { display:flex; gap:4px; padding:7px 8px; align-items:center; height:48px; box-sizing:border-box; overflow:hidden; }
+    button { flex:none; white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis; background:none; border:none; color:inherit; cursor:pointer; padding:5px 8px; font-size:12px; border-radius:9px; transition:background .13s ease,transform .13s ease; }
+    button:hover { background:var(--surface); transform:translateY(-1px); }
+    button:active { transform:translateY(0); }
+    button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    button:disabled { opacity:.5; cursor:wait; transform:none; }
+    button.action { flex-shrink:1; min-width:0; background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)); box-shadow:inset 0 0 0 1px var(--line); }
+    button.close { color:var(--muted); padding:5px 7px; }
+    /* @pro-slot toolbar-pro-1 *//* @end-pro-slot toolbar-pro-1 */
+  </style>
+</head>
+<body>
+  <div class="bar" id="bar"></div>
+  <!-- @pro-slot toolbar-pro-2 --><!-- @end-pro-slot toolbar-pro-2 -->
+  <script>
+    /* @pro-slot toolbar-pro-3 *//* @end-pro-slot toolbar-pro-3 */
+    const toolbar = ToolbarController.create().start();
+    window.__TAURI__.event.listen('shortcut-command', event => { const command = String(event.payload || ''); if (!command.startsWith('run-action:')) return; document.querySelector('#bar button[data-id="'+CSS.escape(command.slice(11))+'"]')?.click(); });
+  </script>
+</body>
+</html>

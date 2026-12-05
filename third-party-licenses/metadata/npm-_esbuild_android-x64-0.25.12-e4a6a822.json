@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_android-x64-0.25.12-e4a6a822",
+  "ecosystem": "npm",
+  "name": "@esbuild/android-x64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/android-x64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/android-x64/-/android-x64-0.25.12.tgz",
+  "integrity": "sha512-5jbb+2hhDHx5phYR2By8GTWEzn6I9UqR11Kwf22iKbNpYrsmRB18aX/9ivc5cabcUiAT/wM+YIZ6SG9QO6a8kg==",
+  "lockIdentity": "sha512-5jbb+2hhDHx5phYR2By8GTWEzn6I9UqR11Kwf22iKbNpYrsmRB18aX/9ivc5cabcUiAT/wM+YIZ6SG9QO6a8kg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_android-x64-0.25.12-e4a6a822/package.json",
+      "sha256": "9789f9c9889f0382ccbec5c762341f658ac62c5de62e5770ebcc8d91a14b0019",
+      "bytes": 365,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

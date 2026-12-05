@@ -1,0 +1,44 @@
+{
+  "id": "cargo-tauri-winres-0.3.7-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tauri-winres",
+  "version": "0.3.7",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "c52bb6904475a6ca662f15ef787f18ade61d5740a1ee12c45d3b748efdb6f796",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tauri-winres/tauri-winres-0.3.7.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#c52bb6904475a6ca662f15ef787f18ade61d5740a1ee12c45d3b748efdb6f796",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tauri-winres-0.3.7-c19b7c6f/Cargo.toml",
+      "sha256": "73043e00b2efcc2a6de480f626d53228fa4bb5df52cdfec7b909b64728b13526",
+      "bytes": 1147,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tauri-winres-0.3.7-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "3c86cce478040371aafb77bf95f654f5b042b9c61dbb4bf61de14e2a1bdb7e01",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tauri-winres-0.3.7-c19b7c6f/LICENSE",
+      "sha256": "d9fa6b0e6fed50d4961b9c931587af6bd127df13e9473418d3e324f427db4f06",
+      "bytes": 1129,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/winres",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

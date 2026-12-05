@@ -1,0 +1,51 @@
+{
+  "id": "cargo-curve25519-dalek-derive-0.1.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "curve25519-dalek-derive",
+  "version": "0.1.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/curve25519-dalek-derive/curve25519-dalek-derive-0.1.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3",
+  "license": "MIT/Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/Cargo.toml",
+      "sha256": "60d2093fbabea9e72ad1350ae4a616ae56b2592742a64d2bd679a749f7a6bb4d",
+      "bytes": 1002,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ab1c53ad220b9c6160b8be8873451d0994ec96a4bb56dadd67a203692a07c7c8",
+      "bytes": 117,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-curve25519-dalek-derive-0.1.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dalek-cryptography/curve25519-dalek",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "cargo-generic-array-0.14.7-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "generic-array",
+  "version": "0.14.7",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/generic-array/generic-array-0.14.7.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-generic-array-0.14.7-c19b7c6f/Cargo.toml",
+      "sha256": "4b5daed75505275d11f4854dd9172f910da61d9856ca2936d95e2e6e0c9040e4",
+      "bytes": 1584,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-generic-array-0.14.7-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "4ffa26adbb029ef507f165ca47fb9699af8b49e642d1e60942666273c5a521a9",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-generic-array-0.14.7-c19b7c6f/LICENSE",
+      "sha256": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583",
+      "bytes": 1107,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/fizyk20/generic-array.git",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

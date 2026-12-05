@@ -1,0 +1,45 @@
+{
+  "id": "cargo-gdkx11-sys-0.18.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "gdkx11-sys",
+  "version": "0.18.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "6e2e7445fe01ac26f11601db260dd8608fe172514eb63b3b5e261ea6b0f4428d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/gdkx11-sys/gdkx11-sys-0.18.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#6e2e7445fe01ac26f11601db260dd8608fe172514eb63b3b5e261ea6b0f4428d",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-gdkx11-sys-0.18.2-c19b7c6f/Cargo.toml",
+      "sha256": "4cb289cc9d974c331abb9eceae1b28b71442f7ca8d21e25c47ce04a84fe153af",
+      "bytes": 1861,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-gdkx11-sys-0.18.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "9cb24d440eba2b97e88de82ddf9954df6d92a9942ea95c8ad3620c5508c647f2",
+      "bytes": 123,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-gdkx11-sys-0.18.2-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk3-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

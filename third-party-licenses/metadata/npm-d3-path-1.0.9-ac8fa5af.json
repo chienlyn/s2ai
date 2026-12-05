@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-path-1.0.9-ac8fa5af",
+  "ecosystem": "npm",
+  "name": "d3-path",
+  "version": "1.0.9",
+  "location": "node_modules/d3-sankey/node_modules/d3-path",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-path/-/d3-path-1.0.9.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-path/-/d3-path-1.0.9.tgz",
+  "integrity": "sha512-VLaYcn81dtHVTjEHd8B+pbe9yHWpXKZUC87PzoFmsFrJqgFwDe/qxfp5MlfsfM1V5E/iVt0MmEbWQ7FVIXh/bg==",
+  "lockIdentity": "sha512-VLaYcn81dtHVTjEHd8B+pbe9yHWpXKZUC87PzoFmsFrJqgFwDe/qxfp5MlfsfM1V5E/iVt0MmEbWQ7FVIXh/bg==",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-path-1.0.9-ac8fa5af/package.json",
+      "sha256": "706ea3f593b24b6e212afac23ce215bad68ed2962eec5b4f6ede66699dc8892d",
+      "bytes": 1632,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-path-1.0.9-ac8fa5af/LICENSE",
+      "sha256": "b8265327ab678f554800e71188b1cc6b1ff57522e292d2b1c0be66f27cf328b6",
+      "bytes": 1475,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-path.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

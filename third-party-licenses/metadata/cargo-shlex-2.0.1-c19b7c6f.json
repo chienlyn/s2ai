@@ -1,0 +1,52 @@
+{
+  "id": "cargo-shlex-2.0.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "shlex",
+  "version": "2.0.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-shlex-2.0.1-c19b7c6f/Cargo.toml",
+      "sha256": "b6ead6cf404555ced33f7574c6c11413e29e7bcd5eb0ceeb59452830a46675ed",
+      "bytes": 1339,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-shlex-2.0.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "429e30490041b626645c03d9e4508b7087a9630b213c093497f23745a704e44d",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-shlex-2.0.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "553fffcd9b1cb158bc3e9edc35da85ca5c3b3d7d2e61c883ebcfa8a65814b583",
+      "bytes": 566,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-shlex-2.0.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "4455bf75a91154108304cb283e0fea9948c14f13e20d60887cf2552449dea3b1",
+      "bytes": 1092,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/comex/rust-shlex",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

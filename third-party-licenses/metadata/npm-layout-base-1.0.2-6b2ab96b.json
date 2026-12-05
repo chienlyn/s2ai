@@ -1,0 +1,38 @@
+{
+  "id": "npm-layout-base-1.0.2-6b2ab96b",
+  "ecosystem": "npm",
+  "name": "layout-base",
+  "version": "1.0.2",
+  "location": "node_modules/layout-base",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/layout-base/-/layout-base-1.0.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/layout-base/-/layout-base-1.0.2.tgz",
+  "integrity": "sha512-8h2oVEZNktL4BH2JCOI90iD1yXwL6iNW7KcCKT2QZgQJR2vbqDsldCTPRU9NifTCqHZci57XvQQ15YTu+sTYPg==",
+  "lockIdentity": "sha512-8h2oVEZNktL4BH2JCOI90iD1yXwL6iNW7KcCKT2QZgQJR2vbqDsldCTPRU9NifTCqHZci57XvQQ15YTu+sTYPg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-layout-base-1.0.2-6b2ab96b/package.json",
+      "sha256": "d327a9a670ab7eb53814afd7bc89f467b62ae25e93ece34c3c5a2f5830761935",
+      "bytes": 1051,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-layout-base-1.0.2-6b2ab96b/LICENSE",
+      "sha256": "eabb762d8a95109a39c9be3247325529a5239a7aca327d909c3ccdc41f3a06bf",
+      "bytes": 1069,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/iVis-at-Bilkent/layout-base.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

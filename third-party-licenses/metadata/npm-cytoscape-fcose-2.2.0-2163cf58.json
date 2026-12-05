@@ -1,0 +1,40 @@
+{
+  "id": "npm-cytoscape-fcose-2.2.0-2163cf58",
+  "ecosystem": "npm",
+  "name": "cytoscape-fcose",
+  "version": "2.2.0",
+  "location": "node_modules/cytoscape-fcose",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/cytoscape-fcose/-/cytoscape-fcose-2.2.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/cytoscape-fcose/-/cytoscape-fcose-2.2.0.tgz",
+  "integrity": "sha512-ki1/VuRIHFCzxWNrsshHYPs6L7TvLu3DL+TyIGEsRcvVERmxokbf5Gdk7mFxZnTdiGtnA4cfSmjZJMviqSuZrQ==",
+  "lockIdentity": "sha512-ki1/VuRIHFCzxWNrsshHYPs6L7TvLu3DL+TyIGEsRcvVERmxokbf5Gdk7mFxZnTdiGtnA4cfSmjZJMviqSuZrQ==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-cytoscape-fcose-2.2.0-2163cf58/package.json",
+      "sha256": "0c2803ff9ff6f99335b41d993d44a64fc419bfec19c042e2a1e3d2cc5ee1fc31",
+      "bytes": 1545,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-cytoscape-fcose-2.2.0-2163cf58/LICENSE",
+      "sha256": "2837634f403949215760fcdd2fa1ed0c64875d02099ecc8318c704b852f1421d",
+      "bytes": 1079,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/iVis-at-Bilkent/cytoscape.js-fcose.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "iVis-at-Bilkent"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

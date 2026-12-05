@@ -1,0 +1,38 @@
+{
+  "id": "npm-_braintree_sanitize-url-7.1.2-1bc06865",
+  "ecosystem": "npm",
+  "name": "@braintree/sanitize-url",
+  "version": "7.1.2",
+  "location": "node_modules/@braintree/sanitize-url",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@braintree/sanitize-url/-/sanitize-url-7.1.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@braintree/sanitize-url/-/sanitize-url-7.1.2.tgz",
+  "integrity": "sha512-jigsZK+sMF/cuiB7sERuo9V7N9jx+dhmHHnQyDSVdpZwVutaBu7WvNYqMDLSgFgfB30n452TP3vjDAvFC973mA==",
+  "lockIdentity": "sha512-jigsZK+sMF/cuiB7sERuo9V7N9jx+dhmHHnQyDSVdpZwVutaBu7WvNYqMDLSgFgfB30n452TP3vjDAvFC973mA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_braintree_sanitize-url-7.1.2-1bc06865/package.json",
+      "sha256": "bf8403a53853179dea3f07e59ea4b2a0abcd26b77317898b7ce524538411ac9e",
+      "bytes": 1153,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_braintree_sanitize-url-7.1.2-1bc06865/LICENSE",
+      "sha256": "0984740e0c3d725c8044dec7edcefe1dbce180ef5a7bc710c251e19607000158",
+      "bytes": 1066,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/braintree/sanitize-url.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

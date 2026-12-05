@@ -1,0 +1,52 @@
+{
+  "id": "cargo-swift-rs-1.0.9-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "swift-rs",
+  "version": "1.0.9",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "cefd87076fd385308ee4aff597256c902f1fbb4d031de1558efc12f8ffefadd9",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/swift-rs/swift-rs-1.0.9.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#cefd87076fd385308ee4aff597256c902f1fbb4d031de1558efc12f8ffefadd9",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-swift-rs-1.0.9-c19b7c6f/Cargo.toml",
+      "sha256": "a1d2af0e49ca80703bc48d8a3be4055fa58a1e043c62733528ec48a25a9e43d8",
+      "bytes": 1513,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-swift-rs-1.0.9-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "14c0d1e40145d9caee66e4eb3fd99ef765218943dfe50322ddd133ffdc97ab3c",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-swift-rs-1.0.9-c19b7c6f/LICENSE-APACHE",
+      "sha256": "908a661cf763bddfa04f2739bea561be62a246f03ad53fcb2272d3ddbd1d943f",
+      "bytes": 11354,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-swift-rs-1.0.9-c19b7c6f/LICENSE-MIT",
+      "sha256": "f3c3e9f4febe81ff14ccc233c344e6e60051290d1c1e5a2c670d63cc3608a5bb",
+      "bytes": 1067,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Brendonovich/swift-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

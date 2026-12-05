@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-axis-3.0.0-24345251",
+  "ecosystem": "npm",
+  "name": "d3-axis",
+  "version": "3.0.0",
+  "location": "node_modules/d3-axis",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-axis/-/d3-axis-3.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-axis/-/d3-axis-3.0.0.tgz",
+  "integrity": "sha512-IH5tgjV4jE/GhHkRV0HiVYPDtvfjHQlQfJHs0usq7M30XcSBvOotpmH1IgkcXsO/5gEQZD43B//fc7SRT5S+xw==",
+  "lockIdentity": "sha512-IH5tgjV4jE/GhHkRV0HiVYPDtvfjHQlQfJHs0usq7M30XcSBvOotpmH1IgkcXsO/5gEQZD43B//fc7SRT5S+xw==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-axis-3.0.0-24345251/package.json",
+      "sha256": "0589f34ffb722e637370fdd1b15add37e495908cffed3400f7c7a6f4c3f61b4a",
+      "bytes": 1662,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-axis-3.0.0-24345251/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-axis.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

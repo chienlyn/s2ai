@@ -1,0 +1,18 @@
+.ma-menu { position:fixed; z-index:10000; box-sizing:border-box; min-width:140px; max-width:calc(100vw - 8px); max-height:calc(100vh - 8px); overflow:auto; padding:5px; border:1px solid #ddd; border-radius:8px; background:#fff; color:#555; box-shadow:0 6px 22px #0002; font:13px/1.6 system-ui; }
+.ma-menu button { display:block; width:100%; border:0; border-radius:5px; padding:7px 10px; text-align:left; background:none; color:inherit; font:inherit; cursor:pointer; overflow-wrap:anywhere; }
+.ma-menu button:hover,.ma-menu button:focus { background:#ececf2; outline:none; }
+.ma-card { box-sizing:border-box; margin:10px 0 14px; padding:10px 12px; min-width:0; border:1px solid #e4e4e8; border-radius:9px; background:#fafafc; color:#1d1d1f; font:13px/1.6 system-ui; overflow-wrap:anywhere; }
+.ma-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.ma-title { font-weight:600; }
+.ma-backend,.ma-status { color:#777; font-size:12px; }
+.ma-status { margin-left:auto; }
+.ma-stop { border:1px solid #ddd; border-radius:5px; padding:2px 8px; background:white; color:#555; font:12px/1.6 system-ui; cursor:pointer; }
+.ma-stop:disabled { opacity:.4; cursor:default; }
+.ma-stop:focus-visible,.ma-records summary:focus-visible { outline:2px solid #5265ad; outline-offset:2px; }
+.ma-records { margin-top:6px; color:#777; font-size:12px; }
+.ma-records summary { cursor:pointer; }
+.ma-log { max-height:112px; overflow:auto; padding-left:24px; margin:6px 0; }
+.ma-result { max-height:50vh; overflow:auto; margin-top:8px; }
+.ma-result:empty { display:none; }
+.ma-error { margin-top:8px; padding:6px 8px; border:1px solid #ffccc7; border-radius:5px; background:#fff1f0; color:#b42332; white-space:pre-wrap; max-height:140px; overflow:auto; }
+.ma-card [hidden] { display:none !important; }

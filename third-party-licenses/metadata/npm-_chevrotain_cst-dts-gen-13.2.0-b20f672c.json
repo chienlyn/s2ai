@@ -1,0 +1,38 @@
+{
+  "id": "npm-_chevrotain_cst-dts-gen-13.2.0-b20f672c",
+  "ecosystem": "npm",
+  "name": "@chevrotain/cst-dts-gen",
+  "version": "13.2.0",
+  "location": "node_modules/@chevrotain/cst-dts-gen",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@chevrotain/cst-dts-gen/-/cst-dts-gen-13.2.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@chevrotain/cst-dts-gen/-/cst-dts-gen-13.2.0.tgz",
+  "integrity": "sha512-bA9dvWlhAUcHkNwU+8w9yiUxJPlj/Lm3VqS7MD+NbIR/7LmpNLuK/AWNFdCo/T3SK5ND0/UHf3IJvl/Jn/i6yg==",
+  "lockIdentity": "sha512-bA9dvWlhAUcHkNwU+8w9yiUxJPlj/Lm3VqS7MD+NbIR/7LmpNLuK/AWNFdCo/T3SK5ND0/UHf3IJvl/Jn/i6yg==",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_chevrotain_cst-dts-gen-13.2.0-b20f672c/package.json",
+      "sha256": "56344f77eae9569c4e9d2cf44d34e9e475435ad09e985198714e46f5609e4e08",
+      "bytes": 1138,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.txt",
+      "path": "texts/npm-_chevrotain_cst-dts-gen-13.2.0-b20f672c/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git://github.com/Chevrotain/chevrotain.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

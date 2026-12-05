@@ -1,0 +1,59 @@
+{
+  "id": "cargo-zerocopy-0.8.63-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zerocopy",
+  "version": "0.8.63",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.63.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e5fe1f8f1b06191a00962174c61aa5005e0bb391a6d80d07e24d115c01a92ed8",
+  "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zerocopy-0.8.63-c19b7c6f/Cargo.toml",
+      "sha256": "73182670f07c89a4b463e6369da7a6b8f87bf5a838627103bb606bd7b4e0a88d",
+      "bytes": 13636,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zerocopy-0.8.63-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a0b485d49c50d7235eafd27e16a16d24580581aab137e3f16d76d935f7a823ab",
+      "bytes": 102,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-zerocopy-0.8.63-c19b7c6f/LICENSE-APACHE",
+      "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3",
+      "bytes": 11350,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-BSD",
+      "path": "texts/cargo-zerocopy-0.8.63-c19b7c6f/LICENSE-BSD",
+      "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32",
+      "bytes": 1275,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-zerocopy-0.8.63-c19b7c6f/LICENSE-MIT",
+      "sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df",
+      "bytes": 1060,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/google/zerocopy",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

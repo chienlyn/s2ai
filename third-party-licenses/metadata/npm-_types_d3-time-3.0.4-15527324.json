@@ -1,0 +1,64 @@
+{
+  "id": "npm-_types_d3-time-3.0.4-15527324",
+  "ecosystem": "npm",
+  "name": "@types/d3-time",
+  "version": "3.0.4",
+  "location": "node_modules/@types/d3-time",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-time/-/d3-time-3.0.4.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-time/-/d3-time-3.0.4.tgz",
+  "integrity": "sha512-yuzZug1nkAAaBlBBikKZTgzCeA+k1uy4ZFwWANOfKw5z5LRhV0gNA7gNkKm7HoK+HRN0wX3EkxGk0fpbWhmB7g==",
+  "lockIdentity": "sha512-yuzZug1nkAAaBlBBikKZTgzCeA+k1uy4ZFwWANOfKw5z5LRhV0gNA7gNkKm7HoK+HRN0wX3EkxGk0fpbWhmB7g==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-time-3.0.4-15527324/package.json",
+      "sha256": "11b8e23aeea3f0024c293deb135e8d84c4b6013874b11eb8f2659d2db1d53432",
+      "bytes": 1432,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-time-3.0.4-15527324/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "denisname",
+        "githubUsername": "denisname",
+        "url": "https://github.com/denisname"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

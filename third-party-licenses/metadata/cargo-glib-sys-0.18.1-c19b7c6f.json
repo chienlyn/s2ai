@@ -1,0 +1,45 @@
+{
+  "id": "cargo-glib-sys-0.18.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "glib-sys",
+  "version": "0.18.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "063ce2eb6a8d0ea93d2bf8ba1957e78dbab6be1c2220dd3daca57d5a9d869898",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/glib-sys/glib-sys-0.18.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#063ce2eb6a8d0ea93d2bf8ba1957e78dbab6be1c2220dd3daca57d5a9d869898",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-glib-sys-0.18.1-c19b7c6f/Cargo.toml",
+      "sha256": "f27389565e1ce6669c24417c245ccaac974b7b808e8270fa879a859ac8ffb08c",
+      "bytes": 2396,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-glib-sys-0.18.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "02aebecaedd4fccadb1b994e4a81c2097f7eb77549962dc50da5caabe5c4375c",
+      "bytes": 102,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-glib-sys-0.18.1-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk-rs-core",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

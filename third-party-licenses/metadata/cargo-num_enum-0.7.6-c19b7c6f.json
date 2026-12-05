@@ -1,0 +1,59 @@
+{
+  "id": "cargo-num_enum-0.7.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "num_enum",
+  "version": "0.7.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/num_enum/num_enum-0.7.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26",
+  "license": "BSD-3-Clause OR MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-num_enum-0.7.6-c19b7c6f/Cargo.toml",
+      "sha256": "1451ba4c3948ab057e45c8e30674938dc1c2d025206557f72543d8e3ec81579d",
+      "bytes": 2223,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-num_enum-0.7.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "8122e98849e877cd2c9e26c04c946c0667d41ab0f18b749139642d99d06013db",
+      "bytes": 102,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-num_enum-0.7.6-c19b7c6f/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-BSD",
+      "path": "texts/cargo-num_enum-0.7.6-c19b7c6f/LICENSE-BSD",
+      "sha256": "0be96d891d00e0ae0df75d7f3289b12871c000a1f5ac744f3b570768d4bb277c",
+      "bytes": 1484,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-num_enum-0.7.6-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/illicitonion/num_enum",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-selection-3.0.0-27cba0f3",
+  "ecosystem": "npm",
+  "name": "d3-selection",
+  "version": "3.0.0",
+  "location": "node_modules/d3-selection",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-selection/-/d3-selection-3.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-selection/-/d3-selection-3.0.0.tgz",
+  "integrity": "sha512-fmTRWbNMmsmWq6xJV8D19U/gw/bwrHfNXxrIN+HfZgnzqTHp9jOmKMhsTUjXOJnZOdZY9Q28y4yebKzqDKlxlQ==",
+  "lockIdentity": "sha512-fmTRWbNMmsmWq6xJV8D19U/gw/bwrHfNXxrIN+HfZgnzqTHp9jOmKMhsTUjXOJnZOdZY9Q28y4yebKzqDKlxlQ==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-selection-3.0.0-27cba0f3/package.json",
+      "sha256": "adbb86f6d93c60a3789af9be6f6cdc40127ce15f63187a1e94c46fe26b0776ec",
+      "bytes": 1635,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-selection-3.0.0-27cba0f3/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-selection.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "https://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

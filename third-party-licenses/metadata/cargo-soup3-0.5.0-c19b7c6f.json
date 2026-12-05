@@ -1,0 +1,45 @@
+{
+  "id": "cargo-soup3-0.5.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "soup3",
+  "version": "0.5.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "471f924a40f31251afc77450e781cb26d55c0b650842efafc9c6cbd2f7cc4f9f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/soup3/soup3-0.5.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#471f924a40f31251afc77450e781cb26d55c0b650842efafc9c6cbd2f7cc4f9f",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-soup3-0.5.0-c19b7c6f/Cargo.toml",
+      "sha256": "2244d3a01164eac1fc2284eb7b47888f315ec33657487161057afe233542612b",
+      "bytes": 1441,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-soup3-0.5.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "4ca95d8e8b8bbe17d138c4e8329e4e480eef3268584abaaf051c7190cf83b576",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-soup3-0.5.0-c19b7c6f/LICENSE",
+      "sha256": "7ade43ec5e1a5e43000aa871d290dff4c0e9e2e16b7f6bea2ecf091e3d056d31",
+      "bytes": 1104,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://gitlab.gnome.org/World/Rust/soup3-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

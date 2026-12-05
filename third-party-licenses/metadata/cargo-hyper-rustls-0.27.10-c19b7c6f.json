@@ -1,0 +1,59 @@
+{
+  "id": "cargo-hyper-rustls-0.27.10-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "hyper-rustls",
+  "version": "0.27.10",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/hyper-rustls/hyper-rustls-0.27.10.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53",
+  "license": "Apache-2.0 OR ISC OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-hyper-rustls-0.27.10-c19b7c6f/Cargo.toml",
+      "sha256": "ea73618088153351ec214a8bf7f5fa26a358f636a7cbe79b99a91961dc95a8fe",
+      "bytes": 3486,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-hyper-rustls-0.27.10-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "4706a4b3fdcf1748e562203123e8aac07a68acd56b1d1c886a00b6f83902f109",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-hyper-rustls-0.27.10-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-ISC",
+      "path": "texts/cargo-hyper-rustls-0.27.10-c19b7c6f/LICENSE-ISC",
+      "sha256": "7cfafc877eccc46c0e346ccbaa5c51bb6b894d2b818e617d970211e232785ad4",
+      "bytes": 775,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-hyper-rustls-0.27.10-c19b7c6f/LICENSE-MIT",
+      "sha256": "709e3175b4212f7b13aa93971c9f62ff8c69ec45ad8c6532a7e0c41d7a7d6f8c",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rustls/hyper-rustls",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

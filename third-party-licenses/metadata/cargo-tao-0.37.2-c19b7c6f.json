@@ -1,0 +1,51 @@
+{
+  "id": "cargo-tao-0.37.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tao",
+  "version": "0.37.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d5777b06fe6435126ae8d816eba269e050e1e10d302cf5461e9c49eccabc3548",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tao/tao-0.37.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d5777b06fe6435126ae8d816eba269e050e1e10d302cf5461e9c49eccabc3548",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tao-0.37.2-c19b7c6f/Cargo.toml",
+      "sha256": "49bd52bf0f37b76b35e036d7089c56969a02409b64d177bff41838b019f7d82d",
+      "bytes": 9433,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tao-0.37.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "2b0f5aa5b69d8f947c8ef949c7596c13a8fd3c95c68ad312a2e5d00a34e5d7ef",
+      "bytes": 113,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tao-0.37.2-c19b7c6f/LICENSE",
+      "sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+      "bytes": 11323,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.spdx",
+      "path": "texts/cargo-tao-0.37.2-c19b7c6f/LICENSE.spdx",
+      "sha256": "02b6448337b757772d90e5f31caaa0f9e6afaad2221c01771d0a3deaa4d4196c",
+      "bytes": 793,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/tao",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

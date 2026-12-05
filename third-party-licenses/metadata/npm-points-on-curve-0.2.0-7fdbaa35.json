@@ -1,0 +1,38 @@
+{
+  "id": "npm-points-on-curve-0.2.0-7fdbaa35",
+  "ecosystem": "npm",
+  "name": "points-on-curve",
+  "version": "0.2.0",
+  "location": "node_modules/points-on-curve",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/points-on-curve/-/points-on-curve-0.2.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/points-on-curve/-/points-on-curve-0.2.0.tgz",
+  "integrity": "sha512-0mYKnYYe9ZcqMCWhUjItv/oHjvgEsfKvnUTg8sAtnHr3GVy7rGkXCb6d5cSyqrWqL4k81b9CPg3urd+T7aop3A==",
+  "lockIdentity": "sha512-0mYKnYYe9ZcqMCWhUjItv/oHjvgEsfKvnUTg8sAtnHr3GVy7rGkXCb6d5cSyqrWqL4k81b9CPg3urd+T7aop3A==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-points-on-curve-0.2.0-7fdbaa35/package.json",
+      "sha256": "835d5ecc4efec6b433f782113e33970ee748a141f8b78781dfd8aa7178c21ec2",
+      "bytes": 797,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-points-on-curve-0.2.0-7fdbaa35/LICENSE",
+      "sha256": "e9754a00aebde654e80f40bcf41dab667d6a41dfbbd2912bcf14fb07d468bf71",
+      "bytes": 1068,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/pshihn/bezier-points.git",
+  "attributionMetadata": {
+    "author": "Preet Shihn",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

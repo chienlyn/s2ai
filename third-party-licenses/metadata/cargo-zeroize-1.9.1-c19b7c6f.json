@@ -1,0 +1,52 @@
+{
+  "id": "cargo-zeroize-1.9.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zeroize",
+  "version": "1.9.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zeroize/zeroize-1.9.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zeroize-1.9.1-c19b7c6f/Cargo.toml",
+      "sha256": "71dd9b47dcf1ea92e55517d3543d1524448c76582a0a49d1d4c16c24a09f7cb0",
+      "bytes": 2855,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zeroize-1.9.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "7a11e311bd1e907404fa4449fe43ba7641f55157408b6e9237b1985ee66cc417",
+      "bytes": 101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-zeroize-1.9.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-zeroize-1.9.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/RustCrypto/utils",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

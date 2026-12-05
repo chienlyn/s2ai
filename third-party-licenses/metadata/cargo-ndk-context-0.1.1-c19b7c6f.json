@@ -1,0 +1,65 @@
+{
+  "id": "cargo-ndk-context-0.1.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "ndk-context",
+  "version": "0.1.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/ndk-context/ndk-context-0.1.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-ndk-context-0.1.1-c19b7c6f/Cargo.toml",
+      "sha256": "caed75f8ae352e5f07b1cf5b34cfb1e47cc4d76485dbaf12fe6cd033075bc67a",
+      "bytes": 895,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-ndk-context-0.1.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "63e46f6a74bfd27b6634c1ebffab676492f589a2bc12010a2ef50a0f11660844",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "upstream/LICENSE-MIT",
+      "path": "texts/cargo-ndk-context-0.1.1-c19b7c6f/upstream/LICENSE-MIT",
+      "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+      "bytes": 1036,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "upstream/LICENSE-APACHE",
+      "path": "texts/cargo-ndk-context-0.1.1-c19b7c6f/upstream/LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [
+    {
+      "file": "upstream/LICENSE-MIT",
+      "url": "https://raw.githubusercontent.com/rust-windowing/android-ndk-rs/10f2ba388fca20f7349996ebae26ccda7a6fda5c/LICENSE-MIT",
+      "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+      "commit": "10f2ba388fca20f7349996ebae26ccda7a6fda5c"
+    },
+    {
+      "file": "upstream/LICENSE-APACHE",
+      "url": "https://raw.githubusercontent.com/rust-windowing/android-ndk-rs/10f2ba388fca20f7349996ebae26ccda7a6fda5c/LICENSE-APACHE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "commit": "10f2ba388fca20f7349996ebae26ccda7a6fda5c"
+    }
+  ],
+  "repository": "https://github.com/rust-windowing/android-ndk-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

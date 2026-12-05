@@ -1,0 +1,65 @@
+{
+  "id": "cargo-wry-0.57.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "wry",
+  "version": "0.57.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "a819957a01b3119af85e638a38d242af76dbc87d130dca67bfd0441072e21ff0",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/wry/wry-0.57.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#a819957a01b3119af85e638a38d242af76dbc87d130dca67bfd0441072e21ff0",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-wry-0.57.0-c19b7c6f/Cargo.toml",
+      "sha256": "e67fe2036ffcbe811b4c682181efc8a8005ee51ab5b5f254d51639d00a8ee4fb",
+      "bytes": 9721,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-wry-0.57.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "3872a04ca66822e4380ce8990a6083485da861207577686ba9fae1da800ae577",
+      "bytes": 113,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".license_template",
+      "path": "texts/cargo-wry-0.57.0-c19b7c6f/.license_template",
+      "sha256": "9aca48869404894538e54a881bcc2ece2142a709b665ced1fd2d284ae7c44595",
+      "bytes": 151,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-wry-0.57.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-wry-0.57.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "ef88893533af22ffbb68ceef0724ba1389518df26165a34f3c99ad30b884df4f",
+      "bytes": 1121,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE.spdx",
+      "path": "texts/cargo-wry-0.57.0-c19b7c6f/LICENSE.spdx",
+      "sha256": "26235c41e314fb0da35b33b2bb5bcbc4dd523839f8eeca52efcd43586f441fb5",
+      "bytes": 833,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/wry",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

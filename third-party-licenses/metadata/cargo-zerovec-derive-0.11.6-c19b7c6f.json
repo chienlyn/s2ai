@@ -1,0 +1,44 @@
+{
+  "id": "cargo-zerovec-derive-0.11.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zerovec-derive",
+  "version": "0.11.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "34df6fc39dbd26ddc9c10e6a2984476e13acce22e64e4487636ef494369225da",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zerovec-derive/zerovec-derive-0.11.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#34df6fc39dbd26ddc9c10e6a2984476e13acce22e64e4487636ef494369225da",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zerovec-derive-0.11.6-c19b7c6f/Cargo.toml",
+      "sha256": "b34f777e761fd83dea749dc9179aaee9327f0842329894aab47e7fa567e42473",
+      "bytes": 3370,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zerovec-derive-0.11.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a9fc06edc4c8f8207095d9ff3103c4d7e9ccd582805b1dffd89fe7c96481f233",
+      "bytes": 114,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-zerovec-derive-0.11.6-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "cargo-webpki-roots-0.26.11-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "webpki-roots",
+  "version": "0.26.11",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/webpki-roots/webpki-roots-0.26.11.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9",
+  "license": "CDLA-Permissive-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-webpki-roots-0.26.11-c19b7c6f/Cargo.toml",
+      "sha256": "1687325f5ca2c3a60880800096e6a2e5902658b5b460ee76e06a45777fd737f8",
+      "bytes": 1635,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-webpki-roots-0.26.11-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d3144c1010233f376c524d7ebae6590d52ffc96c61d27de28f1e4f3c5556f802",
+      "bytes": 106,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-webpki-roots-0.26.11-c19b7c6f/LICENSE",
+      "sha256": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+      "bytes": 2371,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rustls/webpki-roots",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,64 @@
+{
+  "id": "npm-_types_trusted-types-2.0.7-06921622",
+  "ecosystem": "npm",
+  "name": "@types/trusted-types",
+  "version": "2.0.7",
+  "location": "node_modules/@types/trusted-types",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz",
+  "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==",
+  "lockIdentity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_trusted-types-2.0.7-06921622/package.json",
+      "sha256": "d94dd03da4746a07038ad9310cffda7070648d0bd3c040a3a3a3f7cd72e9c872",
+      "bytes": 1405,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_trusted-types-2.0.7-06921622/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Jakub Vrana",
+        "githubUsername": "vrana",
+        "url": "https://github.com/vrana"
+      },
+      {
+        "name": "Damien Engels",
+        "githubUsername": "engelsdamien",
+        "url": "https://github.com/engelsdamien"
+      },
+      {
+        "name": "Emanuel Tesar",
+        "githubUsername": "siegrift",
+        "url": "https://github.com/siegrift"
+      },
+      {
+        "name": "Bjarki",
+        "githubUsername": "bjarkler",
+        "url": "https://github.com/bjarkler"
+      },
+      {
+        "name": "Sebastian Silbermann",
+        "githubUsername": "eps1lon",
+        "url": "https://github.com/eps1lon"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

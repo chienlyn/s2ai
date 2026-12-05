@@ -1,0 +1,52 @@
+{
+  "id": "cargo-wasm-bindgen-macro-support-0.2.129-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "wasm-bindgen-macro-support",
+  "version": "0.2.129",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/wasm-bindgen-macro-support/wasm-bindgen-macro-support-0.2.129.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-wasm-bindgen-macro-support-0.2.129-c19b7c6f/Cargo.toml",
+      "sha256": "c17f86106f0dd0d2afb678740fccee4b867f62dd1a4fdd3bf22d1f25eadfe11c",
+      "bytes": 2070,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-wasm-bindgen-macro-support-0.2.129-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b19703e0c5635977754e90b3d5889f8efea85d56d9973040c5c873999bd21d02",
+      "bytes": 114,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-wasm-bindgen-macro-support-0.2.129-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-wasm-bindgen-macro-support-0.2.129-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

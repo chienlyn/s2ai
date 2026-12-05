@@ -1,0 +1,51 @@
+{
+  "id": "cargo-const-oid-0.9.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "const-oid",
+  "version": "0.9.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/const-oid/const-oid-0.9.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-const-oid-0.9.6-c19b7c6f/Cargo.toml",
+      "sha256": "c646206dd9067b48ca550efcedd9eed7fd2ed230e7d05757a569bbe18f01081c",
+      "bytes": 1408,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-const-oid-0.9.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "73e3732a3fd321c9719e28bfe76d9d00dd3eab86e351b7ee0c48a9a16973824e",
+      "bytes": 103,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-const-oid-0.9.6-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+      "bytes": 10849,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-const-oid-0.9.6-c19b7c6f/LICENSE-MIT",
+      "sha256": "bada9e7ed8dc00d63502053c455d7c8d7575dfb7e8277a2a832531844d900682",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/RustCrypto/formats/tree/master/const-oid",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-percent-encoding-2.3.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "percent-encoding",
+  "version": "2.3.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/percent-encoding/percent-encoding-2.3.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-percent-encoding-2.3.2-c19b7c6f/Cargo.toml",
+      "sha256": "e4ea043c47bbd5551fc5fcf8151eab94428b4be6f2337834a0f9020a4392fb19",
+      "bytes": 1056,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-percent-encoding-2.3.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "2ae92ec4c21dd8bca2d5ecb28b40596427d969782a6453a8d2cbb6e9183bfe1c",
+      "bytes": 129,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-percent-encoding-2.3.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-percent-encoding-2.3.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
+      "bytes": 1072,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/rust-url/",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

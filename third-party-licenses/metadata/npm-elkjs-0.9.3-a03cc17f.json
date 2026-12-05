@@ -1,0 +1,41 @@
+{
+  "id": "npm-elkjs-0.9.3-a03cc17f",
+  "ecosystem": "npm",
+  "name": "elkjs",
+  "version": "0.9.3",
+  "location": "node_modules/elkjs",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/elkjs/-/elkjs-0.9.3.tgz",
+  "archiveUrl": "https://registry.npmjs.org/elkjs/-/elkjs-0.9.3.tgz",
+  "integrity": "sha512-f/ZeWvW/BCXbhGEf1Ujp29EASo/lk1FDnETgNKwJrsVvGZhUWCZyg3xLJjAsxfOmt8KjswHmI5EwCQcPMpOYhQ==",
+  "lockIdentity": "sha512-f/ZeWvW/BCXbhGEf1Ujp29EASo/lk1FDnETgNKwJrsVvGZhUWCZyg3xLJjAsxfOmt8KjswHmI5EwCQcPMpOYhQ==",
+  "license": "EPL-2.0",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-elkjs-0.9.3-a03cc17f/package.json",
+      "sha256": "fb9bb80b980c72022fb4540b38aa0545242b4eb67b82250aeae2f0beb67eea25",
+      "bytes": 1632,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/npm-elkjs-0.9.3-a03cc17f/LICENSE.md",
+      "sha256": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+      "bytes": 14480,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/kieler/elkjs.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Ulf Rüegg",
+      "email": "uruurumail@gmail.com"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

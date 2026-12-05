@@ -1,0 +1,38 @@
+{
+  "id": "npm-dayjs-1.11.23-066239d8",
+  "ecosystem": "npm",
+  "name": "dayjs",
+  "version": "1.11.23",
+  "location": "node_modules/dayjs",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/dayjs/-/dayjs-1.11.23.tgz",
+  "archiveUrl": "https://registry.npmjs.org/dayjs/-/dayjs-1.11.23.tgz",
+  "integrity": "sha512-QDTCU0M0MxR3hQfnlDJfwekQiaanm1ubOD231u73WBckQ/fsamwRLiE2GBz6D3a/xF1NgfiDLJjXBa1hYOYTtQ==",
+  "lockIdentity": "sha512-QDTCU0M0MxR3hQfnlDJfwekQiaanm1ubOD231u73WBckQ/fsamwRLiE2GBz6D3a/xF1NgfiDLJjXBa1hYOYTtQ==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-dayjs-1.11.23-066239d8/package.json",
+      "sha256": "680d74784223a074188617adc534fa5460171176d9904501241bbea087c3963b",
+      "bytes": 2974,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-dayjs-1.11.23-066239d8/LICENSE",
+      "sha256": "5faab7526d055651be3aab769d58897be6bd91f3d39d137f25f12dba1b31d5dc",
+      "bytes": 1072,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/iamkun/dayjs.git",
+  "attributionMetadata": {
+    "author": "iamkun",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "npm-khroma-2.1.0-56799267",
+  "ecosystem": "npm",
+  "name": "khroma",
+  "version": "2.1.0",
+  "location": "node_modules/khroma",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/khroma/-/khroma-2.1.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/khroma/-/khroma-2.1.0.tgz",
+  "integrity": "sha512-Ls993zuzfayK269Svk9hzpeGUKob/sIgZzyHYdjQoAdQetRKpOLj+k/QQQ/6Qi0Yz65mlROrfd+Ev+1+7dz9Kw==",
+  "lockIdentity": "sha512-Ls993zuzfayK269Svk9hzpeGUKob/sIgZzyHYdjQoAdQetRKpOLj+k/QQQ/6Qi0Yz65mlROrfd+Ev+1+7dz9Kw==",
+  "license": null,
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-khroma-2.1.0-56799267/package.json",
+      "sha256": "0d2145738d3cab828da4c5724b45e0dd2577c0ce84503c956d76897e93fa7de2",
+      "bytes": 883,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "license",
+      "path": "texts/npm-khroma-2.1.0-56799267/license",
+      "sha256": "66b333b0f66759a0b710459e03f7029abe17f4358114a128d2c972e642961b49",
+      "bytes": 1105,
+      "kind": "license"
+    }
+  ],
+  "missing": [
+    "LICENSE_DECLARATION_NOT_FOUND"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "github:fabiospampinato/khroma",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "licenseFile": null,
+  "licenseEvidenceNote": "package.json has no license declaration; original package-root license file explicitly says The MIT License (MIT). No metadata declaration inferred.",
+  "sourceKind": "local-node_modules"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_linux-s390x-0.25.12-81ca0ac9",
+  "ecosystem": "npm",
+  "name": "@esbuild/linux-s390x",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/linux-s390x",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/linux-s390x/-/linux-s390x-0.25.12.tgz",
+  "integrity": "sha512-MsKncOcgTNvdtiISc/jZs/Zf8d0cl/t3gYWX8J9ubBnVOwlk65UIEEvgBORTiljloIWnBzLs4qhzPkJcitIzIg==",
+  "lockIdentity": "sha512-MsKncOcgTNvdtiISc/jZs/Zf8d0cl/t3gYWX8J9ubBnVOwlk65UIEEvgBORTiljloIWnBzLs4qhzPkJcitIzIg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_linux-s390x-0.25.12-81ca0ac9/package.json",
+      "sha256": "b76b8ae97c4fa2d6e804e89f26374f04042eb60b2602d58f243fd3aae184563f",
+      "bytes": 394,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

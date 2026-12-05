@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "engine": "tesseract-5.2.0",
+  "architecture": "x86_64",
+  "sources": [
+    {
+      "id": "nuget-tesseract",
+      "url": "https://api.nuget.org/v3-flatcontainer/tesseract/5.2.0/tesseract.5.2.0.nupkg",
+      "sha256": "202d82fc7c7d8384df7da57206d5e1f456ccdabd648c46e67cdfaa3a911d4795",
+      "archive": true
+    },
+    {
+      "id": "vs-redist-msvcp140.dll",
+      "localVisualStudioRedist": "msvcp140.dll",
+      "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+      "provenance": "Visual Studio 2022 Community VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT"
+    },
+    {
+      "id": "vs-redist-vcruntime140.dll",
+      "localVisualStudioRedist": "vcruntime140.dll",
+      "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+      "provenance": "Visual Studio 2022 Community VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT"
+    },
+    {
+      "id": "vs-redist-vcruntime140_1.dll",
+      "localVisualStudioRedist": "vcruntime140_1.dll",
+      "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+      "provenance": "Visual Studio 2022 Community VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT"
+    },
+    {
+      "id": "tessdata-eng.traineddata",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata",
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    {
+      "id": "tessdata-chi_sim.traineddata",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/chi_sim.traineddata",
+      "sha256": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730"
+    },
+    {
+      "id": "licenses-tessdata-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "id": "licenses-tesseract-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/tesseract/5.2.0/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "id": "licenses-leptonica-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/DanBloomberg/leptonica/1.82.0/leptonica-license.txt",
+      "sha256": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806"
+    },
+    {
+      "id": "licenses-charlesw-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/charlesw/tesseract/5.2.0/LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "id": "licenses-VC-Runtime-License.docx",
+      "url": "https://visualstudio.microsoft.com/wp-content/uploads/2021/09/Visual-C-Runtime-2015-2022-License-1.docx",
+      "sha256": "f1e3d56ceb2ad68aae0711b910375009e651ac5530fa0760f0dea6e81e54fae1"
+    },
+    {
+      "id": "licenses-libjpeg-turbo-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/2.1.4/LICENSE.md",
+      "sha256": "ee1eaf194d5924b6360af8a6ba6a4e1554037091f7505943300cdeec65f1aebb"
+    },
+    {
+      "id": "licenses-libjpeg-turbo-README.ijg.txt",
+      "url": "https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/2.1.4/README.ijg",
+      "sha256": "4b7b9f8c03bb8d60270dfd12684e70ab21e4abfd27e73905cd1a7c4cae6f5cdb"
+    },
+    {
+      "id": "licenses-libpng-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/pnggroup/libpng/v1.6.37/LICENSE",
+      "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b"
+    },
+    {
+      "id": "licenses-libtiff-COPYRIGHT.txt",
+      "url": "https://raw.githubusercontent.com/libsdl-org/libtiff/v4.4.0/COPYRIGHT",
+      "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7"
+    },
+    {
+      "id": "licenses-zlib-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/madler/zlib/v1.2.13/LICENSE",
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+    },
+    {
+      "id": "licenses-liblzma-COPYING.txt",
+      "url": "https://raw.githubusercontent.com/tukaani-project/xz/v5.2.7/COPYING",
+      "sha256": "bcb02973ef6e87ea73d331b3a80df7748407f17efdb784b61b47e0e610d3bb5c"
+    },
+    {
+      "id": "licenses-VC-Redistribution.html",
+      "url": "https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution",
+      "sha256": "22c07c097c3eaf8ec93a841b760e25ad75a40718f3ccc3d2f83cd8eeef68a324"
+    },
+    {
+      "id": "licenses-giflib-COPYING.txt",
+      "url": "https://raw.githubusercontent.com/mirrorer/giflib/fa37672085ce4b3d62c51627ab3c8cf2dda8009a/COPYING",
+      "sha256": "0c9b7990ecdca88b676db232c226548ac408b279f550d424d996f0d83591dd8e"
+    },
+    {
+      "id": "licenses-VS-Community-License.docx",
+      "url": "https://visualstudio.microsoft.com/wp-content/uploads/2021/11/Visual-Studio-2022-Community-License-EN.docx",
+      "sha256": "41a207b10c8ab91d0d2f10a854715f73dca54509581692d2fe179aa3ffcb8540"
+    },
+    {
+      "id": "licenses-libjpeg-turbo-turbojpeg.c.txt",
+      "url": "https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/2.1.4/turbojpeg.c",
+      "sha256": "dd7fd831028c9502a694ea172592bf762653dd1fcce30e161f020bbcbdac21fa"
+    },
+    {
+      "id": "licenses-libjpeg-turbo-jsimdext.inc.txt",
+      "url": "https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/2.1.4/simd/nasm/jsimdext.inc",
+      "sha256": "e8b0cb6d40e2cabb031cf602c2fb704271ac118af561a4beceb8f17fc735440a"
+    },
+    {
+      "id": "licenses-charlesw-native-build.txt",
+      "url": "https://raw.githubusercontent.com/charlesw/tesseract/5.2.0/docs/Compling_tesseract_and_leptonica.md",
+      "sha256": "1af6caa90b3e23fa984429911030611d90ce78540790d8ed8f657ef8eb9e1470"
+    }
+  ],
+  "files": [
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "sha256": "27c7595d590a5ab89d935f88a1be2daa77f102754bac43f7ef666965c780dbac",
+      "content": "Select2AI portable OCR third-party notices\n\nEngine: Tesseract 5.2.0 and Leptonica 1.82.0 native x64 DLLs extracted unchanged from CharlesW Tesseract NuGet 5.2.0, https://www.nuget.org/packages/Tesseract/5.2.0. The managed .NET wrapper is not shipped or required. Tesseract is Apache-2.0; Leptonica is BSD-2-Clause. Full terms and copyright notices are in licenses/.\n\nModels: official tesseract-ocr/tessdata_fast, commit 87416418657359cb625c412a48b6e1d6d41c29bd, chi_sim and eng. Apache-2.0. These fast models require the LSTM engine; the application uses OEM_LSTM_ONLY.\n\nLeptonica static codec dependencies: CharlesW native build instructions list giflib, libjpeg-turbo, liblzma, libpng, TIFF, zlib. Binary string inspection of this exact hashed leptonica DLL identifies libjpeg-turbo 2.1.4, libpng 1.6.37, TIFF 4.4.0 and zlib 1.2.13. giflib and liblzma exact versions are not proven by those instructions (vcpkg revision is not pinned). Their upstream copyright/permission texts are included as conservative notices, not a complete verified binary SBOM. liblzma is public domain per upstream COPYING; GPL/LGPL tools in the XZ source distribution are not shipped.\n\nThis software is based in part on the work of the Independent JPEG Group.\n\nMicrosoft VC runtime: three unmodified release DLLs copied from the installed Visual Studio 2022 Community VC/Redist/MSVC/14.44.35112/x64/Microsoft.VC143.CRT directory. No Microsoft VCLibs APPX contents are shipped. Microsoft runtime is proprietary, not Apache-2.0. The included runtime user license does not itself grant redistribution rights. Visual Studio distributable-code rights and the official VC/redist list apply only to eligible licensed Visual Studio users and require protective distributor/end-user terms. The preparation script produces local development assets; it does not establish a publisher's license eligibility or authorize external distribution. Before external distribution the publisher must comply with those terms. See licenses/VS-Community-License.docx, licenses/VC-Runtime-License.docx and licenses/VC-Redistribution.html.\n\nWindows 10+ provides the operating-system Universal CRT and system DLLs; these are not copied from this workstation. No Python, .NET OCR wrapper, PATH changes or machine-wide runtime installation is required by the application.\n\nPinned inputs and output SHA256 values are recorded in manifest.json. This manifest is compiled into the application as its trust anchor. Changing runtime components requires updating the source manifest and rebuilding the application. Offline runtime never downloads missing components. Runtime quality and clean-Windows deployment must be validated separately; file hashes do not establish recognition quality.\n"
+    },
+    {
+      "path": "leptonica-1.82.0.dll",
+      "sha256": "dfcb3e6ed0b16bc55bfdbcf53543cfe42a354b87c3e35bd3a95eebf005d73e76",
+      "source": "nuget-tesseract",
+      "archivePath": "x64/leptonica-1.82.0.dll"
+    },
+    {
+      "path": "licenses/VC-Redistribution.html",
+      "sha256": "22c07c097c3eaf8ec93a841b760e25ad75a40718f3ccc3d2f83cd8eeef68a324",
+      "source": "licenses-VC-Redistribution.html"
+    },
+    {
+      "path": "licenses/VC-Runtime-License.docx",
+      "sha256": "f1e3d56ceb2ad68aae0711b910375009e651ac5530fa0760f0dea6e81e54fae1",
+      "source": "licenses-VC-Runtime-License.docx"
+    },
+    {
+      "path": "licenses/VS-Community-License.docx",
+      "sha256": "41a207b10c8ab91d0d2f10a854715f73dca54509581692d2fe179aa3ffcb8540",
+      "source": "licenses-VS-Community-License.docx"
+    },
+    {
+      "path": "licenses/charlesw-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "licenses-charlesw-LICENSE.txt"
+    },
+    {
+      "path": "licenses/charlesw-native-build.txt",
+      "sha256": "1af6caa90b3e23fa984429911030611d90ce78540790d8ed8f657ef8eb9e1470",
+      "source": "licenses-charlesw-native-build.txt"
+    },
+    {
+      "path": "licenses/giflib-COPYING.txt",
+      "sha256": "0c9b7990ecdca88b676db232c226548ac408b279f550d424d996f0d83591dd8e",
+      "source": "licenses-giflib-COPYING.txt"
+    },
+    {
+      "path": "licenses/leptonica-LICENSE.txt",
+      "sha256": "87829abb5bbb00b55a107365da89e9a33f86c4250169e5a1e5588505be7d5806",
+      "source": "licenses-leptonica-LICENSE.txt"
+    },
+    {
+      "path": "licenses/libjpeg-turbo-LICENSE.txt",
+      "sha256": "ee1eaf194d5924b6360af8a6ba6a4e1554037091f7505943300cdeec65f1aebb",
+      "source": "licenses-libjpeg-turbo-LICENSE.txt"
+    },
+    {
+      "path": "licenses/libjpeg-turbo-README.ijg.txt",
+      "sha256": "4b7b9f8c03bb8d60270dfd12684e70ab21e4abfd27e73905cd1a7c4cae6f5cdb",
+      "source": "licenses-libjpeg-turbo-README.ijg.txt"
+    },
+    {
+      "path": "licenses/libjpeg-turbo-jsimdext.inc.txt",
+      "sha256": "e8b0cb6d40e2cabb031cf602c2fb704271ac118af561a4beceb8f17fc735440a",
+      "source": "licenses-libjpeg-turbo-jsimdext.inc.txt"
+    },
+    {
+      "path": "licenses/libjpeg-turbo-turbojpeg.c.txt",
+      "sha256": "dd7fd831028c9502a694ea172592bf762653dd1fcce30e161f020bbcbdac21fa",
+      "source": "licenses-libjpeg-turbo-turbojpeg.c.txt"
+    },
+    {
+      "path": "licenses/liblzma-COPYING.txt",
+      "sha256": "bcb02973ef6e87ea73d331b3a80df7748407f17efdb784b61b47e0e610d3bb5c",
+      "source": "licenses-liblzma-COPYING.txt"
+    },
+    {
+      "path": "licenses/libpng-LICENSE.txt",
+      "sha256": "bf5e22b9dce8464064ae17a48ea1133c3369ac9e1d80ef9e320e5219aa14ea9b",
+      "source": "licenses-libpng-LICENSE.txt"
+    },
+    {
+      "path": "licenses/libtiff-COPYRIGHT.txt",
+      "sha256": "fbd6fed7938541d2c809c0826225fc85e551fdbfa8732b10f0c87e0847acafd7",
+      "source": "licenses-libtiff-COPYRIGHT.txt"
+    },
+    {
+      "path": "licenses/tessdata-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "licenses-tessdata-LICENSE.txt"
+    },
+    {
+      "path": "licenses/tesseract-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "licenses-tesseract-LICENSE.txt"
+    },
+    {
+      "path": "licenses/zlib-LICENSE.txt",
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+      "source": "licenses-zlib-LICENSE.txt"
+    },
+    {
+      "path": "msvcp140.dll",
+      "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+      "source": "vs-redist-msvcp140.dll"
+    },
+    {
+      "path": "tessdata/chi_sim.traineddata",
+      "sha256": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+      "source": "tessdata-chi_sim.traineddata"
+    },
+    {
+      "path": "tessdata/eng.traineddata",
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "source": "tessdata-eng.traineddata"
+    },
+    {
+      "path": "tesseract50.dll",
+      "sha256": "de4d04ec75095374d98f5dd7a60d14d7e2e0f76589db693eccf7ae658be8cb2b",
+      "source": "nuget-tesseract",
+      "archivePath": "x64/tesseract50.dll"
+    },
+    {
+      "path": "vcruntime140.dll",
+      "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+      "source": "vs-redist-vcruntime140.dll"
+    },
+    {
+      "path": "vcruntime140_1.dll",
+      "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+      "source": "vs-redist-vcruntime140_1.dll"
+    }
+  ]
+}

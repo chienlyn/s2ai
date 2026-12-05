@@ -1,0 +1,44 @@
+{
+  "id": "cargo-tinystr-0.8.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tinystr",
+  "version": "0.8.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tinystr/tinystr-0.8.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b1e27c91459209c2986af3dcf603a5a74a4368754ce37414f59acc971167f643",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tinystr-0.8.4-c19b7c6f/Cargo.toml",
+      "sha256": "1ec97910b7a311b0fae11af824cfff9ff935b82db4d08d37b3f1c927171f90ff",
+      "bytes": 4024,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tinystr-0.8.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c3d7cef5b98f6ac2fe28ed308c3e50f41d0b80091eb0bd03ad061d95aa60f139",
+      "bytes": 107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tinystr-0.8.4-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

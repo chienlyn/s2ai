@@ -1,0 +1,52 @@
+{
+  "id": "cargo-objc2-foundation-0.3.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "objc2-foundation",
+  "version": "0.3.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/objc2-foundation/objc2-foundation-0.3.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-objc2-foundation-0.3.2-c19b7c6f/Cargo.toml",
+      "sha256": "eabbe24e325c7b474c6f5de2e955f4f942ecd385608e4b6609b89a1f68ef39cc",
+      "bytes": 11621,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-objc2-foundation-0.3.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "de34f3c84d7cb1cafcedb4e83b7efdd64047872566827477b954f8a853536bb1",
+      "bytes": 127,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "src/copying.rs",
+      "path": "texts/cargo-objc2-foundation-0.3.2-c19b7c6f/src/copying.rs",
+      "sha256": "259b22f571b54fed25f68ec5abd8eda223e7b0547a806f13ba797a0eabecd64f",
+      "bytes": 8610,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "src/tests/copying.rs",
+      "path": "texts/cargo-objc2-foundation-0.3.2-c19b7c6f/src/tests/copying.rs",
+      "sha256": "23d608079a47693a26dfc8a5cb01894ad0136a50714d46221d9380aa4a4b4423",
+      "bytes": 618,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/madsmtm/objc2",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

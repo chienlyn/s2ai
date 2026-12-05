@@ -1,0 +1,38 @@
+{
+  "id": "npm-hachure-fill-0.5.2-4647b48c",
+  "ecosystem": "npm",
+  "name": "hachure-fill",
+  "version": "0.5.2",
+  "location": "node_modules/hachure-fill",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/hachure-fill/-/hachure-fill-0.5.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/hachure-fill/-/hachure-fill-0.5.2.tgz",
+  "integrity": "sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg==",
+  "lockIdentity": "sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-hachure-fill-0.5.2-4647b48c/package.json",
+      "sha256": "d241a905b23070ba1a1a821b60b6cb69fff02939416ca8ec5d7ea81fbc40c2dc",
+      "bytes": 884,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-hachure-fill-0.5.2-4647b48c/LICENSE",
+      "sha256": "5e807b516a9be9229ed459880bf353a336e2d947867247290680d437017be391",
+      "bytes": 1068,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/pshihn/hachure-fill.git",
+  "attributionMetadata": {
+    "author": "Preet Shihn",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

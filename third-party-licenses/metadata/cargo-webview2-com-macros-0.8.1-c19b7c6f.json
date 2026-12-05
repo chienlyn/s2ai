@@ -1,0 +1,52 @@
+{
+  "id": "cargo-webview2-com-macros-0.8.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "webview2-com-macros",
+  "version": "0.8.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "67a921c1b6914c367b2b823cd4cde6f96beec77d30a939c8199bb377cf9b9b54",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/webview2-com-macros/webview2-com-macros-0.8.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#67a921c1b6914c367b2b823cd4cde6f96beec77d30a939c8199bb377cf9b9b54",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-webview2-com-macros-0.8.1-c19b7c6f/Cargo.toml",
+      "sha256": "b006cef88171ef3675df724a900cb31eb1f74158f77a20680915f1dbe95d457e",
+      "bytes": 1131,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-webview2-com-macros-0.8.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c24c2646f52e6cb4c1f382afc69fa99c0dc78d6d8e4316ade7e51707b4f9af8e",
+      "bytes": 116,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "upstream/LICENSE",
+      "path": "texts/cargo-webview2-com-macros-0.8.1-c19b7c6f/upstream/LICENSE",
+      "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+      "bytes": 1067,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [
+    {
+      "file": "upstream/LICENSE",
+      "url": "https://raw.githubusercontent.com/wravery/webview2-rs/dffa41a8a46d3f5565eefbff2de57d38d399f158/LICENSE",
+      "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+      "commit": "dffa41a8a46d3f5565eefbff2de57d38d399f158"
+    }
+  ],
+  "repository": "https://github.com/wravery/webview2-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

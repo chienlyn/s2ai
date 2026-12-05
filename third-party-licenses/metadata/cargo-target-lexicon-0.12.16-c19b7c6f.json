@@ -1,0 +1,45 @@
+{
+  "id": "cargo-target-lexicon-0.12.16-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "target-lexicon",
+  "version": "0.12.16",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "61c41af27dd6d1e27b1b16b489db798443478cef1f06a660c96db617ba5de3b1",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/target-lexicon/target-lexicon-0.12.16.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#61c41af27dd6d1e27b1b16b489db798443478cef1f06a660c96db617ba5de3b1",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-target-lexicon-0.12.16-c19b7c6f/Cargo.toml",
+      "sha256": "3c9fd7a63081817e19c794c9c703069714f3a19b5d0636d992d3b3157738d094",
+      "bytes": 1440,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-target-lexicon-0.12.16-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a449c537b038543efcb3788d5cc448dcb0b5842cdca14789e327b9dc05d4d848",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-target-lexicon-0.12.16-c19b7c6f/LICENSE",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "bytes": 12243,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/bytecodealliance/target-lexicon",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-cargo-cache"
+}

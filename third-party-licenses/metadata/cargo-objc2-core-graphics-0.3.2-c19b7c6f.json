@@ -1,0 +1,52 @@
+{
+  "id": "cargo-objc2-core-graphics-0.3.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "objc2-core-graphics",
+  "version": "0.3.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/objc2-core-graphics/objc2-core-graphics-0.3.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807",
+  "license": "Zlib OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-objc2-core-graphics-0.3.2-c19b7c6f/Cargo.toml",
+      "sha256": "9756d343dc626faf07cdef1cdef29a2b3efed0f6a2fc44ae35fd828e2f482dc1",
+      "bytes": 7943,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-objc2-core-graphics-0.3.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "264ea4e6453d508410c33c7e5c05ef71f067cac56efc06603862b36d1fe5dfc3",
+      "bytes": 130,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "upstream/LICENSE.md",
+      "path": "texts/cargo-objc2-core-graphics-0.3.2-c19b7c6f/upstream/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+      "bytes": 1339,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [
+    {
+      "file": "upstream/LICENSE.md",
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+    }
+  ],
+  "repository": "https://github.com/madsmtm/objc2",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

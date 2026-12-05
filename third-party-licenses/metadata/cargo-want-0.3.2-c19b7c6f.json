@@ -1,0 +1,45 @@
+{
+  "id": "cargo-want-0.3.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "want",
+  "version": "0.3.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/want/want-0.3.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-want-0.3.2-c19b7c6f/Cargo.toml",
+      "sha256": "0c927cd8eafad73bbcbedd78694f629ee836e04fbd090b94af0366125b0188ed",
+      "bytes": 1191,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-want-0.3.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b09d9644a882cef04f77fbbec3119d30a3d215802a94347528ba7e9e253c3e44",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-want-0.3.2-c19b7c6f/LICENSE",
+      "sha256": "a65f5d0a945d267751344c95665945b90c030ea107faf5c85d518929886187da",
+      "bytes": 1063,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/seanmonstar/want",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

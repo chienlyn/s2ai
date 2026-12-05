@@ -1,0 +1,74 @@
+{
+  "id": "npm-_types_d3-array-3.2.2-ad4d248a",
+  "ecosystem": "npm",
+  "name": "@types/d3-array",
+  "version": "3.2.2",
+  "location": "node_modules/@types/d3-array",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-array/-/d3-array-3.2.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-array/-/d3-array-3.2.2.tgz",
+  "integrity": "sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==",
+  "lockIdentity": "sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-array-3.2.2-ad4d248a/package.json",
+      "sha256": "5ca42ef98f3a66be59b30c9e414338e8d36d96a2690e716a02b4c02366aa1dfb",
+      "bytes": 1717,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-array-3.2.2-ad4d248a/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "denisname",
+        "githubUsername": "denisname",
+        "url": "https://github.com/denisname"
+      },
+      {
+        "name": "Hugues Stefanski",
+        "githubUsername": "ledragon",
+        "url": "https://github.com/ledragon"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      },
+      {
+        "name": "Fil",
+        "githubUsername": "Fil",
+        "url": "https://github.com/Fil"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

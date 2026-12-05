@@ -1,0 +1,54 @@
+{
+  "id": "npm-_types_d3-fetch-3.0.7-4618f98f",
+  "ecosystem": "npm",
+  "name": "@types/d3-fetch",
+  "version": "3.0.7",
+  "location": "node_modules/@types/d3-fetch",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-fetch/-/d3-fetch-3.0.7.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-fetch/-/d3-fetch-3.0.7.tgz",
+  "integrity": "sha512-fTAfNmxSb9SOWNB9IoG5c8Hg6R+AzUHDRlsXsDZsNp6sxAEOP0tkP3gKkNSO/qmHPoBFTxNrjDprVHDQDvo5aA==",
+  "lockIdentity": "sha512-fTAfNmxSb9SOWNB9IoG5c8Hg6R+AzUHDRlsXsDZsNp6sxAEOP0tkP3gKkNSO/qmHPoBFTxNrjDprVHDQDvo5aA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-fetch-3.0.7-4618f98f/package.json",
+      "sha256": "2fbb9422b82bdab5398f1d46be4fed5a4313617c8c4b8da0b0733f8ae86c25e6",
+      "bytes": 1133,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-fetch-3.0.7-4618f98f/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Hugues Stefanski",
+        "githubUsername": "ledragon",
+        "url": "https://github.com/ledragon"
+      },
+      {
+        "name": "denisname",
+        "githubUsername": "denisname",
+        "url": "https://github.com/denisname"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

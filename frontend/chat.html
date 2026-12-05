@@ -1,0 +1,1495 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title data-i18n="chat.title">__PRODUCT_NAME__ · 聊天</title>
+  <link rel="stylesheet" href="markdown.css"/>
+  <script src="i18n.js"></script>
+  <script src="i18n-messages.js"></script>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <script src="window-interactions.js"></script>
+  <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
+  <script src="markdown.js"></script>
+  <link rel="stylesheet" href="message-actions.css"/>
+  <script src="message-actions.js"></script>
+  <link rel="stylesheet" href="artifacts.css"/>
+  <script src="artifacts.js"></script>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; display:flex; flex-direction:column; height:100vh; overflow:hidden; color-scheme:light; }
+    .view { width:100%; flex:1; min-height:0; min-width:0; }
+    .view:not([hidden]) { display:flex; }
+    #chat-view { flex-direction:column; }
+    #chat-view > .body { flex:1; min-height:0; display:flex; }
+    #settings-view { flex-direction:column; }
+    #settings-view h2 { margin:0; font-size:14px; }
+    #settings-frame { flex:1; min-height:0; width:100%; border:0; }
+    .side { width:200px; flex:none; border-right:1px solid #eee; background:#fafafc; display:flex; flex-direction:column; }
+    .side[hidden] { display:none; }
+    .history-tabs { display:flex; padding:8px 8px 0; gap:4px; }
+    .history-tabs button { flex:1; border:0; border-bottom:2px solid transparent; background:none; padding:5px 0; color:#777; font:inherit; font-size:12px; cursor:pointer; }
+    .history-tabs button[aria-selected=true] { border-bottom-color:#666; color:#222; }
+    .history-search { margin:8px 8px 4px; min-width:0; width:calc(100% - 16px); padding:6px 8px; border:1px solid #ddd; border-radius:6px; background:#fff; font:inherit; font-size:12px; }
+    .history-filter { display:flex; align-items:center; gap:4px; margin:0 8px 6px; }
+    .history-filter[hidden] { display:none; }
+    .history-filter button { flex:1; min-width:0; border:1px solid #ddd; background:#fff; color:#555; border-radius:6px; padding:3px 6px; font:inherit; font-size:11px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .history-filter button[aria-pressed="true"] { background:#5265ad; border-color:#5265ad; color:#fff; font-weight:600; }
+    .history-filter button.icon-mini { flex:0 0 auto; width:24px; padding:3px 0; text-align:center; }
+    .sitem .myh-meta { display:block; font-size:10.5px; color:#888; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:1px; }
+    .sitem .myh-unread { flex:0 0 auto; font-size:10px; padding:0 5px; border-radius:9px; background:#5265ad; color:#fff; line-height:16px; }
+    .m .c img { max-width:100%; height:auto; border-radius:8px; display:block; margin:8px 0; }
+    .history-notice { margin:0 10px 7px; font-size:11px; color:#777; overflow-wrap:anywhere; }
+    .tray-hint { display:flex; align-items:center; gap:8px; margin:0 10px 8px; padding:7px 10px; border:1px solid #e3d9b8; border-radius:8px; background:#fdf8e7; color:#6b5d33; font-size:12px; }
+    .tray-hint[hidden] { display:none; }
+    .tray-hint span { flex:1; }
+    .tray-hint button { flex:none; border:0; background:none; color:#6b5d33; font:inherit; font-size:12px; cursor:pointer; padding:2px 6px; border-radius:5px; }
+    .tray-hint button:hover { background:#f0e6c8; }
+    #history-retry { margin:0 10px 7px; align-self:flex-start; border:0; background:none; color:#5265ad; font:inherit; font-size:12px; cursor:pointer; }
+    .slist { flex:1; min-height:0; overflow-y:auto; }
+    .history-day > summary { display:flex; align-items:center; gap:6px; padding:8px 12px; color:#777; font-size:11px; cursor:pointer; list-style:none; }
+    .history-day > summary::-webkit-details-marker { display:none; }
+    .history-day > summary::before { content:'▸'; width:9px; flex:none; }
+    .history-day[open] > summary::before { content:'▾'; }
+    .history-day > summary:hover { background:#f0f0f4; }
+    .history-day > summary:focus-visible { outline:2px solid #777; outline-offset:-2px; }
+    .history-date { flex:1; min-width:0; }
+    .history-count { color:#999; font-variant-numeric:tabular-nums; }
+    .sitem { padding:9px 12px; font-size:12.5px; cursor:pointer; border-left:2px solid transparent; overflow-wrap:anywhere; display:flex; align-items:center; gap:6px; }
+    .sitem .title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sitem .delete { background:none; border:0; color:#999; cursor:pointer; width:28px; height:28px; flex:0 0 28px; padding:0; opacity:0; pointer-events:none; }
+    .sitem:hover .delete, .sitem:focus-within .delete { opacity:1; pointer-events:auto; }
+    @media (hover:none), (pointer:coarse) { .sitem .delete { opacity:1; pointer-events:auto; } }
+    .history-open { display:block; flex:1; min-width:0; border:0; padding:0; background:none; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+    .history-open .title, .history-snippet { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .history-snippet { font-size:11px; color:#777; margin-top:3px; }
+    .history-open mark { background:#f6e9a9; color:inherit; }
+    .m.history-hit { outline:2px solid #d7bf6b; outline-offset:4px; border-radius:4px; animation:history-flash 2s ease-out; }
+    @keyframes history-flash { from { background:#fff5c4; } to { background:transparent; } }
+    .group { padding:8px 12px 2px; font-size:11px; color:#999; }
+    .sitem:hover { background:#f0f0f4; } .sitem.on { background:#ececf2; border-left-color:#666; }
+    .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+    #mcp-info { color:#777; white-space:nowrap; border:0; background:none; padding:2px 4px; font:inherit; cursor:pointer; }
+    #session-mcp-panel { position:absolute; bottom:calc(100% + 6px); right:14px; width:280px; max-width:calc(100vw - 28px); max-height:260px; overflow:auto; background:#fff; border:1px solid #ddd; border-radius:8px; padding:12px; box-shadow:0 4px 16px #0001; z-index:10; }
+    #session-mcp-panel p { margin:0 0 8px; font-size:12px; white-space:normal; }
+    #session-mcp-choices label { display:flex; align-items:center; gap:6px; padding:4px 0; overflow-wrap:anywhere; }
+    #session-mcp-error { color:#cf1322; }
+    .top { display:none !important; }
+    .profile-quick { position:fixed; inset:auto; margin:0; width:440px; max-width:calc(100vw - 28px); padding:12px; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 16px #0001; background:#fafafc; color:#555; }
+    .profile-quick:not(:popover-open) { display:none; }
+    .profile-quick h3 { display:none; }
+    #profile-choices { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; padding:2px; align-items:center; }
+    #profile-choices button { max-width:100%; overflow-wrap:anywhere; border:1px solid #ddd; border-radius:6px; padding:4px 10px; background:#fff; color:#555; font:inherit; font-size:12px; cursor:pointer; }
+    #profile-choices button[aria-pressed=true] { background:#e9ecf5; border-color:#4f6bed; color:#2c3d8f; font-weight:500; }
+    #profile-choice-error { margin:4px 0 0; color:#cf1322; font-size:12px; overflow-wrap:anywhere; }
+    #session-status { position:relative; padding:5px 14px; border-top:1px solid #eee; display:flex; align-items:center; gap:10px; flex:none; font-size:12px; color:#777; }
+    #backend-model { min-width:0; flex:none; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:0; background:none; padding:2px 4px; font:inherit; color:#777; cursor:pointer; }
+    #backend-model:disabled { opacity:1; cursor:default; }
+    #backend-model:not(:disabled):hover { text-decoration:underline dotted; }
+    #status-spacer { flex:1; min-width:24px; align-self:stretch; cursor:pointer; border-radius:4px; }
+    #status-spacer:focus-visible { outline:2px solid #5265ad; }
+    #session-api-panel { position:absolute; bottom:calc(100% + 6px); left:14px; width:280px; max-width:calc(100vw - 28px); max-height:260px; overflow:auto; background:#fff; border:1px solid #ddd; border-radius:8px; padding:12px; box-shadow:0 4px 16px #0001; z-index:10; }
+    #session-api-panel p { margin:0 0 8px; font-size:12px; white-space:normal; }
+    #session-api-model-row { display:flex; align-items:center; gap:8px; margin:6px 0 0; font-size:12px; }
+    #session-api-model-row span { flex:none; }
+    #session-api-model { flex:1; min-width:0; border:1px solid #ddd; border-radius:6px; padding:4px 6px; font:inherit; background:#fff; color:#333; }
+    #session-api-override { margin:6px 0 0; color:#805600; }
+    #session-api-error { color:#cf1322; }
+    #progress { display:flex; align-items:center; min-width:0; max-width:55%; border-left:1px solid #ddd; padding-left:10px; }
+    #progress[data-active=true] { color:#5265ad; }
+    #progress-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #session-status button.icon { width:22px; height:22px; border:1px solid #ddd; border-radius:5px; background:none; color:#666; cursor:pointer; padding:0; }
+    #session-status button.icon:not([hidden]) { display:inline-flex; align-items:center; justify-content:center; }
+    #artifacts-button { width:22px; height:22px; border:1px solid #ddd; border-radius:5px; background:none; color:#666; cursor:pointer; padding:0; display:none; align-items:center; justify-content:center; }
+    #artifacts-button:not([hidden]) { display:inline-flex; }
+    #artifacts-button[aria-expanded=true] { background:#ececf2; color:#333; }
+    #retrieval-panel { margin:0 18px; font-size:12px; color:#777; }
+    #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .err { margin:8px 18px 0; padding:8px 12px; border:1px solid #ffccc7; background:#fff1f0; color:#cf1322; border-radius:8px; flex:none; overflow-wrap:anywhere; }
+    .msgs { flex:1; min-height:0; overflow-y:auto; padding:16px 18px; }
+    .m { margin-bottom:14px; }
+    .m.user .c { background:#f0f0f4; border-radius:10px; padding:8px 12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .m.assistant .c { padding:2px 0; }
+    .m .role { font-size:11px; color:#999; margin-bottom:3px; }
+    .in { display:flex; gap:8px; padding:12px 14px; border-top:1px solid #eee; align-items:center; }
+    .in textarea { flex:1; min-width:0; background:#fff; border:1px solid #ddd; color:#1d1d1f; font:inherit; font-size:13.5px; padding:9px 12px; border-radius:10px; outline:none; resize:none; min-height:42px; max-height:140px; }
+    .in textarea:focus { border-color:#999; }
+    .attach-chips { display:flex; flex-wrap:wrap; gap:6px; padding:0 8px 6px; }
+    .attach-chips:empty { display:none; padding:0; }
+    .attach-chip { display:inline-flex; align-items:center; gap:5px; max-width:220px; background:#f1f3f5; border:1px solid #dfe2e6; border-radius:12px; padding:3px 6px 3px 9px; font-size:12px; color:#3c4043; }
+    .attach-chip .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .attach-chip svg { flex:none; color:#8a94a0; }
+    .attach-chip button { border:0; background:none; color:#888; cursor:pointer; padding:0 2px; font-size:13px; line-height:1; }
+    .attach-chip button:hover { color:#c0392b; }
+    .in button { padding:8px 12px; background:#1f1f23; border:none; color:#fff; border-radius:9px; cursor:pointer; white-space:nowrap; }
+    .in button:hover { background:#333; }
+    button:disabled { opacity:.4; cursor:default; }
+    .in .save-ob { background:#f0f0f4; color:#555; }
+    .in #attach { background:transparent; color:#666; }
+    .in #attach:hover { background:#f0f0f4; color:#333; }
+    button.icon { width:34px; height:34px; padding:0; flex:none; align-items:center; justify-content:center; }
+    .sitem .badge { flex:none; font-size:10px; color:#777; border:1px solid #ddd; border-radius:5px; padding:0 4px; }
+    .sitem .newconv { background:none; border:0; color:#5265ad; cursor:pointer; font-size:12px; }
+    .m.botreq .c { border:1px solid #e0d9b8; background:#fdf8e3; border-radius:10px; padding:9px 12px; font-size:12.5px; }
+    .m.botreq .c .btns { margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; }
+    .m.botreq .c .btns button { border:1px solid #ccc; background:#fff; color:#333; border-radius:6px; padding:4px 12px; cursor:pointer; }
+    .m.botreq .c input, .m.botreq .c select { width:100%; margin:3px 0; border:1px solid #ddd; border-radius:6px; padding:5px 8px; font:inherit; font-size:12.5px; }
+    .m.botreq .c .q { margin:6px 0; overflow-wrap:anywhere; }
+    .m.assistant.partial .c { opacity:.75; }
+    .m .partial-mark { font-size:10px; color:#999; }
+    button.icon:not([hidden]) { display:inline-flex; }
+    button:focus-visible { outline:2px solid #5265ad; outline-offset:3px; }
+    @media (max-width:560px) { .side { width:140px; } .in { flex-wrap:wrap; } .in textarea { flex-basis:100%; } }
+  </style>
+</head>
+<body>
+  <div id="chat-view" class="view">
+  <div class="body">
+  <div class="side" hidden>
+    <div class="history-tabs" role="tablist" aria-label="历史分类" id="history-tabs">
+      <button type="button" id="history-action" role="tab" aria-controls="slist" aria-selected="false" tabindex="-1" onclick="setHistorySource('action')">划词</button>
+      <button type="button" id="history-chat" role="tab" aria-controls="slist" aria-selected="true" onclick="setHistorySource('chat')">聊天</button>
+    </div>
+    <input id="history-search" class="history-search" type="search" maxlength="256" placeholder="搜索历史" aria-label="搜索当前分类历史" aria-controls="slist" autocomplete="off" spellcheck="false"/>
+    <div id="history-filter" class="history-filter" hidden>
+      <button type="button" id="history-filter-cur" aria-pressed="true" onclick="setHistoryProfileFilter('current')">仅当前</button>
+      <button type="button" id="history-filter-all" aria-pressed="false" onclick="setHistoryProfileFilter('all')">全部</button>
+      <button type="button" id="history-remote-refresh" class="icon-mini" title="刷新远端会话" aria-label="刷新远端会话" hidden onclick="remoteListCache.clear();loadList().catch(showError)">↻</button>
+    </div>
+    <div id="history-notice" class="history-notice" role="status" aria-live="polite" hidden></div>
+    <button id="history-retry" type="button" hidden onclick="loadList().catch(showError)">重试</button>
+    <div class="slist" id="slist" role="tabpanel" aria-labelledby="history-chat"></div>
+  </div>
+  <div class="main">
+    <select id="profile" hidden aria-label="聊天 Profile" data-i18n-aria-label="chat.profile" onchange="profileInfo()"></select>
+    <section id="profile-picker" class="profile-quick" popover="auto" aria-label="选择 Profile" data-i18n-aria-label="chat.newProfile">
+      <div id="profile-choices" role="group" aria-label="新会话 Profile" data-i18n-aria-label="chat.newProfile"></div>
+      <div id="profile-choice-error" role="alert" hidden></div>
+    </section>
+    <div id="shortcut-error" class="err" role="alert" hidden></div>
+    <div id="err" class="err" role="alert" hidden></div>
+    <div id="tray-hint" class="tray-hint" role="note" hidden><span id="tray-hint-text"></span><button type="button" id="tray-hint-close" onclick="dismissTrayHint()"></button></div>
+    <div id="workspace" class="workspace"><div class="conversation">
+    <details id="retrieval-panel" hidden><summary data-i18n="action.retrieval">检索来源与结果</summary><div id="retrieval-text"></div></details>
+    <div class="msgs" id="msgs"></div>
+    <div id="session-status" aria-label="会话状态"><button id="backend-model" type="button" aria-controls="session-api-panel" aria-expanded="false" onclick="toggleSessionApi()"></button><section id="session-api-panel" aria-label="模型" data-i18n-aria-label="chat.apiModel" hidden><p id="session-api-override" role="note" hidden></p><label id="session-api-model-row" hidden><span data-i18n="chat.apiModel">模型</span><select id="session-api-model"></select></label><p id="session-api-empty" data-i18n="chat.apiNoProviders" hidden>尚未配置 API 提供商，请在设置中添加。</p><p id="session-api-error" role="alert" hidden></p></section><span id="status-spacer"></span><button id="mcp-info" type="button" aria-controls="session-mcp-panel" aria-expanded="false" onclick="toggleSessionMcp()" hidden></button><section id="session-mcp-panel" aria-label="本会话 MCP" data-i18n-aria-label="chat.mcpSession" hidden><p data-i18n="chat.mcpSelectHelp">仅本会话；所选工具可联网或写入。</p><div id="session-mcp-choices"></div><p id="session-mcp-fixed" data-i18n="chat.mcpFixed" hidden>固定检索在动作配置中管理。</p><p id="session-mcp-error" role="alert" hidden></p></section><div id="progress" role="status" aria-live="polite"><span id="progress-text" data-i18n="status.ready">就绪</span></div><button id="stop" class="icon" hidden title="停止生成" aria-label="停止生成" onclick="stopPi()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button id="action" class="icon" hidden title="划词回答" aria-label="划词回答" onclick="invoke('toggle_action').catch(showError)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 8h10M7 12h7"/></svg></button><button id="artifacts-button" hidden title="切换产物面板" aria-label="切换产物面板"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></button><button id="settings-button" class="icon" data-i18n-title="common.settings" data-i18n-aria-label="common.settings" title="设置" aria-label="设置" onclick="showSettings()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+    <div id="attach-chips" class="attach-chips"></div>
+    <div class="in">
+      <button id="attach" class="icon" data-i18n-title="chat.attach" data-i18n-aria-label="chat.attach" title="添加附件" aria-label="添加附件" onclick="pickAttachments()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+      <textarea id="inp" rows="1" aria-label="消息" data-i18n-aria-label="chat.message" data-i18n-aria-description="action.enter" data-i18n-title="action.enter" aria-description="Enter 发送，Shift+Enter 换行" title="Enter 发送，Shift+Enter 换行" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.isComposing){event.preventDefault();send()}"></textarea>
+      <button id="send" class="icon" title="发送" aria-label="发送" onclick="send()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></button>
+      <!-- @pro-slot chat-pro-1 --><!-- @end-pro-slot chat-pro-1 -->
+    </div>
+    </div></div>
+  </div>
+  </div>
+  </div>
+  <section id="settings-view" class="view" aria-label="设置" data-i18n-aria-label="common.settings" hidden>
+    <div class="top" hidden><button id="back-chat" data-i18n="chat.back" onclick="showChat()">← 返回聊天</button><h2 data-i18n="common.settings">设置</h2></div>
+    <iframe id="settings-frame" title="设置表单" data-i18n-title="chat.settingsForm"></iframe>
+  </section>
+  <script>
+    // Chat-owned catalog stays in this existing entry point: no new asset/build
+    // registration and no dependency on private overlays or generated content.
+    const chatMessages = {
+      title:['__PRODUCT_NAME__ · 聊天','__PRODUCT_NAME__ · Chat'], profile:['聊天 Profile','Chat profile'],
+      message:['消息','Message'], back:['← 返回聊天','← Back to chat'], newProfile:['新会话 Profile','Profile for a new conversation'],
+      mcpSession:['本会话 MCP','MCP for this conversation'], mcpSelectHelp:['仅本会话；所选工具可联网或写入。','This conversation only. Selected tools may access the network or write data.'],
+      mcpFixed:['固定检索在动作配置中管理。','Manage fixed retrieval in the action settings.'], settingsForm:['设置表单','Settings form'],
+      sessionStatus:['会话状态','Conversation status'], action:['划词回答','Selection answer'], artifacts:['切换产物面板','Toggle artifacts'],
+      noProfile:['无可用 Profile（普通聊天）','No available profile (standard chat)'], readOnlyProfile:['不可用的 Profile（只读）','Unavailable profile (read-only)'],
+      deletedProfile:['已删除的 Profile','Deleted profile'], standard:['普通聊天','Standard chat'],
+      switchFailed:['切换失败','Could not switch profile'], consentFailed:['授权失败','Could not change authorization'],
+      archived:['已归档 bot — 会话只读','Archived bot — conversation is read-only'], unavailable:['所需能力不可用，历史只读','Required capability unavailable; history is read-only'],
+      you:['你','You'], assistant:['助手','Assistant'], noModel:['未配置模型','No model configured'],
+      apiModel:['模型','Model'], apiNoProviders:['尚未配置 API 提供商，请在设置中添加。','No API provider configured yet. Add one in Settings.'],
+      apiOverride:['当前 Profile 已覆盖模型：{model}','Current profile overrides the model: {model}'],
+      apiSaveFailed:['保存失败','Could not save'],
+      backendUnavailable:['历史后端不可用（只读）','Historical backend unavailable (read-only)'],
+      'history.categories':['历史分类','History categories'], 'history.action':['划词','Selections'], 'history.chat':['聊天','Chats'],
+      'history.search':['搜索历史','Search history'], 'history.searchCurrent':['搜索当前分类历史','Search history in the current tab'],
+      'history.retry':['重试','Retry'], 'history.loading':['搜索中…','Searching…'], 'history.untitled':['(无标题)','(Untitled)'],
+      'history.busy':['任务进行中，完成后可打开会话','A task is running. Open a conversation when it finishes.'],
+      'history.delete':['删除会话','Delete conversation'], 'history.other':['其他会话（不参与搜索）','Other conversations (not searched)'],
+      'history.none':['未找到匹配的会话','No matching conversations'], 'history.empty':['暂无历史会话','No conversations yet'],
+      'history.more':['仅显示最近 50 条，请细化关键词','Showing the latest 50. Refine your search for older results.'],
+      'history.unsupported':['部分旧历史格式暂不支持搜索','Some legacy history formats cannot be searched yet.'],
+      'history.error':['暂时无法搜索，请重试','Search is temporarily unavailable. Please try again.'], 'history.deleted':['会话已删除','This conversation was deleted.'],
+      'longChat':['长聊','Long chat'], 'conv':['会话','Conversation'], 'untitled':['(无标题)','(Untitled)'],
+      'archivedSuffix':[' · 已归档（只读）',' · archived (read-only)'], 'archivedMark':['（已归档）',' (archived)'],
+      'reqApproval':['审批请求','Approval request'], 'reqClarify':['澄清请求','Clarification request'], 'reqModel':['模型确认','Model confirmation'],
+      'allowOnce':['允许一次','Allow once'], 'allowedOnce':['已允许一次','Allowed once'], 'deny':['拒绝','Deny'], 'denied':['已拒绝','Denied'],
+      'noAnswer':['（不回答）','(No answer)'], 'answerPh':['回答（留空跳过）','Answer (empty to skip)'],
+      'submitAnswer':['提交回答','Submit answer'], 'cancel':['取消','Cancel'], 'submitted':['已提交','Submitted'], 'cancelled':['已取消','Cancelled'],
+      'modelGuard':['模型 {model}：{message}','Model {model}: {message}'], 'guardDefault':['远端要求确认','remote requires confirmation'],
+      'guardAllow':['确认使用该模型','Allow this model'], 'guardOk':['已确认','Confirmed'],
+      'connFailUnknown':[chatT('connFailUnknown','连接失败 — 结果未知，未自动重发'),'Connection failed — result unknown; not resent'],
+      'connLostUnknown':[chatT('connLostUnknown','连接中断 — 结果未知，未自动重发'),'Connection lost — result unknown; not resent'],
+      'phaseQueued':['已排队…','Queued…'], 'phaseSteered':['已插队…','Steered…'], 'phaseRedirected':['已转向…','Redirected…'],
+      'toolPhase':['工具 · {name}','Tool · {name}'], 'toolDone':['工具完成','Tool completed'],
+      'resultUnknown':['结果未知 — 未自动重发','Result unknown — not resent'], 'sendUnknown':['发送结果未知 — 未自动重发','Send result unknown — not resent'],
+      'botMissing':['Bot 不存在','Bot not found'], 'hermesUnavailable':['Hermes 模块不可用，会话只读','Hermes module unavailable; conversation is read-only'],
+      'botArchivedRO':['已归档 bot 的会话为只读','Archived bot conversations are read-only'],
+      'sendBusy':[chatT('sendBusy','该会话已有未完结的发送'),'This conversation already has an unfinished send'],
+      'sendBusyUnknown':[chatT('sendBusyUnknown','该会话已有未完结的发送 — 结果未知，未自动重发'),'This conversation already has an unfinished send — result unknown; not resent'],
+      'hermesDisabled':['Hermes 模块未启用','Hermes module is not enabled'], 'newConv':['＋ 新会话','＋ New conversation'],
+      'obsidianUnavailable':['Obsidian 模块不可用','Obsidian module unavailable'], 'botNoObsSave':['Bot 会话不支持 Obsidian 保存','Bot conversations do not support Obsidian save'],
+      'emptyConv':['会话为空','Conversation is empty'], 'writtenTo':['已写入: ','Written to: '], 'saveFailed':['保存失败: ','Save failed: '],
+      'trayHint':['应用在系统托盘运行——关闭窗口不会退出。右键托盘图标可打开聊天、新会话、记事本、截图 OCR、设置与退出。','The app keeps running in the system tray — closing windows does not quit it. Right-click the tray icon for chat, new session, notepad, screenshot OCR, settings, and quit.'],
+      'trayDismiss':['知道了','Got it'],
+      'attach':['添加附件','Attach files'], 'attachRemove':['移除附件','Remove attachment'],
+      'attachMax':['最多 {n} 个附件','Up to {n} attachments'],
+      'attachTooLarge':['文件过大（图片上限 3MB）','File too large (images up to 3MB)'],
+      'attachUnsupported':['不支持的文件类型','Unsupported file type'],
+    };
+    window.I18n?.register('chat', Object.fromEntries(['zh-CN','en'].map((locale,index) => [locale,Object.fromEntries(Object.entries(chatMessages).map(([key,pair]) => [key,pair[index]]))])));
+    function chatT(key, fallback, params) {
+      const translated = window.I18n?.t('chat.' + key, params);
+      return translated && translated !== '[chat.' + key + ']' ? translated : fallback;
+    }
+    function coreT(key, fallback, params) {
+      const translated = window.I18n?.t(key, params);
+      return translated && translated !== '['+key+']' ? translated : fallback;
+    }
+    function chatOption(key, fallback, value) {
+      const option = new Option(chatT(key, fallback), value);
+      window.I18n?.bind(option, 'chat.' + key);
+      return option;
+    }
+    const invoke = Modules.invoke;
+    const { listen } = window.__TAURI__.event;
+    let sid = null, curAssistant = null, busy = false, requestId = null, pendingAttachments = [];
+    let chatScroll = 0;
+    let chatConfig = null;
+    let profileSnapshot = null, taskBusy = false, profileSwitching = false;
+    let actionSession = false, actionContext = null, piReady = false;
+    let bot = null;              // {botId, convId, kind, botArchived, epoch, pending:null|{id,queued,uncertain?}}
+    const botConvs = new Map();  // botId -> BotConversation[] (sidebar cache)
+    let loadListGen = 0;         // latest-wins guard for overlapping loadList()
+    let historySource = 'chat', historyRenderedKey = '', historyComposing = false;
+    let historyProfileFilter = 'current';
+    let remoteConv = null;       // { backendId, backendName, convId, title }
+    let remoteOpenGen = 0;
+    const remoteConvCache = new Map();
+    const remoteListCache = new Map();
+    const remoteListInFlight = new Set();
+    const remoteAssetCache = new Map();
+    let historyTimer = null, historyLoadingTimer = null, historyWorker = null, historyQueued = false, historyPending = false;
+    let historyReturnFocus = null, historyNoticeState = null, historyListFocus = null;
+    const historyScroll = new Map(); // Per-tab AND per-query scroll positions; window memory only.
+    const historyExpanded = new Map(); // Per-tab local dates; search never changes these choices.
+
+    function activeMyhBackend() {
+      if (actionSession) return null;
+      const p = effectiveProfile();
+      const cbId = p?.customBackendId;
+      if (!cbId) return null;
+      return (chatConfig?.customBackends || []).find(x => x.id === cbId && x.enabled && x.kind === 'myh') || null;
+    }
+    window.__hupoMyhListContext = () => (historySource === 'chat' && historyProfileFilter === 'current') ? activeMyhBackend() : null;
+    window.__hupoClearRemoteConvIf = ids => {
+      const set = new Set(ids || []);
+      remoteListCache.clear();
+      for (const k of [...remoteConvCache.keys()]) {
+        const cid = k.slice(k.indexOf(':') + 1);
+        if (set.has(cid)) remoteConvCache.delete(k);
+      }
+      if (remoteConv && set.has(remoteConv.convId)) {
+        remoteConv = null;
+        document.getElementById('msgs').innerHTML = '';
+        profileInfo();
+      }
+      for (const k of [...remoteConvCache.keys()]) {
+        const cid = k.slice(k.indexOf(':') + 1);
+        if (set.has(cid)) remoteConvCache.delete(k);
+      }
+    };
+    function syncHistoryFilterBar() {
+      const bar = document.getElementById('history-filter');
+      if (!bar) return;
+      const profiles = (chatConfig?.promptProfiles || []).filter(p => Modules.permits(p));
+      const myhB = activeMyhBackend();
+      const show = historySource === 'chat' && (profiles.length > 1 || !!myhB);
+      bar.hidden = !show;
+      if (!show) return;
+      const curBtn = document.getElementById('history-filter-cur');
+      const allBtn = document.getElementById('history-filter-all');
+      const refBtn = document.getElementById('history-remote-refresh');
+      const p = effectiveProfile();
+      const pName = p?.name || p?.id || '当前';
+      curBtn.textContent = myhB ? ('📱 ' + pName) : ('仅 ' + pName);
+      curBtn.title = myhB ? ('仅看 ' + pName + ' 远端会话（含手机端）') : ('仅看 ' + pName + ' 历史会话');
+      curBtn.setAttribute('aria-pressed', String(historyProfileFilter === 'current'));
+      allBtn.setAttribute('aria-pressed', String(historyProfileFilter === 'all'));
+      refBtn.hidden = !(historyProfileFilter === 'current' && !!myhB);
+    }
+    function setHistoryProfileFilter(mode) {
+      if (mode !== 'current' && mode !== 'all') return;
+      if (historyProfileFilter === mode) return;
+      historyProfileFilter = mode;
+      syncHistoryFilterBar();
+      loadList().catch(showError);
+    }
+    async function renderRemoteMessages(messages) {
+      const box = document.getElementById('msgs');
+      box.innerHTML = '';
+      if (!messages.length) {
+        box.innerHTML = '<div class="m assistant"><div class="c" style="color:#888">暂无对话内容</div></div>';
+        return;
+      }
+      const rendered = [];
+      for (const m of messages) {
+        if (m.role === 'user' || m.role === 'assistant') {
+          const el = addMsg(m.role, m.content, true, true);
+          rendered.push(el.renderComplete);
+        }
+      }
+      scrollBottom();
+      await Promise.all(rendered);
+    }
+    async function openRemoteMyhConv(backend, conv) {
+      if (busy || taskBusy || profileSwitching) return;
+      closeSessionMcp();
+      const gen = ++remoteOpenGen;
+      bot = null; sid = null; requestId = null; actionSession = false; actionContext = null; profileSnapshot = null;
+      messageTasks.reset(); artifacts.reset();
+      pendingAttachments = []; renderAttachChips();
+      remoteConv = { backendId: backend.id, backendName: backend.name, convId: conv.id, title: conv.title || conv.id };
+      progressReset();
+      showError();
+      document.getElementById('retrieval-panel').hidden = true;
+      document.querySelectorAll('#slist .sitem').forEach(el => el.classList.toggle('on', el.dataset.remoteConvId === conv.id));
+      profileInfo();
+      updateControls();
+
+      const cacheKey = backend.id + ':' + conv.id;
+      const calcSig = arr => arr.length + ':' + (arr.length ? String(arr[arr.length - 1]?.content || '').length : 0);
+      let cached = remoteConvCache.get(cacheKey) || null;
+      if (cached) {
+        renderRemoteMessages(cached.messages).catch(() => {});
+      } else {
+        // L2: check Rust SQLite persistent cache before showing any loading placeholder
+        try {
+          const diskRes = await invoke('custom_backend_get_conversation', { id: backend.id, convId: conv.id, cacheOnly: true });
+          if (gen !== remoteOpenGen || remoteConv?.convId !== conv.id) return;
+          if (diskRes?.cached && Array.isArray(diskRes.messages)) {
+            cached = { messages: diskRes.messages, sig: calcSig(diskRes.messages) };
+            remoteConvCache.set(cacheKey, cached);
+            renderRemoteMessages(cached.messages).catch(() => {});
+          }
+        } catch {}
+        if (!cached) {
+          document.getElementById('msgs').innerHTML = '<div class="m assistant"><div class="role">' + (backend.name || 'myh') + '</div><div class="c" style="color:#888">正在加载远端会话…</div></div>';
+        }
+      }
+
+      try {
+        const res = await invoke('custom_backend_get_conversation', { id: backend.id, convId: conv.id, limit: 40 });
+        if (gen !== remoteOpenGen || remoteConv?.convId !== conv.id) return;
+        const msgs = res?.messages || [];
+        const sig = calcSig(msgs);
+        if (!cached || cached.sig !== sig) {
+          remoteConvCache.set(cacheKey, { messages: msgs, sig });
+          await renderRemoteMessages(msgs);
+        }
+      } catch (e) {
+        if (gen !== remoteOpenGen) return;
+        if (!cached) document.getElementById('msgs').innerHTML = '';
+        showError('加载远端会话失败：' + e);
+      }
+    }
+    function inBot(){return Extensions.call('chat.inBot') === true}
+    function botPendingBlocksSend(){return Extensions.call('chat.pendingBlocksSend') === true}
+    function botPendingShowsStop(){return Extensions.call('chat.pendingShowsStop') === true}
+    /* @pro-slot chat-pro-2 *//* @end-pro-slot chat-pro-2 */
+    const artifacts=ArtifactPanel.mount({workspace:document.getElementById('workspace'),button:document.getElementById('artifacts-button'),getSessionId:()=>sid,onError:showError});
+    function effectiveProfile() { return profileSnapshot || actionContext?.profile || chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value) || null; }
+    const messageTasks=MessageActions.mount({root:document.getElementById('msgs'),contentSelector:'.m > .c',windowKind:'chat',
+      getSessionId:()=>sid,getProfileId:()=>document.getElementById('profile').value||null,getProfile:effectiveProfile,getConfig:()=>chatConfig,
+      canRun:()=>!busy && !inBot() && Modules.permits(actionSession?actionContext:effectiveProfile()),onBusyChange:value=>{taskBusy=value;updateControls()},onComplete:()=>loadList().catch(showError),onError:showError});
+    function maybeShowTrayHint() {
+      const el = document.getElementById('tray-hint');
+      if (!el || !chatConfig || chatConfig.uiHints?.trayDismissed) return;
+      document.getElementById('tray-hint-text').textContent = chatT('trayHint', 'The app keeps running in the system tray — right-click the tray icon for chat, settings, and quit.');
+      document.getElementById('tray-hint-close').textContent = chatT('trayDismiss', 'Got it');
+      el.hidden = false;
+    }
+    async function dismissTrayHint() {
+      const el = document.getElementById('tray-hint');
+      if (el) el.hidden = true;
+      if (chatConfig && !chatConfig.uiHints?.trayDismissed) {
+        chatConfig.uiHints = {...(chatConfig.uiHints || {}), trayDismissed: true};
+        try { await invoke('save_config', {config: chatConfig}); } catch (e) { showError(e); }
+      }
+    }
+    async function refreshProfiles(reset = false, preparedConfig = null) {
+      chatConfig = preparedConfig || await invoke('get_config');
+      maybeShowTrayHint();
+      const select = document.getElementById('profile'), old = select.value;
+      select.replaceChildren();
+      const profiles=chatConfig.promptProfiles.filter(p=>Modules.permits(p));
+      for (const p of profiles) select.add(new Option(p.name || p.id, p.id));
+      const preferred=profiles.find(p=>p.id===chatConfig.defaultProfileId) || profiles[0];
+      const id = reset ? preferred?.id || '' : old;
+      if (!profiles.length) select.add(chatOption('noProfile','无可用 Profile（普通聊天）',''));
+      else if (id && !profiles.some(p=>p.id===id)) select.add(chatOption('readOnlyProfile','不可用的 Profile（只读）',id));
+      select.value = id || preferred?.id || '';
+      profileInfo();
+    }
+    function profileInfo() {
+      const choices=document.getElementById('profile-choices');choices.replaceChildren();
+      const availableProfiles=chatConfig?.promptProfiles.filter(p=>Modules.permits(p)) || [];
+      const profiles=availableProfiles.length?availableProfiles:[{id:'',name:chatT('standard','普通聊天')}];
+      for(const profile of profiles) {
+        const item=document.createElement('button');item.type='button';item.dataset.profileId=profile.id;
+        item.setAttribute('aria-pressed',String(!bot && !actionSession && profile.id===document.getElementById('profile').value));
+        item.textContent=profile.name||profile.id;item.disabled=busy||taskBusy||profileSwitching;
+        item.onclick=()=>chooseProfile(profile.id);choices.append(item);
+      }
+      if (bot) { document.getElementById('backend-model').disabled = true; return; }   // bot label set by openBotConv; model/MCP info does not apply
+      const p = effectiveProfile();
+      if (!progressTimer) {
+        const backend=actionSession?actionContext:p;
+        const provider=chatConfig?.aiProviders.find(p=>p.id===chatConfig.defaultProviderId)||chatConfig?.aiProviders[0];
+        const apiModel=p?.modelOverride||provider?.model||'';
+        const rawLabel=remoteConv?(remoteConv.backendName+' · '+remoteConv.title):backend?.mcpAnswer?'MCP':Extensions.backendLabel('chat',backend,{apiModel});
+        const label=rawLabel === '历史后端不可用（只读）' ? chatT('backendUnavailable',rawLabel) : rawLabel === 'API · 未配置模型' ? 'API · '+chatT('noModel','未配置模型') : rawLabel;
+        /* @pro-slot chat-pro-3 *//* @end-pro-slot chat-pro-3 */
+        const el=document.getElementById('backend-model');el.textContent=label;el.title=label;
+      }
+      syncHistoryFilterBar();
+      const backend=(actionSession?actionContext:p)||{};
+      const ids=backend?.mcpServerIds||[];
+      const api=!backend.pi && !backend.opencode && !backend.cli && !backend.mcpAnswer && !p?.pi && !p?.opencode && !p?.cli && backend.actionSnapshot?.obsidianCapture == null && Modules.permits(backend);
+      const allowed=api && (backend.agentLoop===true || (actionSession && p?.agentLoop===true));
+      const authorized=[...(allowed?ids:[]),...(backend?.retrieval && ids.includes(backend.retrieval.serverId)?[backend.retrieval.serverId]:[])];
+      const servers=(chatConfig?.mcpServers||[]).filter(s=>s.enabled && authorized.includes(s.id));
+      const info=document.getElementById('mcp-info');
+      info.textContent='MCP · '+servers.length;
+      info.title=servers.map(s=>s.name||s.id).join(', ') || chatT('mcpSession','本会话 MCP');
+      info.hidden=!api || (!(chatConfig?.mcpServers||[]).length && !ids.length);
+      if(info.hidden)closeSessionMcp();
+      document.getElementById('backend-model').disabled=!api;
+      const list=document.getElementById('session-mcp-choices');list.replaceChildren();
+      const candidates=new Map((chatConfig?.mcpServers||[]).map(s=>[s.id,s]));
+      for(const id of ids)if(!candidates.has(id))candidates.set(id,{id,name:id,enabled:false});
+      for(const server of candidates.values()) {
+        const label=document.createElement('label'),box=document.createElement('input');
+        box.type='checkbox';box.dataset.server=server.id;box.checked=allowed && ids.includes(server.id);
+        box.disabled=busy||taskBusy||profileSwitching||(!server.enabled && !box.checked);
+        box.onchange=()=>setSessionMcpServers([...list.querySelectorAll('input')].filter(b=>b.checked).map(b=>b.dataset.server),server.id);
+        label.append(box,' '+(server.name||server.id));
+        if(!server.enabled){const status=document.createElement('span');window.I18n?.bind(status,'mcp.inactive');label.append(status);}
+        list.append(label);
+      }
+      document.getElementById('session-mcp-fixed').hidden=!backend.retrieval;
+      /* @pro-slot chat-pro-4 *//* @end-pro-slot chat-pro-4 */
+    }
+    listen('config-changed', () => refreshProfiles().catch(showError));
+
+    listen('action-init', () => { document.getElementById('action').hidden = false; });
+    // Sessions created in the action window still belong to sidebar groups.
+    listen('session-changed', () => loadList().catch(showError));
+    listen('artifacts-changed', e => {if(e.payload.sessionId===sid) {artifacts.load(sid,true);if(e.payload.error)showError(e.payload.error);}});
+    listen('open-settings', showSettings);
+    listen('open-chat', () => { setSide(false); showChat(); });
+    listen('tray-new-session', () => { setSide(false); showChat(); newSession(); });
+    listen('shortcut-command', event => {
+      if (document.hasFocus()) chatCommands[event.payload]?.();
+    });
+
+    function showSettings() {
+      if (!document.getElementById('settings-view').hidden) return;
+      closeProfilePicker();
+      pauseHistory();
+      chatScroll = document.getElementById('msgs').scrollTop;
+      const frame = document.getElementById('settings-frame');
+      if (!frame.hasAttribute('src')) frame.src = 'settings.html';
+      document.getElementById('chat-view').hidden = true;
+      document.getElementById('settings-view').hidden = false;
+      frame.focus();
+    }
+    function showChat() {
+      if (document.getElementById('settings-view').hidden) return;
+      document.getElementById('settings-view').hidden = true;
+      document.getElementById('chat-view').hidden = false;
+      document.getElementById('msgs').scrollTop = chatScroll;
+      document.getElementById('inp').focus();
+      if (!document.querySelector('.side').hidden) loadList().catch(showError);
+    }
+
+    async function chooseProfile(id) {
+      if(busy || taskBusy || profileSwitching)return;
+      const error=document.getElementById('profile-choice-error');error.hidden=true;
+      profileSwitching=true;updateControls();
+      try {
+        await newSession(id);
+        closeProfilePicker();
+        showChat();document.getElementById('inp').focus();
+      } catch(e) {showError(window.I18n?.error(e,'chat.switchFailed') || '切换失败：'+e);}
+      finally {profileSwitching=false;updateControls();}
+    }
+    function closeProfilePicker() {
+      document.getElementById('profile-picker').hidePopover();
+    }
+    function toggleProfilePicker() {
+      if(busy||taskBusy||profileSwitching)return;
+      const panel=document.getElementById('profile-picker'),spacer=document.getElementById('status-spacer');
+      if(panel.matches(':popover-open')){closeProfilePicker();return;}
+      closeSessionApi();closeSessionMcp();profileInfo();
+      const rect=spacer.getBoundingClientRect();
+      panel.style.left=Math.max(14,Math.min(rect.left,innerWidth-Math.min(440,innerWidth-28)-14))+'px';
+      panel.style.bottom=Math.max(14,innerHeight-rect.top+6)+'px';
+      panel.showPopover();panel.querySelector('button[aria-pressed="true"]')?.focus();
+    }
+    const profileSpacer=document.getElementById('status-spacer');
+    profileSpacer.setAttribute('role','button');profileSpacer.tabIndex=0;
+    profileSpacer.setAttribute('aria-controls','profile-picker');profileSpacer.setAttribute('aria-expanded','false');
+    profileSpacer.onclick=toggleProfilePicker;
+    profileSpacer.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleProfilePicker();}};
+    document.getElementById('profile-picker').addEventListener('toggle',event=>profileSpacer.setAttribute('aria-expanded',String(event.newState==='open')));
+    function closeSessionMcp() {
+      document.getElementById('session-mcp-panel').hidden=true;
+      document.getElementById('mcp-info').setAttribute('aria-expanded','false');
+    }
+    function toggleSessionMcp() {
+      if(document.getElementById('mcp-info').hidden)return;
+      const panel=document.getElementById('session-mcp-panel');
+      if(!panel.hidden){closeSessionMcp();return;}
+      closeProfilePicker();
+      closeSessionApi();
+      profileInfo();panel.hidden=false;
+      document.getElementById('mcp-info').setAttribute('aria-expanded','true');
+      panel.querySelector('input:not(:disabled)')?.focus();
+    }
+    document.getElementById('session-mcp-panel').addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeSessionMcp();document.getElementById('mcp-info').focus();}
+    });
+    document.addEventListener('click',event=>{
+      const panel=document.getElementById('session-mcp-panel'),button=document.getElementById('mcp-info');
+      if(!panel.hidden && !panel.contains(event.target) && !button.contains(event.target))closeSessionMcp();
+      const apiPanel=document.getElementById('session-api-panel'),apiButton=document.getElementById('backend-model');
+      if(!apiPanel.hidden && !apiPanel.contains(event.target) && !apiButton.contains(event.target))closeSessionApi();
+    });
+    function closeSessionApi() {
+      document.getElementById('session-api-panel').hidden=true;
+      document.getElementById('backend-model').setAttribute('aria-expanded','false');
+    }
+    function renderSessionApi() {
+      const providers=chatConfig?.aiProviders||[];
+      const provider=providers.find(p=>p.id===chatConfig?.defaultProviderId)||providers[0];
+      const overrideModel=effectiveProfile()?.modelOverride||null;
+      const override=document.getElementById('session-api-override');
+      document.getElementById('session-api-empty').hidden=!!providers.length;
+      if(overrideModel){override.textContent=chatT('apiOverride','当前 Profile 已覆盖模型：'+overrideModel,{model:overrideModel});override.hidden=false;}
+      else override.hidden=true;
+      const row=document.getElementById('session-api-model-row'),select=document.getElementById('session-api-model');
+      row.hidden=!provider;select.disabled=!provider||busy||taskBusy||profileSwitching||inBot();
+      if(provider){
+        const curated=provider.shortListModels||[];
+        const models=[...new Set([...curated,...(provider.model?[provider.model]:[])])];
+        select.replaceChildren();
+        if(!provider.model)select.append(new Option(chatT('noModel','未配置模型'),''));
+        for(const model of models)select.append(new Option(model,model));
+        select.value=provider.model||'';
+      }
+      document.getElementById('session-api-error').hidden=true;
+      if(!document.getElementById('session-api-panel').hidden && !document.activeElement?.closest('#session-api-panel'))
+        select.focus();
+    }
+    async function saveApiConfig(apply) {
+      if(busy||taskBusy||profileSwitching||inBot())return;
+      const error=document.getElementById('session-api-error');error.hidden=true;
+      try {
+        const config=await invoke('get_config');
+        apply(config);
+        await invoke('save_config',{config});
+        chatConfig=config;
+        profileInfo();renderSessionApi();
+      } catch(e) {error.textContent=window.I18n?.error(e,'chat.apiSaveFailed') || chatT('apiSaveFailed','保存失败')+'：'+e;error.hidden=false;}
+    }
+    function toggleSessionApi() {
+      const button=document.getElementById('backend-model');
+      if(button.disabled)return;
+      const panel=document.getElementById('session-api-panel');
+      if(!panel.hidden){closeSessionApi();return;}
+      closeProfilePicker();
+      closeSessionMcp();
+      renderSessionApi();panel.hidden=false;
+      button.setAttribute('aria-expanded','true');
+      document.getElementById('session-api-model').focus();
+    }
+    document.getElementById('session-api-panel').addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeSessionApi();document.getElementById('backend-model').focus();}
+    });
+    document.getElementById('session-api-model').addEventListener('change',()=>saveApiConfig(config=>{
+      const provider=config.aiProviders?.find(p=>p.id===config.defaultProviderId)||config.aiProviders?.[0];
+      if(!provider)return;
+      provider.model=document.getElementById('session-api-model').value;
+    }));
+    async function setSessionMcpServers(serverIds, focusId) {
+      if(busy || taskBusy || profileSwitching || inBot())return;
+      const error=document.getElementById('session-mcp-error');error.hidden=true;
+      const profileId=document.getElementById('profile').value;
+      const create=!sid;let id=sid;
+      profileSwitching=true;updateControls();
+      try {
+        if(!sid)sid=await invoke('new_session');
+        id=sid;
+        const session=await invoke('set_session_mcp_servers',{id,serverIds,profileId,create});
+        if(sid===id && !inBot()){profileSnapshot=session.profileSnapshot;actionContext=session.actionContext;}
+      } catch(e) {
+        if(create && sid===id)sid=null;
+        error.textContent=window.I18n?.error(e,'chat.consentFailed') || '授权失败：'+e;error.hidden=false;
+      }
+      finally {
+        profileSwitching=false;profileInfo();updateControls();
+        if(!document.getElementById('session-mcp-panel').hidden)[...document.getElementById('session-mcp-choices').querySelectorAll('input')].find(box=>box.dataset.server===focusId)?.focus();
+      }
+    }
+    function historyT(key, fallback) { return chatT(key, fallback); }
+    function historyQuery() { return document.getElementById('history-search').value.trim(); }
+    function historyKey() { return JSON.stringify([historySource, historyQuery(), historyProfileFilter, document.getElementById('profile')?.value || '']); }
+    function historyNotice(key = '', fallback = '') {
+      historyNoticeState = {key, fallback};
+      const el = document.getElementById('history-notice');
+      el.textContent = key ? historyT('history.' + key, fallback) : ''; el.hidden = !key;
+      document.getElementById('history-retry').hidden = key !== 'error';
+    }
+    function historyLabels() {
+      document.getElementById('history-tabs').setAttribute('aria-label', historyT('history.categories', '历史分类'));
+      for (const source of ['action', 'chat']) {
+        const tab = document.getElementById('history-' + source), selected = source === historySource;
+        tab.textContent = historyT('history.' + source, source === 'action' ? '划词' : '聊天');
+        tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
+      }
+      const input = document.getElementById('history-search');
+      input.placeholder = historyT('history.search', '搜索历史');
+      input.setAttribute('aria-label', historyT('history.searchCurrent', '搜索当前分类历史'));
+      document.getElementById('history-retry').textContent = historyT('history.retry', '重试');
+      document.getElementById('slist').setAttribute('aria-labelledby', 'history-' + historySource);
+      if (historyNoticeState) historyNotice(historyNoticeState.key, historyNoticeState.fallback);
+    }
+    function saveHistoryScroll() {
+      if (!historyRenderedKey) return;
+      const [source, query] = JSON.parse(historyRenderedKey);
+      const list = document.getElementById('slist');
+      historyScroll.set(source, {query, top:list.scrollTop});
+      if (!query) for (const group of list.querySelectorAll('.history-day')) historyExpanded.set(source + '/' + group.dataset.day, group.open);
+    }
+    function pauseHistory() {
+      saveHistoryScroll(); ++loadListGen; historyQueued = false; historyPending = false;
+      historyListFocus = null;
+      clearTimeout(historyTimer); clearTimeout(historyLoadingTimer);
+      document.getElementById('slist').inert = true;
+    }
+    function setSide(visible) {
+      const side = document.querySelector('.side');
+      if (!visible) {
+        const restore = side.contains(document.activeElement);
+        pauseHistory(); side.hidden = true;
+        if (restore) (historyReturnFocus?.isConnected ? historyReturnFocus : document.getElementById('inp')).focus({preventScroll:true});
+      } else {
+        side.hidden = false; loadList().catch(showError);
+      }
+    }
+    function toggleSide() { setSide(document.querySelector('.side').hidden); }
+    function setHistorySource(source) {
+      if (!['action', 'chat'].includes(source) || source === historySource) return;
+      saveHistoryScroll(); historySource = source; historyLabels();
+      loadList().catch(showError);
+    }
+    function scheduleHistory() {
+      saveHistoryScroll(); ++loadListGen; clearTimeout(historyTimer); clearTimeout(historyLoadingTimer);
+      // An in-flight scan may finish, but cannot paint or start an intermediate query.
+      historyQueued = false; historyPending = true;
+      document.getElementById('slist').inert = true; historyNotice();
+      if (historyComposing) return;
+      if (!historyQuery()) { loadList().catch(showError); return; }
+      historyTimer = setTimeout(() => loadList().catch(showError), 180);
+    }
+    function historyKeydown(e) {
+      if (e.isComposing || historyComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey) return;
+      const input = document.getElementById('history-search');
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation();
+        if (input.value) { input.value = ''; scheduleHistory(); input.focus(); }
+        else setSide(false);
+        return;
+      }
+      if (historyPending || document.getElementById('slist').inert) return;
+      const buttons = [...document.querySelectorAll('#slist .history-open')].filter(button => {
+        const group = button.closest('.history-day'); return !group || group.open;
+      });
+      if (e.target.closest('.delete')) return;
+      if (e.key === 'Enter' && e.target === input) {
+        e.preventDefault(); e.stopPropagation(); buttons[0]?.click();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation();
+        const current = buttons.indexOf(document.activeElement);
+        const next = current + (e.key === 'ArrowDown' ? 1 : -1);
+        if (next < 0) input.focus(); else buttons[Math.min(next, buttons.length - 1)]?.focus();
+      }
+    }
+    const historyInput = document.getElementById('history-search');
+    historyInput.addEventListener('input', scheduleHistory);
+    historyInput.addEventListener('compositionstart', () => { historyComposing = true; scheduleHistory(); });
+    historyInput.addEventListener('compositionend', () => { historyComposing = false; scheduleHistory(); });
+    historyInput.addEventListener('keydown', historyKeydown);
+    document.getElementById('history-tabs').addEventListener('keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      const source = e.key === 'Home' ? 'action' : e.key === 'End' ? 'chat' : historySource === 'chat' ? 'action' : 'chat';
+      setHistorySource(source); document.getElementById('history-' + source).focus();
+    });
+    historyLabels();
+    function localizeChat() {
+      window.I18n?.apply(document);
+      for (const [id,key] of [['send','common.send'],['stop','common.stop'],['action','chat.action']]) {
+        const button=document.getElementById(id);
+        window.I18n?.bind(button,key,{},'title'); window.I18n?.bind(button,key,{},'aria-label');
+      }
+      window.I18n?.bind(document.getElementById('session-status'),'chat.sessionStatus',{},'aria-label');
+      window.I18n?.bind(document.getElementById('artifacts-button'),'chat.artifacts',{},'aria-label');
+      window.I18n?.bind(document.getElementById('status-spacer'),'chat.newProfile',{},'aria-label');
+      historyLabels(); renderProgress();
+      document.querySelectorAll('#msgs .m.user > .role, #msgs .m.assistant > .role').forEach(element => {
+        // Never replace private Bot status marks/cards or any message content.
+        if (!element.children.length) element.textContent = element.parentElement.classList.contains('user') ? chatT('you','你') : chatT('assistant','助手');
+      });
+      if (chatConfig) { profileInfo(); updateControls(); }
+    }
+    window.I18n?.subscribe(() => { localizeChat(); loadList().catch(showError); });
+    const chatCommands = {
+      'toggle-sidebar':toggleSide,
+      'new-session':() => newSession(),
+      'open-settings':() => document.getElementById('settings-view').hidden ? showSettings() : showChat(),
+      'toggle-artifacts':() => {
+        showChat();
+        const rightToggle = document.getElementById('wb-toggle-right');
+        if (rightToggle) { rightToggle.click(); return; }
+        const button=document.getElementById('artifacts-button');
+        if (!button.hidden) button.click(); else artifacts.openNotes();
+      },
+      'toggle-wide-reader':() => {
+        showChat();
+        const panel = document.getElementById('artifact-panel');
+        const rightToggle = document.getElementById('wb-toggle-right');
+        if (panel && panel.hidden && rightToggle) rightToggle.click();
+        setTimeout(() => {
+          const wideBtn = document.getElementById('wb-wide-toggle');
+          if (wideBtn) wideBtn.click();
+        }, panel && panel.hidden ? 60 : 0);
+      },
+      'toggle-focus-reader':() => {
+        showChat();
+        const panel = document.getElementById('artifact-panel');
+        const body = document.getElementById('wb-unified-body');
+        if (!panel || panel.hidden || !body) return;
+        for (const btn of body.querySelectorAll('.wb-split-list-toggle')) {
+          if (btn.offsetParent !== null) { btn.click(); return; }
+        }
+      },
+      'global-search':() => {
+        showChat();
+        const panel = document.getElementById('artifact-panel');
+        const searchBtn = document.querySelector('[data-wb-open="search"]');
+        const q = document.getElementById('wb-search-q');
+        if (panel && !panel.hidden && q && q.offsetParent !== null) {
+          q.focus(); q.select(); return;
+        }
+        if (searchBtn) {
+          searchBtn.click();
+          setTimeout(() => { const el = document.getElementById('wb-search-q'); if (el) { el.focus(); el.select(); } }, 60);
+        }
+      },
+      'search-history':() => {
+        showChat();
+        if (!document.querySelector('.side').contains(document.activeElement)) historyReturnFocus = document.activeElement;
+        setSide(true); historyInput.focus(); historyInput.select();
+      },
+    };
+    function chatKeydown(e) {
+      if (historyComposing)return;
+      const commands=document.getElementById('settings-view').hidden?chatCommands:{...chatCommands,'search-history':null,'global-search':null};
+      WindowInteractions.keydown(e,chatConfig,commands);
+    }
+    document.addEventListener('keydown', chatKeydown);
+    function showError(error = '') { const el = document.getElementById('err'); el.textContent = error ? window.I18n?.error(error) || String(error) : ''; el.hidden = !error; }
+    let progressTimer = null, progressStart = 0, progressStage = '';
+    function setPhase(stage) { progressStage = String(stage || '').slice(0, 120); renderProgress(); }
+    function renderProgress() {
+      const secs = Math.floor((Date.now() - progressStart) / 1000);
+      const stage=progressStage || coreT('status.ready','就绪');
+      const text=(window.I18n?.progress(stage) || stage)+(progressStart?' · '+secs+'s':'');
+      const el=document.getElementById('progress-text');el.textContent=text;el.title=text;
+    }
+    function progressBegin(stage = coreT('status.preparing','准备中')) {
+      profileInfo();
+      progressStage = stage; progressStart = Date.now();
+      document.getElementById('progress').dataset.active = 'true';
+      clearInterval(progressTimer); progressTimer = setInterval(renderProgress, 500);
+      renderProgress();
+    }
+    function progressEnd(stage = coreT('status.ready','就绪')) { setPhase(stage);clearInterval(progressTimer);progressTimer=null;document.getElementById('progress').dataset.active='false'; }
+    function progressReset() { progressStart=0;progressEnd(); }
+    function updateControls() {
+      const occupied=busy||taskBusy||profileSwitching;
+      for(const box of document.getElementById('session-mcp-choices').querySelectorAll('input')) {
+        const server=chatConfig?.mcpServers.find(server=>server.id===box.dataset.server);
+        box.disabled=occupied||(!server?.enabled && !box.checked);
+      }
+      if(inBot()) {
+        const info=document.getElementById('mcp-info');info.textContent='';info.hidden=true;
+        closeSessionMcp();closeSessionApi();
+      }
+      document.getElementById('session-api-model').disabled=occupied||inBot();
+      const botPending = botPendingBlocksSend();
+      const botStop = botPendingShowsStop();
+      const available=inBot()?Modules.active('hermes'):Modules.permits(actionSession?actionContext:effectiveProfile());
+      document.getElementById('send').disabled = !available || occupied || botPending || (!document.getElementById('inp').value.trim() && !pendingAttachments.length);
+      document.getElementById('attach').disabled = !available || occupied || inBot();
+      /* @pro-slot chat-pro-5 *//* @end-pro-slot chat-pro-5 */
+      document.getElementById('profile').disabled = occupied || actionSession || inBot();
+      document.getElementById('status-spacer').setAttribute('aria-disabled',String(occupied));
+      document.querySelectorAll('#profile-choices button').forEach(button=>button.disabled=occupied||inBot());
+      document.getElementById('stop').hidden = inBot() ? !botStop : !requestId;
+      document.getElementById('stop').disabled = inBot() ? !botStop : !piReady;
+      document.getElementById('action').disabled = occupied;
+      document.querySelectorAll('.delete').forEach(b => b.disabled = occupied || botPending);
+      document.getElementById('inp').disabled = !!bot?.botArchived || !available;
+      document.getElementById('inp').placeholder = bot?.botArchived ? chatT('archived','已归档 bot — 会话只读') : !available ? chatT('unavailable','所需能力不可用，历史只读') : '';
+    }
+
+    async function newSession(profileId = null) {
+      if (busy || taskBusy || (profileSwitching && profileId === null)) return;
+      const preparedConfig = await invoke('get_config');
+      if (busy || taskBusy) return;
+      closeProfilePicker();
+      closeSessionMcp();
+      messageTasks.reset();profileSnapshot=null;
+      bot = null; botConvs.clear(); requestId = null;
+      sid = null; remoteConv = null;
+      pendingAttachments = []; renderAttachChips();
+      artifacts.reset();
+      actionSession=false; actionContext=null;
+      progressReset();
+      await refreshProfiles(true, preparedConfig);
+      if(profileId!==null){document.getElementById('profile').value=profileId;profileInfo()}
+      document.getElementById('msgs').innerHTML = '';
+      document.getElementById('retrieval-panel').hidden = true;
+      showError(); updateControls(); loadList().catch(showError);
+    }
+    async function loadList() {
+      clearTimeout(historyTimer); clearTimeout(historyLoadingTimer);
+      if (historyComposing || !document.getElementById('settings-view').hidden) {
+        ++loadListGen; historyQueued = false; return;
+      }
+      ++loadListGen; historyQueued = true; historyPending = true;
+      const list = document.getElementById('slist');
+      if (list.contains(document.activeElement)) historyListFocus = {
+        id:document.activeElement.closest('.sitem')?.dataset.id,
+        delete:document.activeElement.classList.contains('delete'), key:historyRenderedKey,
+      };
+      list.inert = true; list.setAttribute('aria-busy', 'true');
+      historyLoadingTimer = setTimeout(() => historyNotice('loading', '搜索中…'), 150);
+      // Coalesce refreshes/keystrokes: one scan in flight, only the newest queued
+      // request runs next. loadListGen also guards the asynchronous private slot.
+      if (!historyWorker) historyWorker = (async () => {
+        while (historyQueued) {
+          historyQueued = false;
+          await renderHistory(loadListGen);
+        }
+      })().finally(() => { historyWorker = null; if (historyQueued) return loadList(); });
+      return historyWorker;
+    }
+    function markHistoryText(element, text, query) {
+      element.replaceChildren();
+      const fold = value => value.replace(/[A-Z]/g, c => c.toLowerCase());
+      const haystack = fold(text), needle = fold(query);
+      let start = 0, found;
+      while (needle && (found = haystack.indexOf(needle, start)) !== -1) {
+        element.append(document.createTextNode(text.slice(start, found)));
+        const mark = document.createElement('mark'); mark.textContent = text.slice(found, found + needle.length);
+        element.append(mark); start = found + needle.length;
+      }
+      element.append(document.createTextNode(text.slice(start)));
+    }
+    function historyItem(row, query) {
+      const item = document.createElement('div'); item.className = 'sitem' + (row.id === sid ? ' on' : ''); item.dataset.id = row.id;
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'history-open';
+      const title = document.createElement('span'); title.className = 'title';
+      const displayTitle = row.source === 'action' ? row.title.replace(/^> /, '') : row.title;
+      const text = displayTitle || historyT('history.untitled', '(无标题)'); title.title = text;
+      markHistoryText(title, text, query); open.append(title);
+      if (query && row.snippet) {
+        const snippet = document.createElement('span'); snippet.className = 'history-snippet';
+        markHistoryText(snippet, row.snippet, query); open.append(snippet);
+      }
+      item.onclick = () => {
+        if (historyPending || historyRenderedKey !== historyKey()) return;
+        if (busy || taskBusy || profileSwitching || botPendingBlocksSend()) { historyNotice('busy', '任务进行中，完成后可打开会话'); return; }
+        openS(row.id, query ? {messageIndex:row.messageIndex} : null);
+      };
+      item.onkeydown = historyKeydown;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'delete'; del.textContent = '×';
+      del.title = historyT('history.delete', '删除会话'); del.setAttribute('aria-label', del.title);
+      del.onclick = async e => {
+        e.stopPropagation();
+        if (historyPending || busy || taskBusy || profileSwitching || botPendingBlocksSend()) return;
+        del.disabled = true;
+        try { await invoke('delete_session', {id:row.id}); if (sid === row.id) await newSession(); else await loadList(); }
+        catch (error) { showError(error); del.disabled = false; }
+      };
+      item.append(open, del); return item;
+    }
+    async function renderHistory(gen) {
+      const source = historySource, query = historyQuery(), key = historyKey();
+      syncHistoryFilterBar();
+      try {
+      const myhB = (source === 'chat' && historyProfileFilter === 'current') ? activeMyhBackend() : null;
+      const frag = document.createDocumentFragment();
+      let nextBotConvs = null;
+      /* @pro-slot chat-pro-6 *//* @end-pro-slot chat-pro-6 */
+      if (gen !== loadListGen) return;
+      const extra = document.createDocumentFragment(); extra.append(frag);
+      saveHistoryScroll();
+
+      let localRows = [];
+      let response = { rows: [], hasMore: false, unsupportedCount: 0 };
+      let remoteError = '';
+
+      if (myhB) {
+        try {
+          const listSig = arr => (arr || []).map(c => `${c.id}|${c.pinned?1:0}|${c.lastActivity||''}|${c.title||''}|${c.unread||0}`).join('\n');
+          let rawConvs = null;
+          let usedCache = false;
+          const memList = remoteListCache.get(myhB.id);
+          if (memList && Array.isArray(memList.convs)) {
+            rawConvs = memList.convs;
+            usedCache = true;
+          } else {
+            const diskList = await invoke('custom_backend_list_conversations', { id: myhB.id, cacheOnly: true }).catch(() => null);
+            if (gen !== loadListGen) return;
+            if (diskList?.cached && Array.isArray(diskList.conversations)) {
+              rawConvs = diskList.conversations;
+              remoteListCache.set(myhB.id, { convs: rawConvs, sig: listSig(rawConvs) });
+              usedCache = true;
+            }
+          }
+          if (!usedCache) {
+            const res = await invoke('custom_backend_list_conversations', { id: myhB.id });
+            if (gen !== loadListGen) return;
+            rawConvs = res?.conversations || [];
+            remoteListCache.set(myhB.id, { convs: rawConvs, sig: listSig(rawConvs) });
+          } else if (!remoteListInFlight.has(myhB.id)) {
+            // SWR background revalidation
+            remoteListInFlight.add(myhB.id);
+            const bid = myhB.id;
+            const prevSig = remoteListCache.get(bid)?.sig || '';
+            invoke('custom_backend_list_conversations', { id: bid }).then(liveRes => {
+              const liveConvs = liveRes?.conversations || [];
+              const nextSig = listSig(liveConvs);
+              remoteListCache.set(bid, { convs: liveConvs, sig: nextSig });
+              if (nextSig !== prevSig && activeMyhBackend()?.id === bid) {
+                loadList().catch(() => {});
+              }
+            }).catch(() => {}).finally(() => {
+              remoteListInFlight.delete(bid);
+            });
+          }
+          const qLow = query.toLowerCase();
+          const convs = (rawConvs || []).filter(c => {
+            if (!qLow) return true;
+            const hay = ((c.title || '') + ' ' + (c.id || '') + ' ' + (c.category || '')).toLowerCase();
+            return hay.includes(qLow);
+          });
+          localRows = convs;
+          for (const c of convs) {
+            const item = document.createElement('div');
+            item.className = 'sitem' + (remoteConv?.convId === c.id ? ' on' : '');
+            item.dataset.id = 'myh:' + c.id;
+            item.dataset.remoteConvId = c.id;
+            const open = document.createElement('button');
+            open.type = 'button'; open.className = 'history-open';
+            const title = document.createElement('span');
+            title.className = 'title';
+            const displayTitle = (c.pinned ? '📌 ' : '') + (c.title || c.id);
+            title.title = displayTitle;
+            markHistoryText(title, displayTitle, query);
+            open.append(title);
+            const metaParts = [];
+            if (c.category && c.category !== '默认') metaParts.push(c.category);
+            if (c.lastActivity) metaParts.push(String(c.lastActivity).slice(5, 16));
+            if (metaParts.length) {
+              const meta = document.createElement('span');
+              meta.className = 'myh-meta';
+              meta.textContent = metaParts.join(' · ');
+              open.append(meta);
+            }
+            item.onclick = () => {
+              if (historyPending || historyRenderedKey !== historyKey()) return;
+              if (busy || taskBusy || profileSwitching || botPendingBlocksSend()) { historyNotice('busy', '任务进行中，完成后可打开会话'); return; }
+              openRemoteMyhConv(myhB, c);
+            };
+            item.onkeydown = historyKeydown;
+            item.append(open);
+            if (Number(c.unread) > 0) {
+              const badge = document.createElement('span');
+              badge.className = 'myh-unread';
+              badge.textContent = String(c.unread);
+              item.append(badge);
+            }
+            if (!String(c.id || '').startsWith('sys:')) {
+              const del = document.createElement('button');
+              del.type = 'button'; del.className = 'delete'; del.textContent = '×';
+              del.title = '删除远端会话'; del.setAttribute('aria-label', del.title);
+              del.onclick = async e => {
+                e.stopPropagation();
+                if (historyPending || busy || taskBusy || profileSwitching || botPendingBlocksSend()) return;
+                if (!confirm('确定从远端 ' + myhB.name + '（含手机端）删除会话「' + (c.title || c.id) + '」吗？')) return;
+                del.disabled = true;
+                try {
+                  await invoke('custom_backend_delete_conversation', { id: myhB.id, convId: c.id });
+                  remoteConvCache.delete(myhB.id + ':' + c.id);
+                  remoteListCache.delete(myhB.id);
+                  if (remoteConv?.convId === c.id) {
+                    remoteConv = null;
+                    document.getElementById('msgs').innerHTML = '';
+                    profileInfo();
+                  }
+                  await loadList();
+                } catch (err) {
+                  showError('删除远端会话失败：' + err);
+                  del.disabled = false;
+                }
+              };
+              item.append(del);
+            }
+            frag.append(item);
+          }
+        } catch (err) {
+          if (gen !== loadListGen) return;
+          remoteError = '无法连接 ' + myhB.name + '（可切到「全部」查看本地历史）：' + err;
+        }
+      } else {
+        response = await invoke('search_sessions', {query, source});
+        if (gen !== loadListGen) return;
+        const rows = response.rows;
+        localRows = rows.filter(row => row.source === source);
+        if (source === 'chat' && historyProfileFilter === 'current') {
+          const curPid = document.getElementById('profile')?.value || '';
+          localRows = localRows.filter(row => (row.profileId || '') === curPid);
+        }
+        if (query) {
+          for (const row of localRows) frag.append(historyItem(row, query));
+        } else {
+          const groups = new Map();
+          for (const row of [...localRows].sort((a, b) => b.updatedAt - a.updatedAt)) {
+            const date = new Date(row.updatedAt);
+            const day = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+            if (!groups.has(day)) groups.set(day, []);
+            groups.get(day).push(row);
+          }
+          const latest = groups.keys().next().value;
+          for (const [day, entries] of groups) {
+            const group = document.createElement('details'); group.className = 'history-day'; group.dataset.day = day;
+            const gkey = source + '/' + day;
+            group.open = historyExpanded.has(gkey) ? historyExpanded.get(gkey) : day === latest;
+            const summary = document.createElement('summary');
+            const date = document.createElement('span'); date.className = 'history-date';
+            const options = {year:'numeric',month:'short',day:'numeric'};
+            date.textContent = window.I18n?.date(entries[0].updatedAt, options) || new Date(entries[0].updatedAt).toLocaleDateString(undefined, options);
+            const count = document.createElement('span'); count.className = 'history-count';
+            count.textContent = '(' + (window.I18n?.number(entries.length) || entries.length) + ')';
+            summary.append(date, count); group.append(summary);
+            for (const row of entries) group.append(historyItem(row, ''));
+            frag.append(group);
+          }
+        }
+      }
+      if (extra.childNodes.length) {
+        const heading = document.createElement('div'); heading.className = 'group';
+        heading.textContent = historyT('history.other', '其他会话（不参与搜索）'); frag.append(heading, extra);
+      }
+      if (gen !== loadListGen) return;
+      const list = document.getElementById('slist');
+      // Native inert may move focus to body before this asynchronous response.
+      // Restore only the same list/query, never steal focus from new user input.
+      const focus = historyListFocus?.key === key && (document.activeElement === document.body || list.contains(document.activeElement)) ? historyListFocus : null;
+      list.replaceChildren(frag); historyRenderedKey = key;
+      const saved = historyScroll.get(source); list.scrollTop = saved?.query === query ? saved.top : 0;
+      list.inert = false;
+      if (focus?.id) {
+        const row = [...list.querySelectorAll('.sitem')].find(item => item.dataset.id === focus.id);
+        (row?.querySelector(focus.delete ? '.delete' : '.history-open') || historyInput).focus({preventScroll:true});
+      }
+      historyListFocus = null;
+      if (nextBotConvs) {
+        botConvs.clear();
+        for (const [botId, convs] of nextBotConvs) botConvs.set(botId, convs);
+      }
+      const notices = [];
+      if (remoteError) notices.push(remoteError);
+      else if (!localRows.length) {
+        if (query) notices.push(historyT('history.none', '未找到匹配的会话'));
+        else if (source === 'chat' && historyProfileFilter === 'current') notices.push(myhB ? '远端暂无会话' : '该 Profile 暂无历史会话（可切到「全部」查看）');
+        else notices.push(historyT('history.empty', '暂无历史会话'));
+      }
+      if (response.hasMore) notices.push(historyT('history.more', '仅显示最近 50 条，请细化关键词'));
+      if (response.unsupportedCount) notices.push(historyT('history.unsupported', '部分旧历史格式暂不支持搜索'));
+      historyNotice('', '');
+      document.getElementById('history-notice').textContent = notices.join(' · ');
+      document.getElementById('history-notice').hidden = !notices.length;
+      updateControls();
+      } catch (error) {
+        if (gen !== loadListGen) return;
+        document.getElementById('slist').replaceChildren(); historyRenderedKey = '';
+        historyNotice('error', historyT('history.error','暂时无法搜索，请重试'));
+      } finally {
+        if (gen === loadListGen) {
+          clearTimeout(historyLoadingTimer); historyPending = false;
+          const list = document.getElementById('slist'); list.inert = false; list.setAttribute('aria-busy', 'false');
+        }
+      }
+    }
+    async function openS(id, hit = null) {
+      if (busy || taskBusy || profileSwitching) return;
+      closeSessionMcp();
+      busy = true; requestId = null; updateControls();
+      try {
+        const s = await invoke('get_session', { id });
+        if (!s) { await loadList(); historyNotice('deleted', historyT('history.deleted','会话已删除')); return; }
+        bot = null; remoteConv = null;
+        actionSession=s.source==='action'; actionContext=s.actionContext;
+        profileSnapshot=s.profileSnapshot;
+        sid=id;
+        progressReset();
+        await refreshProfiles(true);
+        if (s.profileId) {
+          const select=document.getElementById('profile');
+          if (![...select.options].some(o=>o.value===s.profileId)) select.add(chatOption('deletedProfile','已删除的 Profile',s.profileId));
+          select.value=s.profileId; profileInfo();
+        }
+        messageTasks.reset();artifacts.reset();sid = id; showError(); document.getElementById('msgs').innerHTML = '';
+        pendingAttachments = []; renderAttachChips();
+        document.getElementById('retrieval-panel').hidden = true;
+        const rendered = [];
+        for (const [index, m] of (s.messages || []).entries()) if (m.role === 'user' || m.role === 'assistant') {
+          const element = addMsg(m.role, m.content, true, true); element.dataset.messageIndex = index;
+          rendered.push(element.renderComplete);
+        }
+        await Promise.all(rendered);
+        await messageTasks.restore(id);
+        await artifacts.load(id,true);
+        await loadList();
+        if (!hit) scrollBottom();
+        else {
+          const target = Number.isInteger(hit.messageIndex) ? document.querySelector('#msgs [data-message-index="' + hit.messageIndex + '"]') : null;
+          if (target) {
+            target.scrollIntoView({block:'center'}); target.classList.add('history-hit');
+            setTimeout(() => target.classList.remove('history-hit'), 2500);
+          } else document.getElementById('msgs').scrollTop = 0;
+        }
+      } catch (error) { showError(error); }
+      finally { busy = false; updateControls(); }
+    }
+    const ATTACH_MAX = 5;
+    const ATTACH_IMG_EXTS = ['png','jpg','jpeg','gif','webp','bmp'];
+    const ATTACH_TEXT_EXTS = ['txt','md','markdown','json','jsonl','csv','tsv','log','xml','yaml','yml','html','htm','css','js','ts','jsx','tsx','py','rs','c','cpp','h','hpp','java','go','sh','ps1','bat','cmd','sql','ini','cfg','conf','toml','tex','vue','svelte'];
+    const ATTACH_IMG_MAX = 3 * 1024 * 1024;
+    const ATTACH_TEXT_MAX = 200000;
+    function tryAddAttachment(a) {
+      if (a.kind === 'error') { showError(a.name + ': ' + a.error); return false; }
+      if (pendingAttachments.length >= ATTACH_MAX) { showError(chatT('attachMax','最多 {n} 个附件',{n:ATTACH_MAX})); return false; }
+      pendingAttachments.push(a);
+      return true;
+    }
+    async function pickAttachments() {
+      if (busy || taskBusy || inBot()) return;
+      try {
+        const picked = await invoke('pick_attachments');
+        for (const a of picked || []) { if (!tryAddAttachment(a)) break; }
+        renderAttachChips(); updateControls();
+      } catch(e) { showError(e); }
+    }
+    function fileExt(name) { const i = String(name || '').lastIndexOf('.'); return i < 0 ? '' : name.slice(i + 1).toLowerCase(); }
+    function readAs(file, mode) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(r.error || new Error('read failed'));
+        if (mode === 'dataUrl') r.readAsDataURL(file); else r.readAsText(file);
+      });
+    }
+    // Browser-side mirror of the backend pick_attachments classification:
+    // image exts -> dataUrl (3MB cap), text-ish -> inline text (200K chars),
+    // anything else or binary-looking content -> error entry.
+    async function fileToAttachment(file, fallbackName) {
+      const name = file.name || fallbackName || 'attachment';
+      const ext = fileExt(name);
+      const mime = file.type || '';
+      if (ATTACH_IMG_EXTS.includes(ext) || mime.startsWith('image/')) {
+        if (!ATTACH_IMG_EXTS.includes(ext) && !['png','jpg','jpeg','gif','webp','bmp'].some(e => mime === 'image/' + e)) {
+          return { kind: 'error', name, error: chatT('attachUnsupported','不支持的文件类型') };
+        }
+        if (file.size > ATTACH_IMG_MAX) {
+          return { kind: 'error', name, error: chatT('attachTooLarge','文件过大（图片上限 3MB）') };
+        }
+        const dataUrl = await readAs(file, 'dataUrl');
+        return { kind: 'image', name, dataUrl };
+      }
+      if (ATTACH_TEXT_EXTS.includes(ext) || mime.startsWith('text/') || mime === '') {
+        let text = await readAs(file, 'text');
+        if (/\u0000/.test(text.slice(0, 8000))) {
+          return { kind: 'error', name, error: chatT('attachUnsupported','不支持的文件类型') };
+        }
+        if (text.length > ATTACH_TEXT_MAX) text = text.slice(0, ATTACH_TEXT_MAX) + String.fromCharCode(10) + '…[截断]';
+        return { kind: 'text', name, text };
+      }
+      return { kind: 'error', name, error: chatT('attachUnsupported','不支持的文件类型') };
+    }
+    function attachmentsAllowed() {
+      const settingsHidden = document.getElementById('settings-view')?.hidden !== false;
+      return settingsHidden && !busy && !taskBusy && !inBot();
+    }
+    async function addFiles(list) {
+      if (!attachmentsAllowed()) return;
+      let added = false;
+      for (const file of list || []) {
+        try {
+          const a = await fileToAttachment(file);
+          if (!tryAddAttachment(a)) break;
+          added = true;
+        } catch(e) { showError(e); break; }
+      }
+      if (added) { renderAttachChips(); updateControls(); }
+    }
+    function wireAttachmentPasteDrop() {
+      const inp = document.getElementById('inp');
+      inp.addEventListener('paste', (ev) => {
+        if (!attachmentsAllowed()) return;
+        const items = Array.from(ev.clipboardData?.items || []).filter(it => it.kind === 'file');
+        if (!items.length) return;
+        ev.preventDefault();
+        // getAsFile() must run during the event dispatch — the items become
+        // invalid once the handler returns, so capture everything sync first.
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        const captured = [];
+        for (const it of items) {
+          const file = it.getAsFile();
+          if (!file) continue;
+          const ext = (it.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+          captured.push({ file, name: 'pasted-' + stamp + '.' + ext });
+        }
+        (async () => {
+          let added = false;
+          for (const c of captured) {
+            try {
+              const a = await fileToAttachment(c.file, c.name);
+              if (!tryAddAttachment(a)) break;
+              added = true;
+            } catch(e) { showError(e); break; }
+          }
+          if (added) { renderAttachChips(); updateControls(); }
+        })();
+      });
+      // File drops must never navigate the webview — but preventDefault only
+      // for file drags, otherwise native text drag-and-drop into the input
+      // would be cancelled too.
+      document.addEventListener('dragover', (ev) => {
+        if (ev.dataTransfer?.types?.includes('Files')) ev.preventDefault();
+      });
+      document.addEventListener('drop', (ev) => {
+        const files = Array.from(ev.dataTransfer?.files || []);
+        if (!files.length) return;
+        ev.preventDefault();
+        if (!attachmentsAllowed()) return;
+        addFiles(files);
+      });
+    }
+    function renderAttachChips() {
+      const box = document.getElementById('attach-chips');
+      box.textContent = '';
+      pendingAttachments.forEach((a, i) => {
+        const chip = document.createElement('span'); chip.className = 'attach-chip';
+        chip.title = a.kind === 'image' ? 'image' : 'text';
+        const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        icon.setAttribute('width','12'); icon.setAttribute('height','12'); icon.setAttribute('viewBox','0 0 24 24');
+        icon.setAttribute('fill','none'); icon.setAttribute('stroke','currentColor'); icon.setAttribute('stroke-width','2');
+        icon.setAttribute('stroke-linecap','round'); icon.setAttribute('stroke-linejoin','round'); icon.setAttribute('aria-hidden','true');
+        const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+        p.setAttribute('d', a.kind === 'image'
+          ? 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21'
+          : 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6');
+        icon.append(p);
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = a.name;
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+        x.setAttribute('aria-label', chatT('attachRemove','移除附件'));
+        x.onclick = () => { pendingAttachments.splice(i,1); renderAttachChips(); updateControls(); };
+        chip.append(icon, n, x); box.append(chip);
+      });
+    }
+    async function send() {
+      try {await Modules.ready();if(!inBot())Modules.require(actionSession?actionContext:effectiveProfile());} catch(error) {showError(error);return;}
+      if (inBot()) return Extensions.call('chat.send');
+      const inp = document.getElementById('inp');
+      const text = inp.value.trim();
+      const atts = pendingAttachments.slice();
+      if ((!text && !atts.length) || busy || taskBusy || profileSwitching) return;
+      busy = true; piReady=false; requestId = crypto.randomUUID(); updateControls(); showError(); progressBegin();
+      inp.value = '';
+      document.getElementById('retrieval-panel').hidden = true;
+      try {
+        const myhB = activeMyhBackend();
+        if (myhB) {
+          const display = text + (atts.length ? '\n[' + atts.map(a=>a.name).join(', ') + ']' : '');
+          addMsg('user', display); curAssistant = addMsg('assistant', '');
+          curAssistant.dataset.myhBackendId = myhB.id;
+          curAssistant.dataset.myhBackendName = myhB.name;
+          curAssistant.dataset.myhSeedTitle = text.slice(0, 36);
+          await invoke('custom_backend_send_conversation', {
+            id: myhB.id,
+            convId: remoteConv?.convId || null,
+            message: text,
+            requestId,
+            preset: effectiveProfile()?.customBackendPreset || null,
+          });
+          pendingAttachments = []; renderAttachChips();
+          if (busy) { piReady = true; updateControls(); }
+        } else {
+          if (!sid) sid = await invoke('new_session');
+          const display = text + (atts.length ? '\n[' + atts.map(a=>a.name).join(', ') + ']' : '');
+          addMsg('user', display); curAssistant = addMsg('assistant', '');
+          await invoke('chat_send', { sessionId: sid, message: text, requestId, profileId:document.getElementById('profile').value, attachments: atts });
+          pendingAttachments = []; renderAttachChips();
+          const saved=await invoke('get_session',{id:sid});profileSnapshot=saved?.profileSnapshot||null;profileInfo();
+          if(busy) { piReady=true;updateControls(); }
+        }
+      } catch (error) { finish(error); }
+    }
+    function finish(error) {
+      if (curAssistant) {
+        if (error) curAssistant.remove();
+        else if (curAssistant.answerText) {
+          renderAssistant(curAssistant,true);
+          if(MarkdownView.artifactBlocks(curAssistant.answerText).length)artifacts.load(sid,true);
+        }
+        else curAssistant.remove();
+      }
+      const stopped=error && progressStage===coreT('status.stopping','停止中');
+      curAssistant = null; requestId = null; busy = false; progressEnd(error?(stopped?coreT('status.stopped','已停止'):coreT('status.failed','失败')):coreT('status.completed','已完成'));
+      if (error) showError(error);
+      updateControls(); loadList().catch(showError);
+    }
+    function renderAssistant(message,complete) {
+      const text=message.answerText;
+      if(!complete)return MarkdownView.render(message.querySelector('.c'),text);
+      const id=sid,blocks=MarkdownView.artifactBlocks(text),keys=blocks.length?artifacts.registerMessage(id,message.dataset.artifactKey,blocks):[];
+      const opts = {
+        openArtifact: index => {
+          if (sid === id) artifacts.open(keys[index]).catch(showError);
+        },
+      };
+      const rc = remoteConv;
+      if (rc?.backendId) {
+        opts.allowRemoteImagePaths = true;
+        opts.loadImage = path => {
+          const cacheKey = rc.backendId + ':' + path;
+          if (remoteAssetCache.has(cacheKey)) return Promise.resolve(remoteAssetCache.get(cacheKey));
+          return invoke('federated_read_asset', {
+            source: 'myh',
+            assetPath: path,
+            docRefId: rc.convId || null,
+            backendId: rc.backendId,
+          }).then(res => {
+            const url = res?.dataUrl || '';
+            if (url) remoteAssetCache.set(cacheKey, url);
+            return url;
+          });
+        };
+      }
+      return MarkdownView.render(message.querySelector('.c'),text,true,opts);
+    }
+    function addMsg(role, content, complete = false, restoring = false) {
+      const d = document.createElement('div');
+      d.className = 'm ' + role;
+      d.innerHTML = '<div class="role"></div><div class="c"></div>';
+      d.querySelector('.c').setAttribute('data-i18n-skip', '');
+      d.querySelector('.role').textContent = role === 'user' ? chatT('you','你') : chatT('assistant','助手');
+      d.answerText = content;
+      d.dataset.artifactKey=String(document.getElementById('msgs').children.length+1);
+      if (role === 'assistant') d.renderComplete = renderAssistant(d,complete);
+      else d.querySelector('.c').textContent = content;
+      document.getElementById('msgs').appendChild(d);
+      if (!restoring) scrollBottom();
+      return d;
+    }
+    function scrollBottom() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; }
+
+    let executionSequence = 0, executionRequest = null;
+    listen('ai-event', (e) => {
+      if (inBot() || !curAssistant || e.payload.requestId !== requestId) return;
+      const c = curAssistant.querySelector('.c');
+      const ev = e.payload.event;
+      if (ev.type === 'retrieval') {
+        document.getElementById('retrieval-panel').hidden=!ev.text;document.getElementById('retrieval-text').textContent=ev.text;
+        setPhase(ev.status);
+      }
+      else if (ev.type === 'tool') {
+        const backend=actionSession?actionContext:effectiveProfile();
+        const status=String(ev.name)+' · '+(window.I18n?.progress(ev.status) || String(ev.status));
+        setPhase(status);
+      }
+      else if (ev.type === 'progress') setPhase(ev.stage);
+      else if (ev.type === 'executionStatus') {
+        if (executionRequest !== requestId) { executionRequest = requestId; executionSequence = 0; }
+        if (Number(ev.sequence) > executionSequence) {
+          executionSequence = Number(ev.sequence);
+          const label = window.I18n?.progress(ev.label || coreT('status.processing','处理中')) || String(ev.label || '处理中');
+          setPhase(ev.modelRound ? window.I18n?.t('status.round',{round:ev.modelRound,label}) || '第'+ev.modelRound+'轮 · '+label : label);
+        }
+      }
+      else if (ev.type === 'text' || ev.type === 'replace') {
+        const first = !curAssistant.answerText;
+        curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;
+        if ((first || progressStage!==coreT('status.generating','生成中')) && executionRequest !== requestId) setPhase(coreT('status.generating','生成中'));
+        MarkdownView.render(c, curAssistant.answerText);
+        scrollBottom();
+      }
+      else if (ev.type === 'error') finish(ev.error);
+      else if (ev.type === 'done') {
+        if (ev.conversationId && curAssistant?.dataset?.myhBackendId) {
+          remoteConv = {
+            backendId: curAssistant.dataset.myhBackendId,
+            backendName: curAssistant.dataset.myhBackendName || 'myh',
+            convId: ev.conversationId,
+            title: remoteConv?.convId === ev.conversationId ? remoteConv.title : (curAssistant.dataset.myhSeedTitle || ev.conversationId),
+          };
+          remoteConvCache.delete(remoteConv.backendId + ':' + remoteConv.convId);
+          profileInfo();
+        }
+        finish();
+      }
+    });
+
+    async function stopPi() {
+      if (inBot()) return Extensions.call('chat.stop');
+      /* @pro-slot chat-pro-7 *//* @end-pro-slot chat-pro-7 */
+      if(!requestId) return;
+      document.getElementById('stop').disabled=true; setPhase(coreT('status.stopping','停止中'));
+      try { await invoke('stop_pi',{requestId}); } catch(error) { showError(error);updateControls(); }
+    }
+
+    /* @pro-slot chat-pro-8 *//* @end-pro-slot chat-pro-8 */
+
+    wireAttachmentPasteDrop();
+    Modules.subscribe(()=>{messageTasks.closeMenu();refreshProfiles().then(()=>{updateControls();return loadList()}).catch(showError)});
+    Promise.resolve(window.I18n?.ready()).then(() => { localizeChat(); return newSession(); }).catch(showError);
+    invoke('get_shortcut_error').then(error => {
+      const el = document.getElementById('shortcut-error'); el.textContent = error ? window.I18n?.error(error) || String(error) : ''; el.hidden = !error;
+    }).catch(showError);
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "id": "npm-_types_d3-transition-3.0.9-f0fae1c0",
+  "ecosystem": "npm",
+  "name": "@types/d3-transition",
+  "version": "3.0.9",
+  "location": "node_modules/@types/d3-transition",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-transition/-/d3-transition-3.0.9.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-transition/-/d3-transition-3.0.9.tgz",
+  "integrity": "sha512-uZS5shfxzO3rGlu0cC3bjmMFKsXv+SmZZcgp0KD22ts4uGXp5EVYGzu/0YdwZeKmddhcAccYtREJKkPfXkZuCg==",
+  "lockIdentity": "sha512-uZS5shfxzO3rGlu0cC3bjmMFKsXv+SmZZcgp0KD22ts4uGXp5EVYGzu/0YdwZeKmddhcAccYtREJKkPfXkZuCg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-transition-3.0.9-f0fae1c0/package.json",
+      "sha256": "cd880a8ea664d612d89e8e33b3abd7511e655306e72567ef31e26e760ce6d052",
+      "bytes": 1475,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-transition-3.0.9-f0fae1c0/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "Robert Moura",
+        "githubUsername": "robertmoura",
+        "url": "https://github.com/robertmoura"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-array-2.12.1-09d70067",
+  "ecosystem": "npm",
+  "name": "d3-array",
+  "version": "2.12.1",
+  "location": "node_modules/d3-sankey/node_modules/d3-array",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-array/-/d3-array-2.12.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-array/-/d3-array-2.12.1.tgz",
+  "integrity": "sha512-B0ErZK/66mHtEsR1TkPEEkwdy+WDesimkM5gpZr5Dsg54BiTA5RXtYW5qTLIAcekaS9xfZrzBLF/OAkB3Qn1YQ==",
+  "lockIdentity": "sha512-B0ErZK/66mHtEsR1TkPEEkwdy+WDesimkM5gpZr5Dsg54BiTA5RXtYW5qTLIAcekaS9xfZrzBLF/OAkB3Qn1YQ==",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-array-2.12.1-09d70067/package.json",
+      "sha256": "0a5cb18279a6b414607e0120d604adc9055a923a42e20d44a190ef97d5ee24b7",
+      "bytes": 1728,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-array-2.12.1-09d70067/LICENSE",
+      "sha256": "0747bebeb06b10954913149be9b9a8bdf6fad3e6fdcbd9f9524e7a94c13d2cea",
+      "bytes": 1475,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-array.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

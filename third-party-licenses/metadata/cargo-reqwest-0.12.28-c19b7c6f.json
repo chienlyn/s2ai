@@ -1,0 +1,52 @@
+{
+  "id": "cargo-reqwest-0.12.28-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "reqwest",
+  "version": "0.12.28",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/reqwest/reqwest-0.12.28.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-reqwest-0.12.28-c19b7c6f/Cargo.toml",
+      "sha256": "23c8a0827aaac74059965a182c6873990e75aa550e8079d3b51bb95092871205",
+      "bytes": 10935,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-reqwest-0.12.28-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "74291d442dbcefcec4747a78fc59d6f048d1c567960f5788af7e36c50ff5d898",
+      "bytes": 113,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-reqwest-0.12.28-c19b7c6f/LICENSE-APACHE",
+      "sha256": "751963a8b88c0e3a9f27e98933079fbcf09b9998b2c13ac49c2e4d58444520d6",
+      "bytes": 10833,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-reqwest-0.12.28-c19b7c6f/LICENSE-MIT",
+      "sha256": "47d4e1803702728e03d30f8a848ae2249ba274bbd9f8443e803f7924d83cd371",
+      "bytes": 1063,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/seanmonstar/reqwest",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

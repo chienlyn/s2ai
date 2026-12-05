@@ -1,0 +1,45 @@
+{
+  "id": "cargo-cargo_toml-1.0.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "cargo_toml",
+  "version": "1.0.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "82f4b26e751e711a5302649417f2da046dce6391b2ea30a4820f37462314f0b9",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/cargo_toml/cargo_toml-1.0.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#82f4b26e751e711a5302649417f2da046dce6391b2ea30a4820f37462314f0b9",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-cargo_toml-1.0.1-c19b7c6f/Cargo.toml",
+      "sha256": "ee2d8b094c5a30bc7afbf07926cb386b3ea0cbf7e32a9d731d5297d7c8924454",
+      "bytes": 1742,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-cargo_toml-1.0.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b34de1fccb9e6b74864b745e3775fe3dd230f71e36093d2982bd98e032ee33bb",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-cargo_toml-1.0.1-c19b7c6f/LICENSE",
+      "sha256": "ee874098519e956c23a3c5c7e20581f8e9b1d70aa05eb178f983be9775090a2f",
+      "bytes": 11193,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://gitlab.com/lib.rs/cargo_toml",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

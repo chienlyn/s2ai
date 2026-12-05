@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_freebsd-arm64-0.25.12-d6abb7e1",
+  "ecosystem": "npm",
+  "name": "@esbuild/freebsd-arm64",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/freebsd-arm64",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/freebsd-arm64/-/freebsd-arm64-0.25.12.tgz",
+  "integrity": "sha512-gA0Bx759+7Jve03K1S0vkOu5Lg/85dou3EseOGUes8flVOGxbhDDh/iZaoek11Y8mtyKPGF3vP8XhnkDEAmzeg==",
+  "lockIdentity": "sha512-gA0Bx759+7Jve03K1S0vkOu5Lg/85dou3EseOGUes8flVOGxbhDDh/iZaoek11Y8mtyKPGF3vP8XhnkDEAmzeg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_freebsd-arm64-0.25.12-d6abb7e1/package.json",
+      "sha256": "13d47a53a96ad2f51f3b9f5901b36a608e31fad4a95b94d4200bc84150dda1cf",
+      "bytes": 387,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

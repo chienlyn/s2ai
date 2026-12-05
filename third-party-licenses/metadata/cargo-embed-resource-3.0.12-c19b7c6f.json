@@ -1,0 +1,45 @@
+{
+  "id": "cargo-embed-resource-3.0.12-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "embed-resource",
+  "version": "3.0.12",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "6168487b5e7eb2673e6efe1200b1848016e436a6ca0b8031bf04bd9d493a249f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/embed-resource/embed-resource-3.0.12.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#6168487b5e7eb2673e6efe1200b1848016e436a6ca0b8031bf04bd9d493a249f",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-embed-resource-3.0.12-c19b7c6f/Cargo.toml",
+      "sha256": "def76ffa39547af404be332708298cb0e6164ca5e5c86b39961efaed9b93bf27",
+      "bytes": 2996,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-embed-resource-3.0.12-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e7c0984e49593c5d85ca9b7b6e5b501eb87ef2152c1804959376692ce24253cb",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-embed-resource-3.0.12-c19b7c6f/LICENSE",
+      "sha256": "1abdbbd4e3f95e56c79d4a8af190254c23ddb14db34aadadfafef9c3af041113",
+      "bytes": 1081,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/nabijaczleweli/rust-embed-resource",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

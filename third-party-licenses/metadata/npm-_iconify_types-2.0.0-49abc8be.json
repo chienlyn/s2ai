@@ -1,0 +1,38 @@
+{
+  "id": "npm-_iconify_types-2.0.0-49abc8be",
+  "ecosystem": "npm",
+  "name": "@iconify/types",
+  "version": "2.0.0",
+  "location": "node_modules/@iconify/types",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@iconify/types/-/types-2.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@iconify/types/-/types-2.0.0.tgz",
+  "integrity": "sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==",
+  "lockIdentity": "sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_iconify_types-2.0.0-49abc8be/package.json",
+      "sha256": "15c74b419c62404968d62e4dfa2346c29903b96534e9e8133c7b336638154d55",
+      "bytes": 596,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "license.txt",
+      "path": "texts/npm-_iconify_types-2.0.0-49abc8be/license.txt",
+      "sha256": "045ce74712fc613fdd74d1c55f5140a08d623836ff2aca44132b38d68fbc67ad",
+      "bytes": 1096,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/iconify/iconify.git",
+  "attributionMetadata": {
+    "author": "Vjacheslav Trushkin",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

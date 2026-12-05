@@ -1,0 +1,51 @@
+{
+  "id": "cargo-arboard-3.6.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "arboard",
+  "version": "3.6.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/arboard/arboard-3.6.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-arboard-3.6.1-c19b7c6f/Cargo.toml",
+      "sha256": "dd7b94a86ce676ccb7e949d2b3658caa94688db56f094a1a62d7251865b347fe",
+      "bytes": 4245,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-arboard-3.6.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "63f90434b5837601aa2a8a1681c4feab517ec0567a56096a35991d239237c745",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE.txt",
+      "path": "texts/cargo-arboard-3.6.1-c19b7c6f/LICENSE-APACHE.txt",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT.txt",
+      "path": "texts/cargo-arboard-3.6.1-c19b7c6f/LICENSE-MIT.txt",
+      "sha256": "f35468024534e0f4f16bb94cd0e88c87fbd1314f919c2645a07d350fb77b40c0",
+      "bytes": 1081,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/1Password/arboard",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

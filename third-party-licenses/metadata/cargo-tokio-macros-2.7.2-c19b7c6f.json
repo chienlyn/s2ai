@@ -1,0 +1,45 @@
+{
+  "id": "cargo-tokio-macros-2.7.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tokio-macros",
+  "version": "2.7.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tokio-macros/tokio-macros-2.7.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tokio-macros-2.7.2-c19b7c6f/Cargo.toml",
+      "sha256": "45090e160854dda1c61bc9d39f62a869be6ede2a9b3554e63917788349193d7c",
+      "bytes": 1623,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tokio-macros-2.7.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "41bd19057b62d3d2d79d53990a920aff76f2370afd694d2d7599dcf074766fff",
+      "bytes": 106,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tokio-macros-2.7.2-c19b7c6f/LICENSE",
+      "sha256": "0b83dc40cba89b9922bb84b0a9c7d2768ce37c1d7e138b7424fd4549915778c9",
+      "bytes": 1102,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tokio-rs/tokio",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

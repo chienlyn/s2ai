@@ -1,0 +1,66 @@
+{
+  "id": "cargo-miniz_oxide-0.8.9-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "miniz_oxide",
+  "version": "0.8.9",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.8.9.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316",
+  "license": "MIT OR Zlib OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-miniz_oxide-0.8.9-c19b7c6f/Cargo.toml",
+      "sha256": "f0d2683434f1c0d3cd9b8080031e82aa5089c9be1779cc5101e065883258d77d",
+      "bytes": 2057,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-miniz_oxide-0.8.9-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "63ec91898b26d8ad1c575376009d0dedc8e81dba4fc6a312ed21be764bbbe524",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-miniz_oxide-0.8.9-c19b7c6f/LICENSE",
+      "sha256": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b",
+      "bytes": 1213,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE.md",
+      "path": "texts/cargo-miniz_oxide-0.8.9-c19b7c6f/LICENSE-APACHE.md",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT.md",
+      "path": "texts/cargo-miniz_oxide-0.8.9-c19b7c6f/LICENSE-MIT.md",
+      "sha256": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d",
+      "bytes": 1212,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-ZLIB.md",
+      "path": "texts/cargo-miniz_oxide-0.8.9-c19b7c6f/LICENSE-ZLIB.md",
+      "sha256": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39",
+      "bytes": 984,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

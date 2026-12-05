@@ -1,0 +1,59 @@
+{
+  "id": "cargo-aho-corasick-1.1.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "aho-corasick",
+  "version": "1.1.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/aho-corasick/aho-corasick-1.1.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
+  "license": "Unlicense OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-aho-corasick-1.1.5-c19b7c6f/Cargo.toml",
+      "sha256": "7ff243aed78547f286729c3c60d97577fbc685546120263548d7c4f2a3884bc1",
+      "bytes": 1670,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-aho-corasick-1.1.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "fa452b0920e10ae97397f4cb336b629f7cbe5de0bed8fd8046ce8c137c06e2a4",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-aho-corasick-1.1.5-c19b7c6f/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "bytes": 126,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-aho-corasick-1.1.5-c19b7c6f/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "bytes": 1081,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "UNLICENSE",
+      "path": "texts/cargo-aho-corasick-1.1.5-c19b7c6f/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "bytes": 1211,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/BurntSushi/aho-corasick",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

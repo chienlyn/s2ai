@@ -1,0 +1,45 @@
+{
+  "id": "cargo-openssl-sys-0.9.117-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "openssl-sys",
+  "version": "0.9.117",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b47e7e6bb2c38cd930d25a23b40fa52e068c10e85f3e03a7f5ba5aaca5713695",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/openssl-sys/openssl-sys-0.9.117.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b47e7e6bb2c38cd930d25a23b40fa52e068c10e85f3e03a7f5ba5aaca5713695",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-openssl-sys-0.9.117-c19b7c6f/Cargo.toml",
+      "sha256": "0398fda9f72001a6d7f9dad48cf7c04a8e84161aa8a2342fc183247f90190085",
+      "bytes": 1841,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-openssl-sys-0.9.117-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "75e6f170cd686b370a0ef76b74f38706a5fb19e131333ea3d6e4cf08ac05896c",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-openssl-sys-0.9.117-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-openssl/rust-openssl",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "npm-lodash-es-4.18.1-9bebb6ba",
+  "ecosystem": "npm",
+  "name": "lodash-es",
+  "version": "4.18.1",
+  "location": "node_modules/lodash-es",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/lodash-es/-/lodash-es-4.18.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/lodash-es/-/lodash-es-4.18.1.tgz",
+  "integrity": "sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==",
+  "lockIdentity": "sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-lodash-es-4.18.1-9bebb6ba/package.json",
+      "sha256": "83d054ea84cf0efe4db931cf24c4ca9dde533a0e49779d26176be9d43061c903",
+      "bytes": 724,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-lodash-es-4.18.1-9bebb6ba/LICENSE",
+      "sha256": "f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc",
+      "bytes": 1952,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "lodash/lodash",
+  "attributionMetadata": {
+    "author": "John-David Dalton <john.david.dalton@gmail.com>",
+    "contributors": [
+      "John-David Dalton <john.david.dalton@gmail.com>",
+      "Mathias Bynens <mathias@qiwi.be>"
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

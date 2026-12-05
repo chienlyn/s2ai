@@ -1,0 +1,38 @@
+{
+  "id": "npm-cose-base-1.0.3-3e413d6e",
+  "ecosystem": "npm",
+  "name": "cose-base",
+  "version": "1.0.3",
+  "location": "node_modules/cose-base",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/cose-base/-/cose-base-1.0.3.tgz",
+  "archiveUrl": "https://registry.npmjs.org/cose-base/-/cose-base-1.0.3.tgz",
+  "integrity": "sha512-s9whTXInMSgAp/NVXVNuVxVKzGH2qck3aQlVHxDCdAEPgtMKwc4Wq6/QKhgdEdgbLSi9rBTAcPoRa6JpiG4ksg==",
+  "lockIdentity": "sha512-s9whTXInMSgAp/NVXVNuVxVKzGH2qck3aQlVHxDCdAEPgtMKwc4Wq6/QKhgdEdgbLSi9rBTAcPoRa6JpiG4ksg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-cose-base-1.0.3-3e413d6e/package.json",
+      "sha256": "6ad123316489a605fb81e73d46c903111bb4bce147a22ac01c8ccb0ad761ce24",
+      "bytes": 1056,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-cose-base-1.0.3-3e413d6e/LICENSE",
+      "sha256": "5fb3cf4a14c3c5af6e473a192df8bca10c77754e3a0c6492c79fb92a76a5478a",
+      "bytes": 1081,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/iVis-at-Bilkent/cose-base.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

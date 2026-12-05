@@ -1,0 +1,52 @@
+{
+  "id": "cargo-thiserror-1.0.69-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "thiserror",
+  "version": "1.0.69",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/thiserror/thiserror-1.0.69.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-thiserror-1.0.69-c19b7c6f/Cargo.toml",
+      "sha256": "d169d8e8b0ec46a191410fbaa6bac609204a411d770a22cb7afbaf71facef6a9",
+      "bytes": 2217,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-thiserror-1.0.69-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f20726b25dae3985020ec36b6f48389af1d7e2a4db74ac0be7d85165733a474b",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-thiserror-1.0.69-c19b7c6f/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-thiserror-1.0.69-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dtolnay/thiserror",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

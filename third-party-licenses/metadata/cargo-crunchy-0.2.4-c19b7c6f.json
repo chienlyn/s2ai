@@ -1,0 +1,45 @@
+{
+  "id": "cargo-crunchy-0.2.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "crunchy",
+  "version": "0.2.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/crunchy/crunchy-0.2.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-crunchy-0.2.4-c19b7c6f/Cargo.toml",
+      "sha256": "830244f7c63478a57e214ef9ca2b76d6c7e6fd3d30bfe1cadcf58dc1942ff019",
+      "bytes": 1111,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-crunchy-0.2.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "3ebc3f4994e606eb23003e9c891e4e4a2cfdddcd6d0b6c738deea4b38240acc0",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-crunchy-0.2.4-c19b7c6f/LICENSE",
+      "sha256": "3eab77734a181b2a2e8418af9004f960f715f04aac4d76a26cf774f63a7b13d1",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/eira-fransham/crunchy",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

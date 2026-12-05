@@ -1,0 +1,45 @@
+{
+  "id": "cargo-gdkwayland-sys-0.18.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "gdkwayland-sys",
+  "version": "0.18.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "140071d506d223f7572b9f09b5e155afbd77428cd5cc7af8f2694c41d98dfe69",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/gdkwayland-sys/gdkwayland-sys-0.18.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#140071d506d223f7572b9f09b5e155afbd77428cd5cc7af8f2694c41d98dfe69",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-gdkwayland-sys-0.18.2-c19b7c6f/Cargo.toml",
+      "sha256": "0d29b3a01ab869a9fd8c57af21b221fc94e577ff91b5fcd1aaa847948bc0aee1",
+      "bytes": 1492,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-gdkwayland-sys-0.18.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5af51e6cecf329f4d450d6f64f33847d1fe1d96061a5ba29ee780c2758118b2c",
+      "bytes": 127,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-gdkwayland-sys-0.18.2-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk3-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

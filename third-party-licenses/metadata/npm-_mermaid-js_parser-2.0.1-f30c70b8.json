@@ -1,0 +1,41 @@
+{
+  "id": "npm-_mermaid-js_parser-2.0.1-f30c70b8",
+  "ecosystem": "npm",
+  "name": "@mermaid-js/parser",
+  "version": "2.0.1",
+  "location": "node_modules/@mermaid-js/parser",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@mermaid-js/parser/-/parser-2.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@mermaid-js/parser/-/parser-2.0.1.tgz",
+  "integrity": "sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==",
+  "lockIdentity": "sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_mermaid-js_parser-2.0.1-f30c70b8/package.json",
+      "sha256": "94c277061c49f445ed6acb3016465c9108183ab306e60a53147ff8369cf7496a",
+      "bytes": 1169,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_mermaid-js_parser-2.0.1-f30c70b8/LICENSE",
+      "sha256": "d374061c40bfb6f99c5033290caefda97a9b3e7e477e5ee02f487143ef2177e8",
+      "bytes": 1077,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mermaid-js/mermaid.git",
+  "attributionMetadata": {
+    "author": "Yokozuna59",
+    "contributors": [
+      "Yokozuna59",
+      "Sidharth Vinod (https://sidharth.dev)"
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

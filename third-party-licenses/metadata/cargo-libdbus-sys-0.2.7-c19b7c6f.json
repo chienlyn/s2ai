@@ -1,0 +1,66 @@
+{
+  "id": "cargo-libdbus-sys-0.2.7-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "libdbus-sys",
+  "version": "0.2.7",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "328c4789d42200f1eeec05bd86c9c13c7f091d2ba9a6ea35acdf51f31bc0f043",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/libdbus-sys/libdbus-sys-0.2.7.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#328c4789d42200f1eeec05bd86c9c13c7f091d2ba9a6ea35acdf51f31bc0f043",
+  "license": "Apache-2.0/MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-libdbus-sys-0.2.7-c19b7c6f/Cargo.toml",
+      "sha256": "33575e4bf5aaf2f34e3012e53cc66f8915e3728e1208f5730dd6116a685516fa",
+      "bytes": 1573,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-libdbus-sys-0.2.7-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6d229ab4b7887de26d4063ab022b3d67f5539b5fa422ea7b1ffd2c6cafd6a6b0",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-libdbus-sys-0.2.7-c19b7c6f/LICENSE-APACHE",
+      "sha256": "453745410e3be8cf25d56872ea2aec975a78e6c9f217443d0bf908a5bce7c8ff",
+      "bytes": 11362,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-libdbus-sys-0.2.7-c19b7c6f/LICENSE-MIT",
+      "sha256": "de3911c2d98c8bd2d701ee721347053d9b55995a11f9a8c955e44d3ca1b376bf",
+      "bytes": 1107,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "vendor/dbus/COPYING",
+      "path": "texts/cargo-libdbus-sys-0.2.7-c19b7c6f/vendor/dbus/COPYING",
+      "sha256": "e61807cd1c32ff4e7bd5b4b61dd21997c6dc5642cf19316124fe38d50e1f9fa3",
+      "bytes": 29175,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "vendor/dbus/cmake/modules/COPYING-CMAKE-SCRIPTS",
+      "path": "texts/cargo-libdbus-sys-0.2.7-c19b7c6f/vendor/dbus/cmake/modules/COPYING-CMAKE-SCRIPTS",
+      "sha256": "c666ec2313dba24523ccad88f4c04ea4b24fad6545263a35b1d4ab2b08efe50a",
+      "bytes": 1326,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/diwic/dbus-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

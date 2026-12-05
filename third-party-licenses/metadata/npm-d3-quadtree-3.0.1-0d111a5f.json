@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-quadtree-3.0.1-0d111a5f",
+  "ecosystem": "npm",
+  "name": "d3-quadtree",
+  "version": "3.0.1",
+  "location": "node_modules/d3-quadtree",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-quadtree/-/d3-quadtree-3.0.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-quadtree/-/d3-quadtree-3.0.1.tgz",
+  "integrity": "sha512-04xDrxQTDTCFwP5H6hRhsRcb9xxv2RzkcsygFzmkSIOJy3PeRJP7sNk3VRIbKXcog561P9oU0/rVH6vDROAgUw==",
+  "lockIdentity": "sha512-04xDrxQTDTCFwP5H6hRhsRcb9xxv2RzkcsygFzmkSIOJy3PeRJP7sNk3VRIbKXcog561P9oU0/rVH6vDROAgUw==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-quadtree-3.0.1-0d111a5f/package.json",
+      "sha256": "33a6359ba16b818144a5a99f598f791564995b4dc7a059eb4a22796c49861091",
+      "bytes": 1583,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-quadtree-3.0.1-0d111a5f/LICENSE",
+      "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-quadtree.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

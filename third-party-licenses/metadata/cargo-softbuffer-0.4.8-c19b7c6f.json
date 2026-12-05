@@ -1,0 +1,52 @@
+{
+  "id": "cargo-softbuffer-0.4.8-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "softbuffer",
+  "version": "0.4.8",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/softbuffer/softbuffer-0.4.8.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-softbuffer-0.4.8-c19b7c6f/Cargo.toml",
+      "sha256": "03d0b7990233f36fdd8f9f03fb8c463a212f2da2d00d47699d9318e59c7cb385",
+      "bytes": 7241,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-softbuffer-0.4.8-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c357c3725c9fd040e08ff942cda96ec6fc70a69b7477e2af718e5e70e8d9354a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-softbuffer-0.4.8-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4",
+      "bytes": 11312,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-softbuffer-0.4.8-c19b7c6f/LICENSE-MIT",
+      "sha256": "0463bfa47d6d763d8c824333efb0e6d6df3946c13c3b077c78ed9f23ca50d0f2",
+      "bytes": 1056,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-windowing/softbuffer",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

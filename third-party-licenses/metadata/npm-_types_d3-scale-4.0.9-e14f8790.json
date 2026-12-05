@@ -1,0 +1,69 @@
+{
+  "id": "npm-_types_d3-scale-4.0.9-e14f8790",
+  "ecosystem": "npm",
+  "name": "@types/d3-scale",
+  "version": "4.0.9",
+  "location": "node_modules/@types/d3-scale",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/d3-scale/-/d3-scale-4.0.9.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/d3-scale/-/d3-scale-4.0.9.tgz",
+  "integrity": "sha512-dLmtwB8zkAeO/juAMfnV+sItKjlsw2lKdZVVy6LRr0cBmegxSABiLEpGVmSJJ8O08i4+sGR6qQtb6WtuwJdvVw==",
+  "lockIdentity": "sha512-dLmtwB8zkAeO/juAMfnV+sItKjlsw2lKdZVVy6LRr0cBmegxSABiLEpGVmSJJ8O08i4+sGR6qQtb6WtuwJdvVw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_d3-scale-4.0.9-e14f8790/package.json",
+      "sha256": "190c9e78aa278d267bed85d1a67e3d88d9bc98e27002dc2fa7d7b8d5254f6261",
+      "bytes": 1615,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_d3-scale-4.0.9-e14f8790/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Tom Wanzek",
+        "githubUsername": "tomwanzek",
+        "url": "https://github.com/tomwanzek"
+      },
+      {
+        "name": "Alex Ford",
+        "githubUsername": "gustavderdrache",
+        "url": "https://github.com/gustavderdrache"
+      },
+      {
+        "name": "Boris Yankov",
+        "githubUsername": "borisyankov",
+        "url": "https://github.com/borisyankov"
+      },
+      {
+        "name": "denisname",
+        "githubUsername": "denisname",
+        "url": "https://github.com/denisname"
+      },
+      {
+        "name": "rulonder",
+        "githubUsername": "rulonder",
+        "url": "https://github.com/rulonder"
+      },
+      {
+        "name": "Nathan Bierema",
+        "githubUsername": "Methuselah96",
+        "url": "https://github.com/Methuselah96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

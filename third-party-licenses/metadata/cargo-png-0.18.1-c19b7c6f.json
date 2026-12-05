@@ -1,0 +1,52 @@
+{
+  "id": "cargo-png-0.18.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "png",
+  "version": "0.18.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/png/png-0.18.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-png-0.18.1-c19b7c6f/Cargo.toml",
+      "sha256": "642c5d3c2bf538404cf1d5c4aac254d033e0854af844610435fd13e910bf93aa",
+      "bytes": 2607,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-png-0.18.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "8773db20f33df731c5464d83badcfd31e799f11384d0fc0bab063950fb8d077a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-png-0.18.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-png-0.18.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652",
+      "bytes": 1048,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/image-rs/image-png",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

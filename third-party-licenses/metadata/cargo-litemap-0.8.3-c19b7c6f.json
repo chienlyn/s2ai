@@ -1,0 +1,45 @@
+{
+  "id": "cargo-litemap-0.8.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "litemap",
+  "version": "0.8.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/litemap/litemap-0.8.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-litemap-0.8.3-c19b7c6f/Cargo.toml",
+      "sha256": "0cc7f82691b669873f759afd43bc2c9387088bfb973ad6037decce4d94f31fe3",
+      "bytes": 4415,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-litemap-0.8.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "9ace0672f621c1c5153c4e61577f21145afd59a7c76ab88dcb18b05648403057",
+      "bytes": 107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-litemap-0.8.3-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

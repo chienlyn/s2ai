@@ -1,0 +1,45 @@
+{
+  "id": "cargo-javascriptcore-rs-sys-1.1.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "javascriptcore-rs-sys",
+  "version": "1.1.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "af1be78d14ffa4b75b66df31840478fef72b51f8c2465d4ca7c194da9f7a5124",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/javascriptcore-rs-sys/javascriptcore-rs-sys-1.1.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#af1be78d14ffa4b75b66df31840478fef72b51f8c2465d4ca7c194da9f7a5124",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-javascriptcore-rs-sys-1.1.1-c19b7c6f/Cargo.toml",
+      "sha256": "83edcefbf4919fab952792eaa7fa5b38f464c99891832c7f031a8d3b4d776279",
+      "bytes": 1640,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-javascriptcore-rs-sys-1.1.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "227e3aa230a1a87bdb973a97df29ab8367e3bb67edaa6504ef625f1773b3f0ec",
+      "bytes": 97,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-javascriptcore-rs-sys-1.1.1-c19b7c6f/LICENSE",
+      "sha256": "7ade43ec5e1a5e43000aa871d290dff4c0e9e2e16b7f6bea2ecf091e3d056d31",
+      "bytes": 1104,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tauri-apps/javascriptcore-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

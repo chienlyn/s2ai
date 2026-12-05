@@ -1,0 +1,59 @@
+{
+  "id": "cargo-core-graphics-0.25.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "core-graphics",
+  "version": "0.25.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "064badf302c3194842cf2c5d61f56cc88e54a759313879cdf03abdd27d0c3b97",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/core-graphics/core-graphics-0.25.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#064badf302c3194842cf2c5d61f56cc88e54a759313879cdf03abdd27d0c3b97",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-core-graphics-0.25.0-c19b7c6f/Cargo.toml",
+      "sha256": "1cc89412328b0f68b357b4db86204a70b4742eaadd1adc74c052c26747e4c996",
+      "bytes": 1916,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-core-graphics-0.25.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "07c7107282a32a7c072b94b9d57dcb6f4a4c26d01a521756c66ca9e719bb1080",
+      "bytes": 107,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-core-graphics-0.25.0-c19b7c6f/COPYRIGHT",
+      "sha256": "ec82b96487e9e778ee610c7ab245162464782cfa1f555c2299333f8dbe5c036a",
+      "bytes": 321,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-core-graphics-0.25.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-core-graphics-0.25.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3",
+      "bytes": 1067,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/core-foundation-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

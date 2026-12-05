@@ -1,0 +1,59 @@
+{
+  "id": "cargo-tinyvec-1.13.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tinyvec",
+  "version": "1.13.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tinyvec/tinyvec-1.13.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
+  "license": "Zlib OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tinyvec-1.13.3-c19b7c6f/Cargo.toml",
+      "sha256": "431976069fdb12e129521aa4c5c09d225d80a84afe678130d41bdd51ec361688",
+      "bytes": 3345,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tinyvec-1.13.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "c8e96a9b5d44cd228ef3ac8533a4481849209d7199751a7aa53761731a00120e",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE.md",
+      "path": "texts/cargo-tinyvec-1.13.3-c19b7c6f/LICENSE-APACHE.md",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT.md",
+      "path": "texts/cargo-tinyvec-1.13.3-c19b7c6f/LICENSE-MIT.md",
+      "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc",
+      "bytes": 1023,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-ZLIB.md",
+      "path": "texts/cargo-tinyvec-1.13.3-c19b7c6f/LICENSE-ZLIB.md",
+      "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
+      "bytes": 851,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Lokathor/tinyvec",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

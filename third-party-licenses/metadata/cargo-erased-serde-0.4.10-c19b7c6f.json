@@ -1,0 +1,52 @@
+{
+  "id": "cargo-erased-serde-0.4.10-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "erased-serde",
+  "version": "0.4.10",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d2add8a07dd6a8d93ff627029c51de145e12686fbc36ecb298ac22e74cf02dec",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/erased-serde/erased-serde-0.4.10.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d2add8a07dd6a8d93ff627029c51de145e12686fbc36ecb298ac22e74cf02dec",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-erased-serde-0.4.10-c19b7c6f/Cargo.toml",
+      "sha256": "395a9ba80882d4bb05b52745e44ec0ee741ea009ff9591f4afa0419a79657c3c",
+      "bytes": 2355,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-erased-serde-0.4.10-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "34052281262c1b3682cfa6a4b741caf9441974e39ef86ba7e56eed72eda9cc2d",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-erased-serde-0.4.10-c19b7c6f/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-erased-serde-0.4.10-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dtolnay/erased-serde",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

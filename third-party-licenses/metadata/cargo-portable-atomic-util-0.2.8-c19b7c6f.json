@@ -1,0 +1,52 @@
+{
+  "id": "cargo-portable-atomic-util-0.2.8-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "portable-atomic-util",
+  "version": "0.2.8",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/portable-atomic-util/portable-atomic-util-0.2.8.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-portable-atomic-util-0.2.8-c19b7c6f/Cargo.toml",
+      "sha256": "27d857892513acbb2bf4b615991822388d3b30c568a677d50ad031735517517c",
+      "bytes": 3833,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-portable-atomic-util-0.2.8-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e9278cb1e885b33991c4957e2c8691e61317cdd21da8c770f46cb9ea32716aed",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-portable-atomic-util-0.2.8-c19b7c6f/LICENSE-APACHE",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-portable-atomic-util-0.2.8-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/taiki-e/portable-atomic-util",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

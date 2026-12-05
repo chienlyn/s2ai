@@ -1,0 +1,52 @@
+{
+  "id": "cargo-glib-macros-0.18.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "glib-macros",
+  "version": "0.18.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "0bb0228f477c0900c880fd78c8759b95c7636dbd7842707f49e132378aa2acdc",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/glib-macros/glib-macros-0.18.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#0bb0228f477c0900c880fd78c8759b95c7636dbd7842707f49e132378aa2acdc",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-glib-macros-0.18.5-c19b7c6f/Cargo.toml",
+      "sha256": "1d7cd2a7224a56fed7c8865d76e4837aaad9daabc0b80a2387c0047fe59bc3e3",
+      "bytes": 1352,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-glib-macros-0.18.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5944e042d440f2f877f71f0858a3c9fdcb2f36ba403f7f58df79d9d0951f25cd",
+      "bytes": 105,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-glib-macros-0.18.5-c19b7c6f/COPYRIGHT",
+      "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
+      "bytes": 651,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-glib-macros-0.18.5-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk-rs-core",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

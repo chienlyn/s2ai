@@ -1,0 +1,45 @@
+{
+  "id": "cargo-gethostname-1.1.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "gethostname",
+  "version": "1.1.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/gethostname/gethostname-1.1.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-gethostname-1.1.0-c19b7c6f/Cargo.toml",
+      "sha256": "ba6afa95445a0e7ad1d0f8e2d79829574b241dea77581bed9128fe1f0fb2ae3d",
+      "bytes": 1984,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-gethostname-1.1.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "fc2cbe0f190769d3b8da6b08628e69c8c401ec527d2368f35d814153a2091452",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-gethostname-1.1.0-c19b7c6f/LICENSE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://codeberg.org/swsnr/gethostname.rs.git",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

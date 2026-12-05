@@ -1,0 +1,52 @@
+{
+  "id": "cargo-tiff-0.11.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tiff",
+  "version": "0.11.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b63feaf3343d35b6ca4d50483f94843803b0f51634937cc2ec519fc32232bc52",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tiff/tiff-0.11.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b63feaf3343d35b6ca4d50483f94843803b0f51634937cc2ec519fc32232bc52",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tiff-0.11.3-c19b7c6f/Cargo.toml",
+      "sha256": "23e41bed42487a7cf94160b99e7e40fe572a06c5e7702366bcf9bf3421f91c96",
+      "bytes": 2696,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tiff-0.11.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "0438c9ded8721b16dce59dea888c802c46339c38a04048503fccd36871e4c22d",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tiff-0.11.3-c19b7c6f/LICENSE",
+      "sha256": "20c097d0de27e2adc179140a3d542091951a030699c7e1c78655f2a2d08d4e3e",
+      "bytes": 1073,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "tests/COPYRIGHT",
+      "path": "texts/cargo-tiff-0.11.3-c19b7c6f/tests/COPYRIGHT",
+      "sha256": "c6d1d56bb6e2fe4f0aed4aa8553261dd65247db6db50c87c9e9f3fbe095e2202",
+      "bytes": 513,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/image-rs/image-tiff",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

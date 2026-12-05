@@ -1,0 +1,45 @@
+{
+  "id": "cargo-foldhash-0.2.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "foldhash",
+  "version": "0.2.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/foldhash/foldhash-0.2.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+  "license": "Zlib",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-foldhash-0.2.0-c19b7c6f/Cargo.toml",
+      "sha256": "0a76cc29da1c33f4bdb505f5828ecdc20859c4cb9faa402e000f5f10511a27cc",
+      "bytes": 1551,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-foldhash-0.2.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5fe3916c8cc3fa6dab42352cec91217e071ece146a4c10d38b8c608de2d2925d",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-foldhash-0.2.0-c19b7c6f/LICENSE",
+      "sha256": "b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744",
+      "bytes": 856,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/orlp/foldhash",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

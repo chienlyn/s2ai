@@ -1,0 +1,45 @@
+{
+  "id": "cargo-new_debug_unreachable-1.0.6-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "new_debug_unreachable",
+  "version": "1.0.6",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/new_debug_unreachable/new_debug_unreachable-1.0.6.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-new_debug_unreachable-1.0.6-c19b7c6f/Cargo.toml",
+      "sha256": "c89bebeeaf164811c20eca172f592e26a1d21d8d91b3c9a367ad745015eb78e2",
+      "bytes": 1056,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-new_debug_unreachable-1.0.6-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "6786bdb6b634c67c60a14a18d6ea40add943b29ed483bb9e2693b22e28af18d1",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-new_debug_unreachable-1.0.6-c19b7c6f/LICENSE-MIT",
+      "sha256": "f7715d38a3fa1b4ac97c5729740752505a39cb92ee83ab5b102aeb5eaa7cdea4",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mbrubeck/rust-debug-unreachable",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

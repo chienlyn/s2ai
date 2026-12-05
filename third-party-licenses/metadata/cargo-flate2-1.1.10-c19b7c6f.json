@@ -1,0 +1,52 @@
+{
+  "id": "cargo-flate2-1.1.10-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "flate2",
+  "version": "1.1.10",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/flate2/flate2-1.1.10.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-flate2-1.1.10-c19b7c6f/Cargo.toml",
+      "sha256": "1365f28dd7ad9f83ebcc9afd545d7cdcedb284bf6e059081b0e1d1847ce6a94e",
+      "bytes": 5101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-flate2-1.1.10-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e795bbfec4d73750ebdcfffeaf8d464a91b6bd7c92c9a271253976bce7b766d9",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-flate2-1.1.10-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-flate2-1.1.10-c19b7c6f/LICENSE-MIT",
+      "sha256": "025436edff4cfcdde17a5811fdea78892d8482efd1abdec5a17872d07a4f2112",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-lang/flate2-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

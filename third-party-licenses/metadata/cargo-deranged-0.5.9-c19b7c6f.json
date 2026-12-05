@@ -1,0 +1,52 @@
+{
+  "id": "cargo-deranged-0.5.9-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "deranged",
+  "version": "0.5.9",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/deranged/deranged-0.5.9.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-deranged-0.5.9-c19b7c6f/Cargo.toml",
+      "sha256": "8604c48d0f13a96386d4ef94448d295c64a1639a9a6352b3a060bc00da5bc011",
+      "bytes": 4830,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-deranged-0.5.9-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "582f982e585f046c250af87b92c109e048650dac12d1a672667e677c25b4485b",
+      "bytes": 102,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-Apache",
+      "path": "texts/cargo-deranged-0.5.9-c19b7c6f/LICENSE-Apache",
+      "sha256": "edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376",
+      "bytes": 11349,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-deranged-0.5.9-c19b7c6f/LICENSE-MIT",
+      "sha256": "231c837c45eb53f108fb48929e488965bc4fcc14e9ea21d35f50e6b99d98685b",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/jhpratt/deranged",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

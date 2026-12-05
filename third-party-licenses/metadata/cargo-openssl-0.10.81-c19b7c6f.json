@@ -1,0 +1,52 @@
+{
+  "id": "cargo-openssl-0.10.81-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "openssl",
+  "version": "0.10.81",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "77823a27f0babb03091cb9ed9ef80af3b39dbc82f97e8fa530374b7dafd87a45",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/openssl/openssl-0.10.81.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#77823a27f0babb03091cb9ed9ef80af3b39dbc82f97e8fa530374b7dafd87a45",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-openssl-0.10.81-c19b7c6f/Cargo.toml",
+      "sha256": "f78aa73885313fec152f91a20a2c96c6380d61f1bb81ff316c406b5e2edfbf47",
+      "bytes": 1623,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-openssl-0.10.81-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "01e117ca65e5a2794af82da5b6f07cd2637c444bb36bd69a36f44e2dbfaafde8",
+      "bytes": 101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-openssl-0.10.81-c19b7c6f/LICENSE",
+      "sha256": "f3d4287b4a21c5176fea2f9bd4ae800696004e2fb8e05cbc818be513f188a941",
+      "bytes": 618,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-openssl-0.10.81-c19b7c6f/LICENSE-APACHE",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+      "bytes": 11358,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rust-openssl/rust-openssl",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

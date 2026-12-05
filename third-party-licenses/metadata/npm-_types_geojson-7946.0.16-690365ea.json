@@ -1,0 +1,64 @@
+{
+  "id": "npm-_types_geojson-7946.0.16-690365ea",
+  "ecosystem": "npm",
+  "name": "@types/geojson",
+  "version": "7946.0.16",
+  "location": "node_modules/@types/geojson",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@types/geojson/-/geojson-7946.0.16.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@types/geojson/-/geojson-7946.0.16.tgz",
+  "integrity": "sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==",
+  "lockIdentity": "sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_types_geojson-7946.0.16-690365ea/package.json",
+      "sha256": "488a70ed7c01bc30ceb90f667a141e80c4a7d31ee805d8d7d4498f82b014a522",
+      "bytes": 1414,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_types_geojson-7946.0.16-690365ea/LICENSE",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Jacob Bruun",
+        "githubUsername": "cobster",
+        "url": "https://github.com/cobster"
+      },
+      {
+        "name": "Arne Schubert",
+        "githubUsername": "atd-schubert",
+        "url": "https://github.com/atd-schubert"
+      },
+      {
+        "name": "Jeff Jacobson",
+        "githubUsername": "JeffJacobson",
+        "url": "https://github.com/JeffJacobson"
+      },
+      {
+        "name": "Ilia Choly",
+        "githubUsername": "icholy",
+        "url": "https://github.com/icholy"
+      },
+      {
+        "name": "Dan Vanderkam",
+        "githubUsername": "danvk",
+        "url": "https://github.com/danvk"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

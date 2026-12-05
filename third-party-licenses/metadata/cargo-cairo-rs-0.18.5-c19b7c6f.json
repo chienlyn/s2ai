@@ -1,0 +1,52 @@
+{
+  "id": "cargo-cairo-rs-0.18.5-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "cairo-rs",
+  "version": "0.18.5",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8ca26ef0159422fb77631dc9d17b102f253b876fe1586b03b803e63a309b4ee2",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/cairo-rs/cairo-rs-0.18.5.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8ca26ef0159422fb77631dc9d17b102f253b876fe1586b03b803e63a309b4ee2",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-cairo-rs-0.18.5-c19b7c6f/Cargo.toml",
+      "sha256": "11cc6d56411ec5a4534c9ae2278623898a7055cc4e03fb364193d33bd29b6847",
+      "bytes": 1908,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-cairo-rs-0.18.5-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "eb14dbd443fd35f43110e5e709e3651609575ff98f0dc90f7d0fe8d59495daab",
+      "bytes": 99,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-cairo-rs-0.18.5-c19b7c6f/COPYRIGHT",
+      "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d",
+      "bytes": 651,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-cairo-rs-0.18.5-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk-rs-core",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

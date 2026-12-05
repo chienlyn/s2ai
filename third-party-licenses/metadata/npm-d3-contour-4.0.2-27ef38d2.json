@@ -1,0 +1,41 @@
+{
+  "id": "npm-d3-contour-4.0.2-27ef38d2",
+  "ecosystem": "npm",
+  "name": "d3-contour",
+  "version": "4.0.2",
+  "location": "node_modules/d3-contour",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/d3-contour/-/d3-contour-4.0.2.tgz",
+  "archiveUrl": "https://registry.npmjs.org/d3-contour/-/d3-contour-4.0.2.tgz",
+  "integrity": "sha512-4EzFTRIikzs47RGmdxbeUvLWtGedDUNkTcmzoeyg4sP/dvCexO47AaQL7VKy/gul85TOxw+IBgA8US2xwbToNA==",
+  "lockIdentity": "sha512-4EzFTRIikzs47RGmdxbeUvLWtGedDUNkTcmzoeyg4sP/dvCexO47AaQL7VKy/gul85TOxw+IBgA8US2xwbToNA==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-d3-contour-4.0.2-27ef38d2/package.json",
+      "sha256": "083a62853a155014fef0b29b6b5593615a401f7623879416ec451c14e7ab437b",
+      "bytes": 1971,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-d3-contour-4.0.2-27ef38d2/LICENSE",
+      "sha256": "e51cba0e4fa1d8c078e15319868f2b90188f413f9ce9dac1043b62db32901e93",
+      "bytes": 731,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/d3/d3-contour.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Mike Bostock",
+      "url": "http://bost.ocks.org/mike"
+    },
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

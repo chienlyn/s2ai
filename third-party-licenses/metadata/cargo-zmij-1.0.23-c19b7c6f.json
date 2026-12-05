@@ -1,0 +1,45 @@
+{
+  "id": "cargo-zmij-1.0.23-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "zmij",
+  "version": "1.0.23",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/zmij/zmij-1.0.23.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-zmij-1.0.23-c19b7c6f/Cargo.toml",
+      "sha256": "b31420c7a806fae5b9ea2438dd4cbb99dcb3a22da67697fdf2776cc44a69527e",
+      "bytes": 1952,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-zmij-1.0.23-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "97a320dc3ca5574ec142d18738f57ffb627cf2751f373a98251db59e7a104ca1",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-zmij-1.0.23-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dtolnay/zmij",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

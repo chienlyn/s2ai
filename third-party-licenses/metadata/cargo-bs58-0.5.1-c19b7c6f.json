@@ -1,0 +1,52 @@
+{
+  "id": "cargo-bs58-0.5.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "bs58",
+  "version": "0.5.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "bf88ba1141d185c399bee5288d850d63b8369520c1eafc32a0430b5b6c287bf4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/bs58/bs58-0.5.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#bf88ba1141d185c399bee5288d850d63b8369520c1eafc32a0430b5b6c287bf4",
+  "license": "MIT/Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-bs58-0.5.1-c19b7c6f/Cargo.toml",
+      "sha256": "7e4aba10d4e35a34cf3d94ec1fbf4af0ebaf1c37f054cf3915f09d9b7492e411",
+      "bytes": 1583,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-bs58-0.5.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "80a7969e619b9998d4ea4c36cc8e45211321f8d8c801fa7becd57063828aaceb",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-bs58-0.5.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-bs58-0.5.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "42d3bf7e7d4d49d72c0555d14ed99c3ee7ce9ce3cbffbc38bbafe8c103f50969",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Nullus157/bs58-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

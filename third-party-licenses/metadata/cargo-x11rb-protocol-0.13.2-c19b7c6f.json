@@ -1,0 +1,52 @@
+{
+  "id": "cargo-x11rb-protocol-0.13.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "x11rb-protocol",
+  "version": "0.13.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/x11rb-protocol/x11rb-protocol-0.13.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-x11rb-protocol-0.13.2-c19b7c6f/Cargo.toml",
+      "sha256": "89bc37314b825a5cd4df3f2a9d8815b73b6047ecd00a2dd9d059ec11afc97a39",
+      "bytes": 2459,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-x11rb-protocol-0.13.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "8ec19fd81be0b90c592d6339b9ef0271969d7780e5443d99a162103744ff3fee",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-x11rb-protocol-0.13.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-x11rb-protocol-0.13.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "a72561f47c1f665535930f606739d9098a6186802d5e2e8ec491faf00f4add5b",
+      "bytes": 1058,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/psychon/x11rb",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

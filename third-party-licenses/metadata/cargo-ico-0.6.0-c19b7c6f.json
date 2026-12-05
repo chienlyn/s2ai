@@ -1,0 +1,44 @@
+{
+  "id": "cargo-ico-0.6.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "ico",
+  "version": "0.6.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "d75e94d66081e4d8dcd098bd8dc5254800fea14a26389b298410158d834de167",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/ico/ico-0.6.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#d75e94d66081e4d8dcd098bd8dc5254800fea14a26389b298410158d834de167",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-ico-0.6.0-c19b7c6f/Cargo.toml",
+      "sha256": "e56b2d913fb6b049a7492f5c10e9d1d91a7c5100f960cba68a97c480622aafff",
+      "bytes": 1290,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-ico-0.6.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "38a87ba182b4550418f44fa2ba1e3ae1c570d7c0ca4a4ea5aa2cd83eadc58f20",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-ico-0.6.0-c19b7c6f/LICENSE",
+      "sha256": "41ca90213441b294e7517d5858f0cc85bc12e19ec044001b45bc213de461d33b",
+      "bytes": 1074,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mdsteele/rust-ico",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

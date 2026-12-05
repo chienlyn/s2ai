@@ -1,0 +1,52 @@
+{
+  "id": "cargo-html5ever-0.39.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "html5ever",
+  "version": "0.39.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "46a1761807faccc9a19e86944bbf40610014066306f96edcdedc2fb714bcb7b8",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/html5ever/html5ever-0.39.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#46a1761807faccc9a19e86944bbf40610014066306f96edcdedc2fb714bcb7b8",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-html5ever-0.39.0-c19b7c6f/Cargo.toml",
+      "sha256": "fdd4c475861e3761a4a73e7ef08f310950032579628fd0b488000a47b9d8b834",
+      "bytes": 1813,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-html5ever-0.39.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a03b7c5471f16270b26a7701138fa249adc598c862eaf34b6504387f03d9ff64",
+      "bytes": 103,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-html5ever-0.39.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-html5ever-0.39.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3",
+      "bytes": 1076,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/html5ever",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

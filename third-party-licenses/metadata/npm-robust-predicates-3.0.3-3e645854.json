@@ -1,0 +1,38 @@
+{
+  "id": "npm-robust-predicates-3.0.3-3e645854",
+  "ecosystem": "npm",
+  "name": "robust-predicates",
+  "version": "3.0.3",
+  "location": "node_modules/robust-predicates",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/robust-predicates/-/robust-predicates-3.0.3.tgz",
+  "archiveUrl": "https://registry.npmjs.org/robust-predicates/-/robust-predicates-3.0.3.tgz",
+  "integrity": "sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==",
+  "lockIdentity": "sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==",
+  "license": "Unlicense",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-robust-predicates-3.0.3-3e645854/package.json",
+      "sha256": "55881c0db678074120592e7de7cc2418c265e2ec6cbb51f9c02794db2ee20813",
+      "bytes": 1166,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-robust-predicates-3.0.3-3e645854/LICENSE",
+      "sha256": "88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd",
+      "bytes": 1210,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mourner/robust-predicates.git",
+  "attributionMetadata": {
+    "author": "Vladimir Agafonkin",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

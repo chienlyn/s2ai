@@ -1,0 +1,45 @@
+{
+  "id": "cargo-gtk-sys-0.18.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "gtk-sys",
+  "version": "0.18.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8f29a1c21c59553eb7dd40e918be54dccd60c52b049b75119d5d96ce6b624414",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/gtk-sys/gtk-sys-0.18.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8f29a1c21c59553eb7dd40e918be54dccd60c52b049b75119d5d96ce6b624414",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-gtk-sys-0.18.2-c19b7c6f/Cargo.toml",
+      "sha256": "64dc813d5dd2e54bb1ef983f72ffa580924ba6a1cdc4695ba699e97f031d6abe",
+      "bytes": 2514,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-gtk-sys-0.18.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "85bd211ee249e484447aebbf077a61fe11639cf7194f9ed079ad85ae055d4b16",
+      "bytes": 120,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-gtk-sys-0.18.2-c19b7c6f/LICENSE",
+      "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb",
+      "bytes": 1024,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/gtk-rs/gtk3-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

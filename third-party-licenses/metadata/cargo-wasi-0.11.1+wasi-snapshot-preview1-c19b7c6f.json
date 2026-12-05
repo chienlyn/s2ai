@@ -1,0 +1,59 @@
+{
+  "id": "cargo-wasi-0.11.1+wasi-snapshot-preview1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "wasi",
+  "version": "0.11.1+wasi-snapshot-preview1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/wasi/wasi-0.11.1+wasi-snapshot-preview1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b",
+  "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-wasi-0.11.1+wasi-snapshot-preview1-c19b7c6f/Cargo.toml",
+      "sha256": "25915be68a3057b798a4a6d4e5ceef36047e03bf0353d3f2a99236cd23e410db",
+      "bytes": 1386,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-wasi-0.11.1+wasi-snapshot-preview1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b2c5f16e5b4198d61e6519a851db5a454cc42a31be3fe63f76a0dbd982683418",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-wasi-0.11.1+wasi-snapshot-preview1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "path": "texts/cargo-wasi-0.11.1+wasi-snapshot-preview1-c19b7c6f/LICENSE-Apache-2.0_WITH_LLVM-exception",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "bytes": 12243,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-wasi-0.11.1+wasi-snapshot-preview1-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/bytecodealliance/wasi",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "cargo-writeable-0.6.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "writeable",
+  "version": "0.6.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/writeable/writeable-0.6.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-writeable-0.6.4-c19b7c6f/Cargo.toml",
+      "sha256": "fb3b4d69110d0714243299545a6c3fb79c714673b7279768c0bd8227c4c2a6ee",
+      "bytes": 3169,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-writeable-0.6.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "296be8bc4440997c5f26a92b78c49739930677b7bbeb4499024baefce4dea560",
+      "bytes": 109,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-writeable-0.6.4-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

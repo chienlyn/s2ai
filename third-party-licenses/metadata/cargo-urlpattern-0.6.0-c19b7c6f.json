@@ -1,0 +1,45 @@
+{
+  "id": "cargo-urlpattern-0.6.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "urlpattern",
+  "version": "0.6.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "df16f50ef4cc145211879a3867ba757076b25dfee812040dcb0658bd9ae7904b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/urlpattern/urlpattern-0.6.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#df16f50ef4cc145211879a3867ba757076b25dfee812040dcb0658bd9ae7904b",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-urlpattern-0.6.0-c19b7c6f/Cargo.toml",
+      "sha256": "7e87cbff731a3807ebe6cd20283af40b51b8b55954bb13e74b9317a31e86a5f7",
+      "bytes": 1312,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-urlpattern-0.6.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f7828f05a79f15174af195cd2d4f4f0b895d62db6e2b94c349ed683f71a1e373",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-urlpattern-0.6.0-c19b7c6f/LICENSE",
+      "sha256": "5cf1c9dc617e4cad7fa03181ff893601ad5243aa3be527ef39034e1cd6377676",
+      "bytes": 1073,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/denoland/rust-urlpattern",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

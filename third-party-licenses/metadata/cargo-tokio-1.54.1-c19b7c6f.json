@@ -1,0 +1,44 @@
+{
+  "id": "cargo-tokio-1.54.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tokio",
+  "version": "1.54.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tokio/tokio-1.54.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tokio-1.54.1-c19b7c6f/Cargo.toml",
+      "sha256": "9a8189f0dc5320ae7c66786d6414b5650fcf1b1deab634135d2306bdc28d34ec",
+      "bytes": 18746,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tokio-1.54.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "cc99d07c2ac3a04b5b04e728ea33e2a18aa16bee452cab29afa22210140b5ba5",
+      "bytes": 99,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tokio-1.54.1-c19b7c6f/LICENSE",
+      "sha256": "253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552",
+      "bytes": 1070,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tokio-rs/tokio",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

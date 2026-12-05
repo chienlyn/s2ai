@@ -1,0 +1,45 @@
+{
+  "id": "cargo-strsim-0.11.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "strsim",
+  "version": "0.11.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/strsim/strsim-0.11.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-strsim-0.11.1-c19b7c6f/Cargo.toml",
+      "sha256": "e74cc8f9ab1f8680c26aebab519e3fbda7521eebd1e8fdcebdfc2e1bf138a875",
+      "bytes": 1144,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-strsim-0.11.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f1b4d455ec43c8d4dd906a420bc9d9337c85ab879116266517cb95b2a5255bbc",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-strsim-0.11.1-c19b7c6f/LICENSE",
+      "sha256": "1e697ce8d21401fbf1bddd9b5c3fd4c4c79ae1e3bdf51f81761c85e11d5a89cd",
+      "bytes": 1166,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/rapidfuzz/strsim-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-proc-macro-crate-1.3.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "proc-macro-crate",
+  "version": "1.3.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7f4c021e1093a56626774e81216a4ce732a735e5bad4868a03f3ed65ca0c3919",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/proc-macro-crate/proc-macro-crate-1.3.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7f4c021e1093a56626774e81216a4ce732a735e5bad4868a03f3ed65ca0c3919",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-proc-macro-crate-1.3.1-c19b7c6f/Cargo.toml",
+      "sha256": "89b6a468c16c6c8d2e5fd40a90f22e582556c6316603f5a8dff0892a403a3bec",
+      "bytes": 1213,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-proc-macro-crate-1.3.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e50753c9354e8b9e93acb6ed3c39521187b1f7abc12e456844094b6be0e619b2",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-proc-macro-crate-1.3.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb",
+      "bytes": 10860,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-proc-macro-crate-1.3.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/bkchr/proc-macro-crate",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-cargo-cache"
+}

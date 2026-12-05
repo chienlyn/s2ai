@@ -1,0 +1,52 @@
+{
+  "id": "cargo-web-sys-0.3.106-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "web-sys",
+  "version": "0.3.106",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/web-sys/web-sys-0.3.106.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#88261b9deccee56594c11a3460c462c41f58d148598fe70ad77070126a68aba4",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-web-sys-0.3.106-c19b7c6f/Cargo.toml",
+      "sha256": "96caa0cf134f76c41d8f473b2a85276b896616baf14c298dcc588fbc83f31b8a",
+      "bytes": 60211,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-web-sys-0.3.106-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "73302b488b045865947410dcba0d299b1ec8ccbd67f52f8adb94a47134a36b50",
+      "bytes": 108,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-web-sys-0.3.106-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-web-sys-0.3.106-c19b7c6f/LICENSE-MIT",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/web-sys",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

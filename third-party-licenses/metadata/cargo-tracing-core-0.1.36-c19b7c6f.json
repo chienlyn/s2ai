@@ -1,0 +1,52 @@
+{
+  "id": "cargo-tracing-core-0.1.36-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tracing-core",
+  "version": "0.1.36",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tracing-core/tracing-core-0.1.36.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tracing-core-0.1.36-c19b7c6f/Cargo.toml",
+      "sha256": "610cf318865f1d349164f4420b53b49b2b3662b6938c2e730873371eb92e050e",
+      "bytes": 2140,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tracing-core-0.1.36-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "fc0c40fe943f71a6f07ff229f3ff2a972e1434b17b218c91311c6e1e821a77d6",
+      "bytes": 106,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tracing-core-0.1.36-c19b7c6f/LICENSE",
+      "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+      "bytes": 1062,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "src/spin/LICENSE",
+      "path": "texts/cargo-tracing-core-0.1.36-c19b7c6f/src/spin/LICENSE",
+      "sha256": "58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
+      "bytes": 1085,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tokio-rs/tracing",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

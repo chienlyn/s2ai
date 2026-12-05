@@ -1,0 +1,38 @@
+{
+  "id": "npm-delaunator-5.1.0-765ec8fd",
+  "ecosystem": "npm",
+  "name": "delaunator",
+  "version": "5.1.0",
+  "location": "node_modules/delaunator",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/delaunator/-/delaunator-5.1.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/delaunator/-/delaunator-5.1.0.tgz",
+  "integrity": "sha512-AGrQ4QSgssa1NGmWmLPqN5NY2KajF5MqxetNEO+o0n3ZwZZeTmt7bBnvzHWrmkZFxGgr4HdyFgelzgi06otLuQ==",
+  "lockIdentity": "sha512-AGrQ4QSgssa1NGmWmLPqN5NY2KajF5MqxetNEO+o0n3ZwZZeTmt7bBnvzHWrmkZFxGgr4HdyFgelzgi06otLuQ==",
+  "license": "ISC",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-delaunator-5.1.0-765ec8fd/package.json",
+      "sha256": "5b934aa3dc1e415e5e4f7cd60bc223b0782253e46fb42eff32cab8570c2e8bb5",
+      "bytes": 1334,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-delaunator-5.1.0-765ec8fd/LICENSE",
+      "sha256": "0b348fff56384b43dbb37593906904e56d0f9deb51eae590d4dc6d427fbf1808",
+      "bytes": 738,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mapbox/delaunator.git",
+  "attributionMetadata": {
+    "author": "Vladimir Agafonkin",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

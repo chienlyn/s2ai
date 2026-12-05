@@ -1,0 +1,59 @@
+{
+  "id": "cargo-atomic-waker-1.1.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "atomic-waker",
+  "version": "1.1.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/atomic-waker/atomic-waker-1.1.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-atomic-waker-1.1.2-c19b7c6f/Cargo.toml",
+      "sha256": "0bcc14ea808935bf632dfaa6746dce30e4fdfc0902e1320df8ab36763dc76250",
+      "bytes": 1297,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-atomic-waker-1.1.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ba25df7fe67f4ed9be7a620837fbf8ff435597ee5dfa276ceb8bf4701bc1b5dc",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-atomic-waker-1.1.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-atomic-waker-1.1.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "bytes": 1023,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-THIRD-PARTY",
+      "path": "texts/cargo-atomic-waker-1.1.2-c19b7c6f/LICENSE-THIRD-PARTY",
+      "sha256": "6226d0632e2e1a80c23597e964da9812ae193c535fe058154afb034e94167aa5",
+      "bytes": 1849,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/smol-rs/atomic-waker",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

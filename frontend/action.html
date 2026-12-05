@@ -1,0 +1,385 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title data-i18n="action.title">__PRODUCT_NAME__ · 动作</title>
+  <script src="i18n.js"></script>
+  <script src="i18n-messages.js"></script>
+  <link rel="stylesheet" href="markdown.css"/>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <script src="window-interactions.js"></script>
+  <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
+  <script src="markdown.js"></script>
+  <link rel="stylesheet" href="message-actions.css"/>
+  <script src="message-actions.js"></script>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; overflow:hidden; display:flex; flex-direction:column; height:100vh; color-scheme:light; }
+    .hdr { padding:5px 10px; border-bottom:1px solid #eee; font-size:12px; color:#888; display:flex; gap:6px; align-items:center; }
+    #aid { flex:1; min-width:0; color:#555; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hdr button, #status { flex:none; white-space:nowrap; }
+    .hdr button { width:26px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; }
+    .hdr button[hidden] { display:none; }
+    .hdr button svg { width:14px; height:14px; }
+    .body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; }
+    button { cursor:pointer; border:1px solid #ddd; background:#fff; color:#555; padding:5px 9px; border-radius:6px; font:inherit; font-size:12px; }
+    button:disabled { opacity:.4; cursor:default; }
+    .src { border-bottom:1px solid #eee; padding:6px 14px; font-size:12px; color:#777; }
+    .sel { max-height:100px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0; }
+    .m { margin-bottom:14px; } .user { white-space:pre-wrap; overflow-wrap:anywhere; background:#f0f0f4; padding:8px 12px; border-radius:10px; }
+    .in { display:flex; align-items:center; gap:8px; padding:10px 14px; border-top:1px solid #eee; }
+    textarea { flex:1; min-width:0; resize:none; max-height:120px; padding:8px 10px; border:1px solid #ddd; border-radius:8px; font:inherit; }
+    #send { background:#1f1f23; color:#fff; border-color:#1f1f23; }
+    #err { margin:8px 14px 0; padding:7px 10px; color:#cf1322; background:#fff1f0; border-radius:6px; font-size:12px; }
+    #status { color:#999; font-size:12px; }
+    #stage { min-width:0; max-width:45%; color:#8a8f99; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #status[data-state=completed] { color:#397451; }
+    #status[data-state=failed] { color:#b42332; }
+    #status[data-state=running], #status[data-state=stopping] { color:#5265ad; }
+    #action-status { display:flex; align-items:center; gap:10px; padding:4px 14px; border-top:1px solid #eee; font-size:12px; color:#777; user-select:none; }
+    #backend-info { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #task-panels { flex:none; max-height:35vh; overflow-y:auto; }
+    #briefing-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0; }
+    .execution summary { display:flex; align-items:baseline; gap:8px; cursor:pointer; }
+    .execution summary::before { content:'▸'; flex:none; }
+    .execution[open] summary::before { content:'▾'; }
+    .execution summary > span:first-of-type { flex:none; }
+    #tool-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#555; }
+    #execution-log { max-height:112px; overflow-y:auto; overflow-wrap:anywhere; padding-left:24px; margin:6px 0; }
+    #retrieval-text { max-height:140px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+    button.icon { width:34px; height:34px; padding:0; flex:none; align-items:center; justify-content:center; }
+    .hdr button.icon { width:26px; height:26px; }
+    button.icon:not([hidden]) { display:inline-flex; }
+    #pin[aria-pressed=true] { background:#e9ecf5; border-color:#b8c2dd; color:#334578; }
+    #pin[aria-pressed=true] .pin-head { fill:currentColor; }
+    button:focus-visible { outline:2px solid #5265ad; outline-offset:3px; }
+    #action-status { cursor:pointer; }
+    #action-status:focus-visible { outline:2px solid #5265ad; outline-offset:-2px; }
+    .src h4 { margin:6px 0; font-size:inherit; }
+    @media(max-width:400px) { .hdr { gap:6px; padding:8px; } }
+  </style>
+</head>
+<body>
+  <div class="hdr" data-tauri-drag-region>
+    <span id="aid" data-tauri-drag-region>…</span>
+    <span id="status" data-tauri-drag-region role="status" aria-live="polite"></span>
+    <span id="stage" role="status" aria-live="polite"></span>
+    <button id="stop" class="icon" hidden title="停止生成" aria-label="停止生成" onclick="stopPi()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <button id="copy" class="icon" title="复制" aria-label="复制" onclick="copyAnswer()" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    <button id="regen" class="icon" title="重新生成" aria-label="重新生成" onclick="regenerate()" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></svg></button>
+    <button id="pin" class="icon" title="置顶" aria-label="置顶" aria-pressed="false" onclick="togglePin()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="pin-head" d="M8 3h8l-1 7 3 3v2H6v-2l3-3-1-7z"/><path d="M12 15v6"/></svg></button>
+    <button class="icon" title="关闭" onclick="closeAction()" aria-label="关闭">✕</button>
+  </div>
+  <details class="src" id="src-panel" hidden><summary data-i18n="action.sourceContext">原文 / 上下文</summary><h4 data-i18n="common.source">原文</h4><div class="sel" id="sel"></div><section id="context-panel" hidden><h4><span data-i18n="common.context">上下文</span> <span id="context-source"></span></h4><div class="sel" id="context-text"></div></section></details>
+  <div id="task-panels">
+    <details class="src" id="briefing-panel" hidden><summary data-i18n="common.briefing">任务说明</summary><div id="briefing-text"></div></details>
+    <details class="src execution" id="execution-panel" hidden>
+      <summary><span data-i18n="common.records">执行记录</span><span id="tool-status" role="status" aria-live="polite" hidden></span></summary>
+      <ol id="execution-log" aria-label="本次任务执行记录" data-i18n-aria-label="action.records"></ol>
+      <p id="execution-empty" data-i18n="action.noRecords" hidden>暂无执行记录</p>
+      <p data-i18n="action.recentRecords">仅保留本轮最近 50 条记录</p>
+    </details>
+  </div>
+  <details class="src" id="retrieval-panel" hidden><summary data-i18n="action.retrieval">检索来源与结果</summary><div id="retrieval-text"></div></details>
+  <div id="err" role="alert" hidden></div>
+  <div class="body" id="out"></div>
+  <div id="action-status" role="button" tabindex="0" aria-controls="src-panel" aria-expanded="false" data-i18n-aria-label="action.statusControls" data-i18n-title="action.statusControls"><span id="backend-info"></span></div>
+  <div class="in">
+    <textarea id="inp" rows="2" aria-label="追问" aria-description="Enter 发送，Shift+Enter 换行" title="Enter 发送，Shift+Enter 换行" oninput="updateControls()" onkeydown="if(event.key==='Enter' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !event.isComposing){event.preventDefault();send()}"></textarea>
+    <button id="send" class="icon" title="发送" aria-label="发送" onclick="send()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></button>
+  </div>
+  <script>
+    const invoke = Modules.invoke;
+    const { listen } = window.__TAURI__.event;
+    const out = document.getElementById('out');
+    let item = null, sid = null, requestId = null, busy = false, curAssistant = null, piReady = false;
+    let pinned = false;
+    let appConfig = null, taskBusy = false, pendingAction = null;
+    const textLaunches = new Set();
+    let textLaunchStarting = false, lastError = '';
+    const messageTasks=MessageActions.mount({root:out,contentSelector:'.m',windowKind:'action',
+      getSessionId:()=>sid,getProfileId:()=>null,
+      getProfile:()=>item?.actionContext?.profile || appConfig?.promptProfiles.find(p=>p.id===appConfig.defaultProfileId) || appConfig?.promptProfiles[0],
+      getConfig:()=>appConfig,canRun:()=>!busy && Modules.permits(item?.actionContext),
+      onBusyChange:value=>{taskBusy=value;updateControls();if(!value && pendingAction){const next=pendingAction;pendingAction=null;activateAction(next)}}});
+    async function refreshConfig(){appConfig=await invoke('get_config')}
+    refreshConfig().catch(showError);listen('config-changed',()=>refreshConfig().catch(showError));
+    let executionState = '';
+    let progressStage = '', progressStart = 0, progressTimer = null;
+    let executionSequence = 0;
+    function renderStage() {
+      const el = document.getElementById('stage');
+      if (!busy) { el.textContent = ''; return; }
+      const secs = Math.floor((Date.now() - progressStart) / 1000);
+      const label = I18n.progress(progressStage);
+      el.textContent = (progressStage?.modelRound ? I18n.t('status.round',{round:I18n.number(progressStage.modelRound),label}) : label) + ' · ' + I18n.number(secs) + 's';
+    }
+    function progressBegin() { executionSequence = 0; progressStart = Date.now(); progressStage = ''; clearInterval(progressTimer); progressTimer = setInterval(renderStage, 500); renderStage(); }
+    function progressStop() { clearInterval(progressTimer); progressTimer = null; progressStage = ''; document.getElementById('stage').textContent = ''; }
+    const stateLabels={preparing:'status.preparing',running:'status.running',stopping:'status.stopping',completed:'status.completed',stopped:'status.stopped',failed:'status.failed'};
+    function cliAction(){return Extensions.cliAction(item?.actionContext)}
+    /* @pro-slot action-pro-1 *//* @end-pro-slot action-pro-1 */
+    let executionVisibility = 'auto';
+    function recordExecution(text) {
+      const log=document.getElementById('execution-log'), follow=log.scrollHeight-log.scrollTop-log.clientHeight<24, row=document.createElement('li');row.textContent=text;log.append(row);
+      while(log.children.length>50) log.firstElementChild.remove();
+      const latest=document.getElementById('tool-status');latest.textContent=text;latest.hidden=false;
+      document.getElementById('execution-empty').hidden=true;
+      document.getElementById('execution-panel').hidden=executionVisibility==='hidden';
+      if(follow)log.scrollTop=log.scrollHeight;
+    }
+    function setExecutionState(state) {
+      executionState=state;
+      if(cliAction()) recordExecution(I18n.t('common.task')+' · '+I18n.t(stateLabels[state]));
+      updateControls();
+    }
+    function resetExecution() {
+      executionVisibility='auto';
+      document.getElementById('execution-log').replaceChildren();
+      document.getElementById('execution-panel').hidden=true;
+      document.getElementById('execution-panel').open=false;
+      document.getElementById('tool-status').hidden=true;
+      document.getElementById('execution-empty').hidden=true;
+      document.getElementById('retrieval-panel').hidden=true;
+      setExecutionState('preparing');
+    }
+    async function togglePin() {
+      const button = document.getElementById('pin');
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        await invoke('set_action_pinned', {pinned:!pinned});
+        pinned = !pinned;
+        button.setAttribute('aria-pressed', String(pinned));
+        I18n.bind(button,pinned?'action.unpin':'action.pin',{},'title');
+        I18n.bind(button,pinned?'action.unpin':'action.pin',{},'aria-label');
+      } catch (error) { showError(error); }
+      finally { button.disabled = false; }
+    }
+    function showError(error = '') { lastError=error; const el = document.getElementById('err'); el.textContent = I18n.error(error); el.hidden = !error; }
+    function updateControls() {
+      const status=document.getElementById('status');
+      status.textContent=cliAction() ? (stateLabels[executionState]?I18n.t(stateLabels[executionState]):'') : busy?I18n.t('status.processing'):'';
+      status.dataset.state=cliAction()?executionState:'';
+      const allowed=Modules.permits(item?.actionContext);
+      document.getElementById('send').disabled = !allowed || busy || taskBusy || (!sid && !item?.awaitingInput) || !document.getElementById('inp').value.trim();
+      document.getElementById('regen').disabled = !allowed || busy || taskBusy || !item || (item?.awaitingInput && !sid);
+      document.getElementById('copy').disabled = busy || ![...out.querySelectorAll('.assistant')].some(e => e.answerText);
+      document.getElementById('stop').hidden = !busy;
+      document.getElementById('stop').disabled = !piReady;
+    }
+    function addMessage(role, text) {
+      const el = document.createElement('div'); el.className = 'm ' + role; el.answerText = text;
+      el.setAttribute('data-i18n-skip','');
+      if (role === 'assistant') MarkdownView.render(el, text); else el.textContent = text;
+      out.append(el); out.scrollTop = out.scrollHeight; return el;
+    }
+    async function run(action) {
+      try { await Modules.ready(); Modules.require(action.actionContext); } catch(error) {
+        if(action.textLaunch){try{await invoke('accept_text_action',{launchId:action.textLaunch.launchId,accepted:false})}catch(_){}delete action.textLaunch;}
+        finish(error);return;
+      }
+      messageTasks.reset();
+      const launch = action.textLaunch;
+      if (launch) delete action.textLaunch; // Regenerate is a new explicit action, never a second acknowledgement.
+      const id = launch?.requestId || crypto.randomUUID(); requestId = id; sid = launch?.sessionId || null; busy = true; piReady=false; progressBegin();
+      out.replaceChildren(); showError(); resetExecution();
+      curAssistant = addMessage('assistant', '');
+      try {
+        if (launch) {
+          // IDs and assistant renderer are installed before the backend may emit its first event.
+          await invoke('accept_text_action',{launchId:launch.launchId,accepted:true});
+          if (requestId === id && busy) { piReady=true;setExecutionState('running'); }
+          return;
+        }
+        const allocated = await invoke('new_session');
+        if (requestId !== id) return;
+        sid = allocated;
+        await invoke('chat_send', {sessionId:sid, message:action.message, requestId:id, source:'action', actionContext:action.actionContext||null});
+        if(requestId!==id) await invoke('stop_pi',{requestId:id});
+        if(requestId===id) { piReady=true;setExecutionState('running'); }
+      } catch (error) { if (requestId === id) finish(error); }
+    }
+    async function activateAction(payload) {
+      const launch = payload.textLaunch;
+      if (launch) {
+        if (textLaunches.has(launch.launchId)) return;
+        textLaunches.add(launch.launchId);
+        if (busy || taskBusy || textLaunchStarting) {
+          try { await invoke('accept_text_action',{launchId:launch.launchId,accepted:false}); } catch(error) { showError(error); }
+          return;
+        }
+        textLaunchStarting = true;
+      }
+      try {await Modules.ready();Modules.require(payload.actionContext);} catch(error) {
+        if (launch) { textLaunchStarting=false;try {await invoke('accept_text_action',{launchId:launch.launchId,accepted:false});} catch(_) {} }
+        showError(error);return;
+      }
+      // An async capability refresh must not turn a previously idle launch into a replacement.
+      if(launch && (busy || taskBusy)) {
+        textLaunchStarting=false;
+        try{await invoke('accept_text_action',{launchId:launch.launchId,accepted:false})}catch(error){showError(error)}
+        return;
+      }
+      if (busy && requestId) invoke('stop_pi',{requestId}).catch(showError);
+      item = payload;
+      document.getElementById('aid').textContent = item.name || item.actionId;
+      document.getElementById('aid').title = item.name || item.actionId;
+      document.getElementById('sel').textContent = item.selectedText;
+      document.getElementById('src-panel').hidden = true;
+      document.getElementById('src-panel').open = false;
+      document.getElementById('context-panel').hidden = true;
+      document.getElementById('context-panel').open = false;
+      document.getElementById('context-source').textContent = item.context?.source || '';
+      document.getElementById('context-text').textContent = item.context?.contextText || '';
+      document.getElementById('context-text').title = item.context?.url || '';
+      const briefing=item.actionContext?.briefing?.trim()||'';
+      document.getElementById('briefing-panel').hidden=!briefing;
+      document.getElementById('briefing-panel').open=false;
+      document.getElementById('briefing-text').textContent=briefing;
+      document.getElementById('backend-info').textContent=Extensions.backendLabel('action',item.actionContext,{config:appConfig,item});
+      /* @pro-slot action-pro-2 *//* @end-pro-slot action-pro-2 */
+      document.getElementById('inp').value = '';
+      if (item.awaitingInput) {
+        sid = launch?.sessionId || null;
+        requestId = launch?.requestId || null;curAssistant=null;piReady=false;
+        out.replaceChildren();
+        addMessage('user', '> ' + item.selectedText.split('\n').join('\n> '));
+        I18n.bind(document.getElementById('inp'),'action.instruction',{},'placeholder');
+        document.getElementById('inp').focus();
+        resetExecution();
+        updateControls();
+        if (launch) {
+          delete item.textLaunch;
+          busy=true;updateControls();
+          try { await invoke('accept_text_action',{launchId:launch.launchId,accepted:true}); busy=false;updateControls(); }
+          catch(error) { item.awaitingInput=false;sid=null;finish(error); }
+        }
+      } else {
+        await run(item);
+      }
+      if (launch) textLaunchStarting=false;
+    }
+    listen('action-init', (e) => {
+      if(e.payload?.textLaunch){activateAction(e.payload).catch(error=>{textLaunchStarting=false;finish(error)});return;}
+      if(taskBusy){pendingAction=e.payload;messageTasks.stop();return;}
+      activateAction(e.payload);
+    });
+    function toggleContext() {
+      const src = document.getElementById('src-panel'), ctx = document.getElementById('context-panel');
+      const showing = !src.hidden && src.open;
+      src.hidden = showing; src.open = !showing;
+      ctx.hidden = showing || !item?.context?.contextText;
+    }
+    function toggleExecution() {
+      const exec = document.getElementById('execution-panel');
+      const showing = !exec.hidden && exec.open;
+      executionVisibility=showing?'hidden':'shown';
+      exec.hidden = showing; exec.open = !showing;
+      document.getElementById('execution-empty').hidden=!!document.getElementById('execution-log').children.length;
+    }
+    const actionStatus=document.getElementById('action-status');
+    actionStatus.onclick=toggleContext;
+    actionStatus.oncontextmenu=event=>{event.preventDefault();event.stopPropagation();toggleExecution();};
+    actionStatus.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleContext();}else if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();toggleExecution();}};
+    document.getElementById('src-panel').addEventListener('toggle',()=>actionStatus.setAttribute('aria-expanded',String(!document.getElementById('src-panel').hidden&&document.getElementById('src-panel').open)));
+    const actionCommands = {'toggle-context':toggleContext,'toggle-execution':toggleExecution,'close-action':closeAction};
+    document.addEventListener('keydown', event => WindowInteractions.keydown(event,appConfig,actionCommands));
+    document.addEventListener('keydown',event=>{if(event.ctrlKey&&!event.altKey&&!event.metaKey&&event.key.toLowerCase()==='p')event.preventDefault();});
+    listen('shortcut-command', event => {
+      if (document.hasFocus()) actionCommands[event.payload]?.();
+    });
+    function regenerate() { if (item && !busy && !taskBusy) run(item); }
+    async function send() {
+      const inp = document.getElementById('inp'), text = inp.value.trim();
+      if (busy || taskBusy || !text) return;
+      try {await Modules.ready();Modules.require(item?.actionContext);} catch(error) {showError(error);return;}
+      if (!sid || item?.awaitingInput) {
+        if (!item?.awaitingInput) return;
+        const quoted = '> ' + item.selectedText.split('\n').join('\n> ') + '\n\n' + text;
+        item.message = quoted; item.awaitingInput = false;
+        busy = true; piReady=false; requestId = crypto.randomUUID(); inp.value = ''; showError(); resetExecution(); progressBegin();
+        addMessage('user', text);
+        curAssistant = addMessage('assistant', '');
+        const id = requestId;
+        try {
+          const allocated = sid || await invoke('new_session');
+          if (requestId !== id) return;
+          sid = allocated;
+          await invoke('chat_send', {sessionId:sid, message:quoted, requestId:id, source:'action', actionContext:item.actionContext||null});
+          if(requestId!==id) await invoke('stop_pi',{requestId:id});
+          if(requestId===id){piReady=true;setExecutionState('running')}
+        } catch (error) { if (requestId === id) finish(error); }
+        return;
+      }
+      busy = true; piReady=false; requestId = crypto.randomUUID(); inp.value = ''; showError(); resetExecution(); progressBegin();
+      addMessage('user', text); curAssistant = addMessage('assistant', '');
+      const id = requestId;
+      try {
+        await invoke('chat_send', {sessionId:sid, message:text, requestId:id, source:'action'});
+        if(requestId!==id) await invoke('stop_pi',{requestId:id});
+        if(requestId===id){piReady=true;setExecutionState('running')}
+      }
+      catch (error) { if (requestId === id) finish(error); }
+    }
+    function finish(error) {
+      if (error && Modules.requirements(item?.actionContext).length) curAssistant?.remove();
+      else if (curAssistant?.answerText) MarkdownView.render(curAssistant, curAssistant.answerText, true);
+      else curAssistant?.remove();
+      curAssistant = null; requestId = null; busy = false; progressStop();
+      if (error) showError(error);
+      setExecutionState(error ? /已停止|已中止/.test(String(error))?'stopped':'failed' : 'completed');
+      if(error && !cliAction() && !document.getElementById('tool-status').hidden) recordExecution(I18n.t('action.unfinished'));
+    }
+    listen('ai-event', (e) => {
+      if (!curAssistant || e.payload.requestId !== requestId) return;
+      const ev = e.payload.event;
+      if (ev.type === 'retrieval') {
+        recordExecution(ev.status);
+        document.getElementById('retrieval-panel').hidden=!ev.text;document.getElementById('retrieval-text').textContent=ev.text;
+      }
+      else if (ev.type === 'tool') {
+        const status=['执行中','完成','失败','正在请求','调用中'].includes(ev.status)?ev.status:ev.name==='扩展交互'?'交互已取消':'状态更新';
+        recordExecution(String(ev.name).slice(0,200)+' · '+I18n.progress(status));
+      }
+      else if (ev.type === 'progress') { progressStage = ev; renderStage(); }
+      else if (ev.type === 'executionStatus' && Number(ev.sequence) > executionSequence) {
+        executionSequence = Number(ev.sequence);
+        progressStage = ev;
+        recordExecution((ev.modelRound ? I18n.t('status.round',{round:ev.modelRound,label:I18n.progress(ev)}) : I18n.progress(ev)).slice(0,200)); renderStage();
+      }
+      else if (ev.type === 'text' || ev.type === 'replace') {
+        const first = !curAssistant.answerText;
+        curAssistant.answerText = ev.type === 'replace' ? ev.text : curAssistant.answerText + ev.text;
+        if (first && !executionSequence) { progressStage = '生成中'; renderStage(); }
+        MarkdownView.render(curAssistant, curAssistant.answerText);
+        out.scrollTop = out.scrollHeight;
+      }
+      else if (ev.type === 'error') finish(ev.error);
+      else if (ev.type === 'done') finish();
+    });
+    async function copyAnswer() {
+      const answer = [...out.querySelectorAll('.assistant')].filter(e => e.answerText).at(-1);
+      if (!answer || busy) return;
+      try { await invoke('write_clipboard', {text:answer.answerText}); const button=document.getElementById('copy');I18n.bind(button,'common.copied',{},'title');setTimeout(()=>I18n.bind(button,'common.copy',{},'title'),1500); }
+      catch (error) { showError(error); }
+    }
+    async function stopPi() {
+      if (!requestId || !piReady) return;
+      const id=requestId;piReady=false;progressStage='停止中';renderStage();setExecutionState('stopping');
+      try { await invoke('stop_pi',{requestId:id}); } catch(error) { if(requestId===id){piReady=true;showError(error);setExecutionState('running');} }
+    }
+    function closeAction() { invoke('hide_action').catch(showError); }
+    Modules.subscribe(()=>{messageTasks.closeMenu();updateControls()});
+    for (const [id,key] of [['stop','common.stop'],['copy','common.copy'],['regen','action.regenerate'],['pin','action.pin'],['send','common.send']]) {
+      const button=document.getElementById(id);I18n.bind(button,key,{},'title');I18n.bind(button,key,{},'aria-label');
+    }
+    for (const button of document.querySelectorAll('button[onclick="closeAction()"]')) { I18n.bind(button,'common.close',{},'title');I18n.bind(button,'common.close',{},'aria-label'); }
+    I18n.bind(document.getElementById('inp'),'action.followup',{},'aria-label');
+    I18n.bind(document.getElementById('inp'),'action.enter',{},'aria-description');
+    I18n.bind(document.getElementById('inp'),'action.enter',{},'title');
+    I18n.subscribe(()=>{updateControls();renderStage();showError(lastError);if(item)document.getElementById('backend-info').textContent=Extensions.backendLabel('action',item.actionContext,{config:appConfig,item});});
+  </script>
+</body>
+</html>

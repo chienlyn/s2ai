@@ -1,0 +1,38 @@
+{
+  "id": "npm-esbuild-0.25.12-c0bca85e",
+  "ecosystem": "npm",
+  "name": "esbuild",
+  "version": "0.25.12",
+  "location": "node_modules/esbuild",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/esbuild/-/esbuild-0.25.12.tgz",
+  "integrity": "sha512-bbPBYYrtZbkt6Os6FiTLCTFxvq4tt3JKall1vRwshA3fdVztsLAatFaZobhkBC8/BrPetoa0oksYoKXoG4ryJg==",
+  "lockIdentity": "sha512-bbPBYYrtZbkt6Os6FiTLCTFxvq4tt3JKall1vRwshA3fdVztsLAatFaZobhkBC8/BrPetoa0oksYoKXoG4ryJg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-esbuild-0.25.12-c0bca85e/package.json",
+      "sha256": "cb7d5b1fe478f8cbaae566a86031b6fdf5f7d444354f35d1cb3cba9adf6d2935",
+      "bytes": 1490,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/npm-esbuild-0.25.12-c0bca85e/LICENSE.md",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "bytes": 1069,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

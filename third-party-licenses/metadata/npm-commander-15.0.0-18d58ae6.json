@@ -1,0 +1,38 @@
+{
+  "id": "npm-commander-15.0.0-18d58ae6",
+  "ecosystem": "npm",
+  "name": "commander",
+  "version": "15.0.0",
+  "location": "node_modules/katex/node_modules/commander",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/commander/-/commander-15.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/commander/-/commander-15.0.0.tgz",
+  "integrity": "sha512-z67u4ZhzCL/Tydu1lJARtEZYWbWaN7oYLHbsuzocr6y4N6WZAagG3RQ4FW61V1/0+jImpj293XfrcYnd1qxtPg==",
+  "lockIdentity": "sha512-z67u4ZhzCL/Tydu1lJARtEZYWbWaN7oYLHbsuzocr6y4N6WZAagG3RQ4FW61V1/0+jImpj293XfrcYnd1qxtPg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-commander-15.0.0-18d58ae6/package.json",
+      "sha256": "6ea3e19871a9a05fa0c8b89595b6df05d23d266936b9785607128fd420864337",
+      "bytes": 1634,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-commander-15.0.0-18d58ae6/LICENSE",
+      "sha256": "04512a63dce4d2d506ad612dc0bd7681ccf6e3655f7b6eaef7dfac8323d1ec0b",
+      "bytes": 1098,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/tj/commander.js.git",
+  "attributionMetadata": {
+    "author": "TJ Holowaychuk <tj@vision-media.ca>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

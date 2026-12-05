@@ -1,0 +1,33 @@
+{
+  "id": "npm-_esbuild_android-arm-0.25.12-072339cb",
+  "ecosystem": "npm",
+  "name": "@esbuild/android-arm",
+  "version": "0.25.12",
+  "location": "node_modules/@esbuild/android-arm",
+  "scope": "build-tool-only-superset",
+  "source": "https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.25.12.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@esbuild/android-arm/-/android-arm-0.25.12.tgz",
+  "integrity": "sha512-VJ+sKvNA/GE7Ccacc9Cha7bpS8nyzVv0jdVgwNDaR4gDMC/2TTRc33Ip8qrNYUcpkOHUT5OZ0bUcNNVZQ9RLlg==",
+  "lockIdentity": "sha512-VJ+sKvNA/GE7Ccacc9Cha7bpS8nyzVv0jdVgwNDaR4gDMC/2TTRc33Ip8qrNYUcpkOHUT5OZ0bUcNNVZQ9RLlg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_esbuild_android-arm-0.25.12-072339cb/package.json",
+      "sha256": "c43a63aa8d3e2b08a388c7ae6e3dac7bf1a0a56d4d2d27710b72139fafbd07ce",
+      "bytes": 365,
+      "kind": "metadata"
+    }
+  ],
+  "missing": [
+    "LICENSE_TEXT_NOT_FOUND: source contains no located license/notice/copyright file"
+  ],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/evanw/esbuild.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "checksum-verified-download"
+}

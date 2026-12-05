@@ -1,0 +1,45 @@
+{
+  "id": "cargo-subtle-2.6.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "subtle",
+  "version": "2.6.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/subtle/subtle-2.6.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-subtle-2.6.1-c19b7c6f/Cargo.toml",
+      "sha256": "a3b9aefa358b0cd742de62e880ea080414ead838847a95892acaa58575dfc4cf",
+      "bytes": 1532,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-subtle-2.6.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "7d885b684d7e5fb3dd82cb4d9c093bff170cd2ac7c2d03b37721c93fc371a290",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-subtle-2.6.1-c19b7c6f/LICENSE",
+      "sha256": "d1fc1bc0d155df60b2e7705b6b2ae02a05c96f948e1cec6e2fb86360b09f346b",
+      "bytes": 1582,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dalek-cryptography/subtle",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

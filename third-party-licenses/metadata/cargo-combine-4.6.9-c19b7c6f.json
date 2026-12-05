@@ -1,0 +1,44 @@
+{
+  "id": "cargo-combine-4.6.9-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "combine",
+  "version": "4.6.9",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "4356eba6976435498d05a311ee9fc486da3bc81c200d3f0d7dd9703b41913f92",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/combine/combine-4.6.9.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#4356eba6976435498d05a311ee9fc486da3bc81c200d3f0d7dd9703b41913f92",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-combine-4.6.9-c19b7c6f/Cargo.toml",
+      "sha256": "0b4a26ef04713666939b7a45f07c2d5c5c0b58844618d031c07b5deacf6d0aa9",
+      "bytes": 3811,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-combine-4.6.9-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "daa251ca22a8cb9904fccd32985e2365d64198071214c4ec4725d63f01489db6",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-combine-4.6.9-c19b7c6f/LICENSE",
+      "sha256": "9bbc1b3dc4674a9ebb12c2a62f54fe3c08672539717f8d05828f684b6cc419a3",
+      "bytes": 1085,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/Marwes/combine",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

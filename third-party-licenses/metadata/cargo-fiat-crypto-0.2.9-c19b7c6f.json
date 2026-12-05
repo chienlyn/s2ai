@@ -1,0 +1,65 @@
+{
+  "id": "cargo-fiat-crypto-0.2.9-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "fiat-crypto",
+  "version": "0.2.9",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/fiat-crypto/fiat-crypto-0.2.9.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d",
+  "license": "MIT OR Apache-2.0 OR BSD-1-Clause",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-fiat-crypto-0.2.9-c19b7c6f/Cargo.toml",
+      "sha256": "33265490768ba75aae4d3fc75e786eb1d00ee6404a8eac26db80f46c128c6ef4",
+      "bytes": 863,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-fiat-crypto-0.2.9-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "68d1d1a05504fe5400d96a316315eb52adb29423e4a315958d4ed9c72706aab6",
+      "bytes": 103,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-fiat-crypto-0.2.9-c19b7c6f/COPYRIGHT",
+      "sha256": "6c935d087a2992d0f092665400a2fa99c98db58d96fbe29368f8f48182bed9aa",
+      "bytes": 375,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-APACHE",
+      "sha256": "9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f",
+      "bytes": 638,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-BSD-1",
+      "path": "texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-BSD-1",
+      "sha256": "0c1240e29b4a2c528bcc3ccc38a98b1dba5e3e6b465da910208935f082e2ced6",
+      "bytes": 1153,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-fiat-crypto-0.2.9-c19b7c6f/LICENSE-MIT",
+      "sha256": "0034712d5e97a4f5b900a160a5c19d582b740d8e0638b4e44fd07e7b492dcd13",
+      "bytes": 1119,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/mit-plv/fiat-crypto",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

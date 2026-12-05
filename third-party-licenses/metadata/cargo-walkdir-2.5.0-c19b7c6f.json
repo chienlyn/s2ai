@@ -1,0 +1,59 @@
+{
+  "id": "cargo-walkdir-2.5.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "walkdir",
+  "version": "2.5.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/walkdir/walkdir-2.5.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b",
+  "license": "Unlicense/MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-walkdir-2.5.0-c19b7c6f/Cargo.toml",
+      "sha256": "425547c73a8eae93c39110869fd5ecac3a99a984c715ad7ab1d6a40b7efb0ee5",
+      "bytes": 1258,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-walkdir-2.5.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a9bfbd27167907e3676a06f6a2ab0e8713ce5926b0f2a76626ef9495756ce268",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYING",
+      "path": "texts/cargo-walkdir-2.5.0-c19b7c6f/COPYING",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+      "bytes": 126,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-walkdir-2.5.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+      "bytes": 1081,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "UNLICENSE",
+      "path": "texts/cargo-walkdir-2.5.0-c19b7c6f/UNLICENSE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "bytes": 1211,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/BurntSushi/walkdir",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

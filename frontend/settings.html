@@ -1,0 +1,1329 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title data-i18n="settings.title">__PRODUCT_NAME__ · 设置</title>
+  <script src="i18n.js"></script>
+  <script src="i18n-messages.js"></script>
+  <script src="modules.js"></script>
+  <script src="extension-registry.js"></script>
+  <script src="window-interactions.js"></script>
+  <!-- @pro-slot backend-extensions --><!-- @end-pro-slot backend-extensions -->
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.6 system-ui; background:#fff; color:#1d1d1f; color-scheme:light; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+    .workspace { display:flex; flex:1; min-height:0; }
+    .nav { width:140px; flex:none; padding:16px 10px; background:#fafafc; border-right:1px solid #eee; display:flex; flex-direction:column; gap:6px; }
+    .nav button { background:none; color:#555; text-align:start; padding:9px 12px; overflow-wrap:anywhere; }
+    .nav button[aria-selected=true] { background:#e9ecf5; color:#334578; }
+    #content { flex:1; min-width:0; overflow:auto; padding:20px 24px; }
+    summary { cursor:pointer; font-weight:600; overflow-wrap:anywhere; }
+    details[open] > summary { margin-bottom:12px; }
+    button:focus-visible, summary:focus-visible { outline:2px solid #5265ad; outline-offset:2px; }
+    h3 { margin:0 0 14px; font-size:14px; color:#1d1d1f; font-weight:600; }
+    .prov { border:1px solid #e8e8ec; border-radius:8px; padding:14px; margin-bottom:12px; background:#fafafc; }
+    .prov input, .prov select, .prov textarea { width:100%; background:#fff; border:1px solid #ddd; color:#1d1d1f; padding:7px 9px; border-radius:7px; margin:4px 0; font:inherit; font-size:13px; }
+    .prov input[type=radio], .prov input[type=checkbox] { width:auto; }
+    .prov p { overflow-wrap:anywhere; font-size:12px; color:#777; }
+    .prov fieldset { min-width:0; margin:12px 0 0; border:1px solid #ddd; border-radius:7px; }
+    .prov legend, .prov fieldset label { overflow-wrap:anywhere; }
+    .prov .row { display:flex; gap:8px; }
+    .prov .row input { flex:1; min-width:0; }
+    label { font-size:12px; color:#666; display:block; margin-top:6px; }
+    button { background:#1f1f23; border:none; color:#fff; padding:7px 16px; border-radius:8px; cursor:pointer; font-size:12.5px; }
+    button:hover { opacity:.85; }
+    button.ghost { background:#f0f0f3; color:#333; }
+    button.test { background:#f0f0f3; color:#333; padding:4px 10px; font-size:12px; }
+    .msg { font-size:12px; margin:8px 0; min-height:18px; }
+    .msg.ok { color:#237a3b; } .msg.err { color:#cf1322; }
+    .models { font-size:11px; color:#555; margin-top:4px; overflow-wrap:anywhere; }
+    .model-bar { display:flex; gap:6px; margin-top:4px; align-items:center; }
+    .model-bar[hidden] { display:none; }
+    .model-bar select { flex:1; min-width:0; margin:0; }
+    .model-bar > label { flex:1; min-width:0; margin:0; overflow-wrap:anywhere; }
+    .model-bar > input { flex:1; min-width:0; }
+    .model-bar button { flex:none; }
+    .bar { display:none; gap:10px; padding:6px 20px; border-top:1px solid #ffccc7; background:#fff1f0; align-items:center; flex:none; }
+    .bar:has(.msg.err:not(:empty)) { display:flex; }
+    .bar > button { display:none; }
+    .bar .msg { min-width:0; overflow-wrap:anywhere; margin:0; }
+    .del { float:right; background:none; border:none; color:#cf1322; cursor:pointer; font-size:12px; }
+    #panel-obsidian .row { flex-wrap:wrap; }
+    #panel-obsidian .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
+    #panel-obsidian button:disabled { cursor:wait; opacity:.55; }
+    :root { --accent:#4f6bed; }
+    #content { container-type:inline-size; }
+    .prov { background:#fff; min-width:0; margin:0 0 16px; }
+    .prov h4 { margin:0 0 10px; font-size:13px; overflow-wrap:anywhere; }
+    .prov textarea { resize:vertical; min-height:80px; }
+    .prov input:focus, .prov select:focus, .prov textarea:focus { outline:2px solid var(--accent); outline-offset:1px; }
+    .entry-editor { display:grid; grid-template-columns:clamp(120px,28%,180px) minmax(0,1fr); gap:20px; align-items:start; }
+    .entry-side { min-width:0; position:sticky; top:0; display:flex; flex-direction:column; gap:8px; }
+    .entry-list { min-width:0; display:flex; flex-direction:column; gap:4px; max-height:calc(100vh - 260px); overflow:auto; }
+    .entry-list button { flex:none; background:transparent; color:#555; text-align:left; padding:9px 10px; border-radius:6px; overflow-wrap:anywhere; }
+    .entry-list button[aria-current=true] { background:#e9ecf5; color:#334578; }
+    .entry-row { display:flex; align-items:center; gap:4px; min-width:0; }
+    .entry-row > .entry-select { flex:1; min-width:0; }
+    button.entry-toggle { position:relative; flex:none; width:36px; height:20px; min-width:36px; min-height:20px; padding:0; border-radius:10px; background:#d4d4d8; color:transparent; transition:background .15s; }
+    button.entry-toggle::after { content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .15s; }
+    button.entry-toggle[aria-pressed=true] { background:var(--accent); }
+    button.entry-toggle[aria-pressed=true]::after { transform:translateX(16px); }
+    button.entry-toggle[aria-pressed=false] { opacity:.55; }
+    button.entry-toggle:disabled { opacity:.4; cursor:default; }
+    .entry-row:has(.entry-toggle[aria-pressed=false]) > .entry-select { opacity:.55; }
+    .module-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; }
+    #actions-list button.reorderable { cursor:grab; touch-action:none; user-select:none; }
+    #actions-list button.dragging { opacity:.45; cursor:grabbing; }
+    #actions-list .entry-row.drop-before { box-shadow:inset 0 2px 0 var(--accent); }
+    #actions-list .entry-row.drop-after { box-shadow:inset 0 -2px 0 var(--accent); }
+    #provs .model-bar[data-model] { cursor:grab; touch-action:none; user-select:none; }
+    #provs .model-bar[data-model].dragging { opacity:.45; cursor:grabbing; }
+    #provs .model-bar[data-model].drop-before { box-shadow:inset 0 2px 0 var(--accent); }
+    #provs .model-bar[data-model].drop-after { box-shadow:inset 0 -2px 0 var(--accent); }
+    #provs .model-bar[data-model]:focus-visible { outline:2px solid var(--accent); outline-offset:1px; border-radius:4px; }
+    #add-cli[hidden] { display:none !important; }
+    #actions-add-menu { position:fixed; inset:auto; margin:0; padding:6px; width:230px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow:auto; border:1px solid #ddd; border-radius:8px; box-shadow:0 5px 20px #0002; background:#fff; }
+    #actions-add-menu button { display:block; width:100%; padding:10px; text-align:left; background:transparent; color:#333; }
+    #actions-add-menu button:hover { background:#e9ecf5; }
+    .entry-side > button.ghost { width:100%; text-align:left; padding:8px 10px; border-radius:6px; }
+    .entry-detail { min-width:0; }
+    #provs > .prov, #actions > .prov, #profiles > .prov, #mcps > .prov, #bots > .prov, #general > .prov, #obsidian-sections > .prov, #screenshot-sections > .prov { margin:0; }
+    #provs > .prov > h4, #actions > .prov > h4, #profiles > .prov > h4, #mcps > .prov > h4, #bots > .prov > summary, #bots > .prov > h4, #general > .prov > h4, #obsidian-sections > .prov > h4, #screenshot-sections > .prov > h4, label:has(> #obsidian-enabled), label:has(> #screenshot-enabled) { display:none; }
+    .profile-meta { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 14px; align-items:end; margin-bottom:6px; clear:both; }
+    .profile-meta > label { margin-top:0; }
+    .profile-default { display:inline-flex; align-items:center; gap:6px; margin:6px 0 8px; font-weight:500; color:#334578; }
+    #profiles [data-group], .action-choices { margin-top:12px; border:1px solid #ececf2; background:#fafafc; border-radius:8px; padding:10px 12px; }
+    #profiles [data-group] > h4, .action-choices h4 { margin:0 0 8px; font-size:12.5px; color:#334578; }
+    .action-choices > div { display:flex; flex-direction:column; gap:4px; }
+    .action-choices > div > div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 6px; border-radius:6px; background:#fff; border:1px solid #f0f0f4; }
+    .action-choices > div > div > label { margin:0; flex:1; min-width:0; }
+    @container (max-width:480px) { .entry-editor { grid-template-columns:minmax(0,1fr); gap:12px; } .entry-side { position:static; } .entry-list { position:static; max-height:140px; } .profile-meta { grid-template-columns:minmax(0,1fr); } }
+    .import-hint { border-left:3px solid var(--accent); background:#f1f4ff; border-radius:9px; padding:10px 12px; margin:2px 0 10px; color:#2c3d8f; }
+    .import-hint[hidden] { display:none; }
+    .import-hint p { color:#3d4a78; margin:0 0 8px; }
+    .import-summary { white-space:pre-wrap; overflow-wrap:anywhere; background:#f6f7fb; border:1px solid #e7e9f1; border-radius:9px; padding:11px 12px; margin:8px 0; font-size:12px; color:#3b4050; }
+    .import-summary[hidden] { display:none; }
+    .icon-button { display:inline-flex; align-items:center; justify-content:center; padding:7px; min-width:32px; min-height:32px; flex:none; }
+    .icon-button svg { width:17px; height:17px; pointer-events:none; }
+    .del.icon-button { color:#b42318; }
+    .shortcut-list { max-width:660px; }
+    .shortcut-row { display:grid; grid-template-columns:minmax(90px,1fr) minmax(150px,240px) auto auto; gap:8px; align-items:center; padding:14px 0; border-bottom:1px solid #eee; }
+    .shortcut-row label { margin:0; font-size:13px; color:#333; }
+    .shortcut-row input { width:100%; min-width:0; border:1px solid #ddd; border-radius:7px; padding:9px 10px; font:13px ui-monospace,monospace; background:#fafafc; cursor:pointer; }
+    .shortcut-row input:focus { outline:2px solid var(--accent); outline-offset:1px; background:#fff; }
+    .shortcut-row input:invalid { border-color:#cf1322; }
+    .shortcut-error { grid-column:2 / -1; color:#cf1322; font-size:12px; }
+    .shortcut-error:empty { display:none; }
+    .settings-note { font-size:12px; color:#777; }
+    @container (max-width:380px) { .shortcut-row { grid-template-columns:minmax(0,1fr) auto auto; } .shortcut-row label { grid-column:1 / -1; } .shortcut-error { grid-column:1 / -1; } }
+    @media(max-width:560px) { .workspace { flex-direction:column; } .nav { width:auto; padding:8px; flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid #eee; } .nav button { flex:1 1 100px; text-align:center; padding:8px 4px; } #content { padding:16px; } }
+  </style>
+  <link rel="stylesheet" href="settings-theme.css"/>
+  <script src="settings-ux.js"></script>
+</head>
+<body>
+  <div class="workspace">
+  <nav class="nav" role="tablist" aria-label="设置分类" data-i18n-aria-label="settings.categories">
+    <!-- @pro-slot settings-overview-nav --><!-- @end-pro-slot settings-overview-nav -->
+    <button id="tab-ai" data-i18n="settings.ai" role="tab" aria-controls="panel-ai" aria-selected="true" onclick="setTab('ai')">AI 端点</button>
+    <button id="tab-actions" data-i18n="settings.actions" role="tab" aria-controls="panel-actions" aria-selected="false" tabindex="-1" onclick="setTab('actions')">划词动作</button>
+    <button id="tab-mcp" role="tab" aria-controls="panel-mcp" aria-selected="false" tabindex="-1" onclick="setTab('mcp')">MCP</button>
+    <!-- @pro-slot settings-pro-1 --><!-- @end-pro-slot settings-pro-1 -->
+    <button id="tab-profiles" role="tab" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" onclick="setTab('profiles')">Profiles</button>
+    <!-- @pro-slot settings-pro-2 --><!-- @end-pro-slot settings-pro-2 -->
+    <button id="tab-shortcuts" data-i18n="settings.shortcuts" role="tab" aria-controls="panel-shortcuts" aria-selected="false" tabindex="-1" onclick="setTab('shortcuts')">快捷键</button>
+    <button id="tab-general" data-i18n="settings.general" role="tab" aria-controls="panel-general" aria-selected="false" tabindex="-1" onclick="setTab('general')">通用</button>
+  </nav>
+  <main id="content">
+  <section id="panel-ai" role="tabpanel" aria-labelledby="tab-ai">
+  <div class="entry-editor"><div class="entry-side"><nav id="provs-list" class="entry-list" aria-label="端点列表" data-i18n-aria-label="settings.providersList"></nav><button class="ghost" data-icon="plus" data-i18n-title="settings.addProvider" data-i18n-aria-label="settings.addProvider" title="添加端点" aria-label="添加端点" onclick="addProv()">添加端点</button></div><div id="provs" class="entry-detail"></div></div>
+  </section>
+  <section id="panel-actions" role="tabpanel" aria-labelledby="tab-actions" hidden>
+  <div class="entry-editor"><div class="entry-side" id="actions-heading"><nav id="actions-list" class="entry-list" aria-label="动作列表" data-i18n-aria-label="settings.actionsList"></nav><button id="actions-add" type="button" class="ghost" data-icon="plus" data-i18n-title="settings.addAction" data-i18n-aria-label="settings.addAction" title="添加动作" aria-label="添加动作" popovertarget="actions-add-menu" aria-haspopup="true">添加动作</button><div id="actions-add-menu" popover="auto" onbeforetoggle="positionActionMenu(event)" role="group" aria-label="添加动作" data-i18n-aria-label="settings.addAction"><button type="button" data-i18n="settings.addOrdinaryAction" onclick="addAction()">普通动作</button><!-- @pro-slot settings-pro-3 --><!-- @end-pro-slot settings-pro-3 --></div></div><div id="actions" class="entry-detail"></div></div>
+  </section>
+  <section id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" hidden>
+    <div class="entry-editor"><div class="entry-side"><nav id="mcps-list" class="entry-list" aria-label="MCP"></nav><button class="ghost" data-icon="plus" data-i18n-title="settings.addMcp" data-i18n-aria-label="settings.addMcp" title="添加 MCP" aria-label="添加 MCP" onclick="addMcp()">添加 MCP</button></div><div id="mcps" class="entry-detail"></div></div>
+  </section>
+    <!-- @pro-slot settings-pro-4 --><!-- @end-pro-slot settings-pro-4 -->
+  <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles" hidden>
+    <div class="entry-editor"><div class="entry-side"><nav id="profiles-list" class="entry-list" aria-label="Profile 列表" data-i18n-aria-label="settings.profilesList"></nav><button class="ghost" data-icon="plus" data-i18n-title="settings.addProfile" data-i18n-aria-label="settings.addProfile" title="添加 Profile" aria-label="添加 Profile" onclick="addProfile()">添加 Profile</button></div><div id="profiles" class="entry-detail"></div></div>
+  </section>
+    <!-- @pro-slot settings-pro-5 --><!-- @end-pro-slot settings-pro-5 -->
+    <!-- @pro-slot settings-pro-6 --><!-- @end-pro-slot settings-pro-6 -->
+  <section id="panel-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts" hidden>
+    <div id="shortcut-list" class="shortcut-list"></div>
+    <p class="settings-note"><span data-i18n="shortcuts.enter" data-i18n-title="shortcuts.enterHelp">发送：Enter</span> · <span data-i18n="shortcuts.newline" data-i18n-title="shortcuts.newlineHelp">换行：Shift+Enter</span> · <span data-i18n="shortcuts.copy" data-i18n-title="shortcuts.copyHelp">复制：Ctrl+C</span></p>
+    <p id="shortcuts-status" class="msg" role="status" aria-live="polite"></p>
+  </section>
+  <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden>
+    <div class="entry-editor">
+      <div class="entry-side"><nav id="general-list" class="entry-list" aria-label="通用列表" data-i18n-aria-label="settings.generalList"></nav></div>
+      <div id="general" class="entry-detail">
+        <section class="prov" data-id="language">
+          <h4 data-i18n="settings.language">界面语言</h4>
+          <label for="ui-locale" data-i18n="settings.language">界面语言</label>
+          <select id="ui-locale" aria-describedby="ui-locale-help ui-locale-status" onchange="cfg.uiLocale=this.value;scheduleAutoSave();I18n.bind(document.getElementById('ui-locale-status'),'settings.languagePending')"></select>
+          <p id="ui-locale-help" data-i18n="settings.languageHelp"></p>
+          <p id="ui-locale-status" role="status" aria-live="polite"></p>
+        </section>
+        <section class="prov" data-id="storage">
+          <h4 data-i18n="settings.storage">启动与数据</h4>
+          <p id="storage-mode" role="status" data-i18n="settings.readingStorage">正在读取存储位置…</p>
+          <label><span data-i18n="settings.dataDir">配置与历史目录</span><p id="storage-data"></p></label>
+          <label><span data-i18n="settings.webviewDir">WebView2 目录</span><p id="storage-webview"></p></label>
+          <button class="test" id="open-data" data-icon="folder" data-i18n-title="settings.openData" data-i18n-aria-label="settings.openData" title="打开数据目录" aria-label="打开数据目录" onclick="openDataDirectory()" disabled>打开目录</button>
+          <button class="test" id="copy-diag" data-i18n="settings.copyDiagnostics" onclick="copyDiagnostics()">复制诊断信息</button>
+        </section>
+        <section class="prov" data-id="import-config" hidden>
+          <h4 data-i18n="settings.importConfig">导入旧版设置</h4>
+          <div id="migration-hint" class="import-hint" role="status" aria-live="polite" hidden>
+            <p id="migration-hint-text"></p>
+            <button class="test" id="migration-use-normal" data-i18n="settings.checkNormal" onclick="useNormalMigration()" hidden>检查普通版设置</button>
+          </div>
+          <div class="row">
+            <input id="migration-folder" type="text" data-i18n-placeholder="settings.legacyFolder" placeholder="旧版文件夹或 data\Select2AI"/>
+            <button class="test" id="migration-choose" data-icon="folder" data-i18n-title="settings.chooseFolder" data-i18n-aria-label="settings.chooseFolder" title="选择文件夹" aria-label="选择文件夹" onclick="chooseMigrationFolder()">选择文件夹</button>
+          </div>
+          <div class="row">
+            <button class="test" id="migration-check" data-i18n="settings.inspect" onclick="checkMigration()">检查来源</button>
+            <button class="test" id="migration-apply" data-i18n="settings.importBackup" onclick="applyMigration()" disabled>导入并备份</button>
+          </div>
+          <div id="migration-summary" class="import-summary" role="status" aria-live="polite" hidden></div>
+          <p id="migration-result" class="msg" role="status" aria-live="polite" aria-atomic="true"></p>
+          <p data-i18n="settings.importConfigHelp">备份后替换设置，重启生效；不合并、不导入历史。</p>
+        </section>
+        <section class="prov" data-id="import-data" hidden>
+          <h4 data-i18n="settings.importData">导入设置与历史</h4>
+          <p data-i18n="settings.importDataHelp">重启后生效；先备份，再替换，不合并。</p>
+          <label for="data-import-folder" data-i18n="settings.sourceFolder">旧版文件夹或数据目录</label>
+          <div class="row"><input id="data-import-folder" type="text"/><button class="test" id="data-import-choose" data-icon="folder" data-i18n-title="settings.chooseFolder" data-i18n-aria-label="settings.chooseFolder" title="选择文件夹" aria-label="选择文件夹" onclick="chooseDataImport()">选择文件夹</button></div>
+          <div class="row"><button class="test" id="data-import-inspect" data-i18n="settings.inspect" onclick="inspectDataImport()">检查来源</button><button class="test" id="data-import-stage" data-i18n="settings.stageImport" onclick="stageDataImport()" disabled>暂存导入</button></div>
+          <pre id="data-import-summary" class="import-summary" hidden></pre>
+          <p id="data-import-result" class="msg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="prov" data-id="selection" hidden>
+          <h4 data-i18n="settings.selection">文字选择</h4>
+          <label><input id="auto-copy-chat" type="checkbox" onchange="cfg.autoCopyChatSelection=this.checked"/> <span data-i18n="settings.copyChat">聊天选中即复制</span></label>
+          <label><input id="auto-copy-action" type="checkbox" onchange="cfg.autoCopyActionSelection=this.checked"/> <span data-i18n="settings.copyAction">浮窗选中即复制</span></label>
+          <p class="settings-note" id="ctx-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+  </section>
+  </main>
+  </div>
+  <div class="bar">
+    <button data-i18n="common.save" onclick="save()">保存</button>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </div>
+  <script>
+    const invoke = Modules.invoke;
+    document.addEventListener('keydown', event => { if (event.target.closest?.('#panel-shortcuts')) return; if (window.parent !== window) window.parent.chatKeydown(event); });
+    let cfg = { aiProviders: [], defaultProviderId: null, mcpServers: [] };
+    const uiText = (key, params = {}) => I18n.bind(document.createElement('span'),key,params);
+    const generalItems = [{id:'language'},{id:'storage'},{id:'import-config'},{id:'import-data'},{id:'selection'}];
+    let storageSnapshot = null;
+    function renderLanguage() {
+      const select = document.getElementById('ui-locale'), value = cfg.uiLocale ?? 'system';
+      select.replaceChildren(new Option(I18n.t('settings.system'),'system'),new Option('简体中文','zh-CN'),new Option('English','en'));
+      if (!['system','zh-CN','en'].includes(value)) select.add(new Option(I18n.t('settings.unsupportedLocale',{locale:value}),value));
+      select.value = value;
+    }
+    function localizeSettings() {
+      // Language changes relabel existing nodes; never reload cfg or rebuild editable forms.
+      I18n.apply(); renderLanguage();
+      for (const id of ['general','provs','actions','profiles','mcps']) {
+        const detail = document.getElementById(id), list = document.getElementById(id+'-list');
+        for (const button of list?.querySelectorAll('.entry-select') || []) {
+          const card = [...detail.children].find(card=>card.dataset.id===button.dataset.id);
+          button.textContent = card?.querySelector('h4, summary')?.textContent || button.textContent;
+        }
+      }
+      if (storageSnapshot) document.getElementById('storage-mode').textContent = I18n.t('settings.mode',{mode:I18n.t(storageSnapshot.portable?'settings.portable':'settings.normal')});
+      if (cfg.actionItems) localizeShortcuts();
+    }
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const entrySelection = {};
+    function selectEntry(id, itemId) {
+      const cards = [...document.getElementById(id).children];
+      const index = cards.findIndex(card => card.dataset.id === itemId);
+      if (index < 0) return;
+      Object.assign(entrySelection[id], {id:itemId, index});
+      cards.forEach((card, i) => card.hidden = i !== index);
+      for (const button of document.getElementById(id+'-list').querySelectorAll('.entry-select')) button.setAttribute('aria-current', String(button.dataset.id === itemId));
+    }
+    function renameEntry(id, itemId, name) {
+      const button = [...document.getElementById(id+'-list').querySelectorAll('.entry-select')].find(button => button.dataset.id === itemId);
+      if (button) button.textContent = name;
+    }
+    function positionActionMenu(event) {
+      if (event.newState !== 'open') return;
+      const rect = document.getElementById('actions-add').getBoundingClientRect();
+      event.target.style.left = Math.max(8, Math.min(rect.left, innerWidth - 238))+'px';
+      event.target.style.top = Math.max(8, Math.min(rect.bottom + 6, innerHeight - 128))+'px';
+    }
+    let cancelActionDrag = null;
+    function reorderAction(fromId, toId, after, direction = '') {
+      const items = cfg.actionItems || [];
+      const from = items.findIndex(item => item.id === fromId);
+      let to = items.findIndex(item => item.id === toId);
+      if (from < 0 || to < 0 || from === to) return;
+      const destination = to + (after ? 1 : 0) - (from < to ? 1 : 0);
+      if (destination === from) return;
+      const scrollTop = document.getElementById('actions-list').scrollTop;
+      const [item] = items.splice(from, 1);
+      to = items.findIndex(entry => entry.id === toId);
+      items.splice(after ? to + 1 : to, 0, item);
+      renderActions();
+      const list = document.getElementById('actions-list');
+      list.scrollTop = scrollTop;
+      const entry = [...list.querySelectorAll('.entry-select')].find(button => button.dataset.id === fromId);
+      const card = [...document.getElementById('actions').children].find(card => card.dataset.id === fromId);
+      const control = direction && card?.querySelector('[data-reorder="'+direction+'"]');
+      const focus = control && !control.disabled ? control : entry;
+      focus?.focus({preventScroll:true});
+      entry?.scrollIntoView({block:'nearest'});
+      scheduleAutoSave();
+    }
+    function enableActionDrag(list) {
+      for (const button of list.querySelectorAll('.entry-select')) {
+        button.classList.add('reorderable');
+        button.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          cancelActionDrag?.();
+          const origin = event.clientY;
+          const sourceId = button.dataset.id;
+          const pointerId = event.pointerId;
+          let moved = false, frame = null, x = event.clientX, y = event.clientY;
+          const clear = () => { button.classList.remove('dragging'); for (const item of list.children) item.classList.remove('drop-before','drop-after'); };
+          const markTarget = () => {
+            const target = document.elementFromPoint(x, y)?.closest('#actions-list .entry-row');
+            for (const item of list.children) item.classList.remove('drop-before','drop-after');
+            if (!target || target === button.parentElement) return;
+            const box = target.getBoundingClientRect();
+            target.classList.add(y > box.top + box.height / 2 ? 'drop-after' : 'drop-before');
+          };
+          const scroll = () => {
+            const box = list.getBoundingClientRect();
+            if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+              const speed = y < box.top + 24 ? -10 : y > box.bottom - 24 ? 10 : 0;
+              if (speed) { list.scrollTop += speed; markTarget(); }
+            }
+            frame = requestAnimationFrame(scroll);
+          };
+          const move = moveEvent => {
+            if (moveEvent.pointerId !== pointerId) return;
+            x = moveEvent.clientX; y = moveEvent.clientY;
+            if (!moved && Math.abs(y - origin) < 4) return;
+            moveEvent.preventDefault();
+            if (!moved) { moved = true; button.classList.add('dragging'); frame = requestAnimationFrame(scroll); }
+            markTarget();
+          };
+          const finish = (commit = false) => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', up);
+            document.removeEventListener('pointercancel', cancel);
+            button.removeEventListener('lostpointercapture', cancel);
+            document.removeEventListener('keydown', key, true);
+            window.removeEventListener('blur', cancel);
+            window.removeEventListener('pagehide', cancel);
+            cancelAnimationFrame(frame);
+            cancelActionDrag = null;
+            if (button.hasPointerCapture(pointerId)) button.releasePointerCapture(pointerId);
+            const target = [...list.children].find(item => item.classList.contains('drop-before') || item.classList.contains('drop-after'));
+            const after = target?.classList.contains('drop-after');
+            clear();
+            if (moved) {
+              // Cancellation may precede release. A fresh press always clears this
+              // guard, so an outside release can never swallow the next real click.
+              const clearClick = () => { document.removeEventListener('click', suppress, true); document.removeEventListener('pointerdown', clearClick, true); };
+              const suppress = click => { if (click.pointerId === pointerId) { clearClick(); click.preventDefault(); click.stopImmediatePropagation(); } };
+              document.addEventListener('click', suppress, true);
+              document.addEventListener('pointerdown', clearClick, true);
+              if (commit && target) reorderAction(sourceId, target.querySelector('.entry-select').dataset.id, after);
+            }
+          };
+          const cancel = cancelEvent => { if (cancelEvent?.pointerId != null && cancelEvent.pointerId !== pointerId) return; finish(); };
+          const up = upEvent => { if (upEvent.pointerId === pointerId) { if (moved) { x = upEvent.clientX; y = upEvent.clientY; markTarget(); } finish(true); } };
+          const key = keyEvent => { if (keyEvent.key === 'Escape') { keyEvent.preventDefault(); keyEvent.stopPropagation(); cancel(); } };
+          cancelActionDrag = cancel;
+          button.setPointerCapture(pointerId);
+          document.addEventListener('pointermove', move);
+          document.addEventListener('pointerup', up);
+          document.addEventListener('pointercancel', cancel);
+          button.addEventListener('lostpointercapture', cancel);
+          document.addEventListener('keydown', key, true);
+          window.addEventListener('blur', cancel);
+          window.addEventListener('pagehide', cancel);
+        });
+      }
+    }
+    function reorderModel(provider, fromModel, toModel, after) {
+      const list = provider.shortListModels || [];
+      const from = list.indexOf(fromModel);
+      let to = list.indexOf(toModel);
+      if (from < 0 || to < 0 || from === to) return;
+      const content = document.getElementById('content');
+      const scrollTop = content ? content.scrollTop : 0;
+      const [model] = list.splice(from, 1);
+      to = list.indexOf(toModel);
+      list.splice(after ? to + 1 : to, 0, model);
+      render();
+      if (content) content.scrollTop = scrollTop;
+      const card = [...document.getElementById('provs').children].find(el => el.dataset.id === provider.id);
+      const row = [...(card?.querySelectorAll('.model-bar[data-model]') || [])].find(el => el.dataset.model === model);
+      const focus = row?.querySelector('[data-reorder]:not([disabled])') || row?.querySelector('input[type=radio]');
+      focus?.focus({preventScroll:true});
+      scheduleAutoSave();
+    }
+    function enableModelDrag() {
+      for (const row of document.querySelectorAll('#provs .model-bar[data-model]')) {
+        const card = row.closest('.prov');
+        const provider = (cfg.aiProviders || []).find(item => item.id === card?.dataset.id);
+        if (!card || !provider) continue;
+        // Keyboard reorder: Alt+↑/↓ moves the row, same reorderModel path as drag.
+        row.tabIndex = 0;
+        row.title = I18n.t('provider.reorderHint');
+        row.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
+        row.addEventListener('keydown', event => {
+          if (!event.altKey || event.ctrlKey || event.metaKey) return;
+          const dir = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+          if (!dir) return;
+          const siblings = [...card.querySelectorAll('.model-bar[data-model]')];
+          const target = siblings[siblings.indexOf(row) + dir];
+          if (!target) return;
+          event.preventDefault();
+          reorderModel(provider, row.dataset.model, target.dataset.model, dir > 0);
+        });
+        row.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          if (event.target.closest('button,input,select,a')) return;
+          const sourceModel = row.dataset.model;
+          const pointerId = event.pointerId;
+          const origin = event.clientY;
+          const content = document.getElementById('content');
+          let moved = false, frame = null, x = event.clientX, y = event.clientY;
+          const rows = () => [...card.querySelectorAll('.model-bar[data-model]')];
+          const clear = () => { row.classList.remove('dragging'); for (const item of rows()) item.classList.remove('drop-before','drop-after'); };
+          const markTarget = () => {
+            const target = document.elementFromPoint(x, y)?.closest('.prov .model-bar[data-model]');
+            for (const item of rows()) item.classList.remove('drop-before','drop-after');
+            if (!target || target === row || target.closest('.prov') !== card) return;
+            const box = target.getBoundingClientRect();
+            target.classList.add(y > box.top + box.height / 2 ? 'drop-after' : 'drop-before');
+          };
+          const scroll = () => {
+            if (content) {
+              const box = content.getBoundingClientRect();
+              if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+                const speed = y < box.top + 24 ? -10 : y > box.bottom - 24 ? 10 : 0;
+                if (speed) { content.scrollTop += speed; markTarget(); }
+              }
+            }
+            frame = requestAnimationFrame(scroll);
+          };
+          const move = moveEvent => {
+            if (moveEvent.pointerId !== pointerId) return;
+            x = moveEvent.clientX; y = moveEvent.clientY;
+            if (!moved && Math.abs(y - origin) < 4) return;
+            moveEvent.preventDefault();
+            if (!moved) { moved = true; row.classList.add('dragging'); try { row.setPointerCapture(pointerId); } catch(_) {} frame = requestAnimationFrame(scroll); }
+            markTarget();
+          };
+          const finish = (commit = false) => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', up);
+            document.removeEventListener('pointercancel', cancel);
+            row.removeEventListener('lostpointercapture', cancel);
+            document.removeEventListener('keydown', key, true);
+            window.removeEventListener('blur', cancel);
+            window.removeEventListener('pagehide', cancel);
+            cancelAnimationFrame(frame);
+            if (row.hasPointerCapture(pointerId)) row.releasePointerCapture(pointerId);
+            const target = rows().find(item => item.classList.contains('drop-before') || item.classList.contains('drop-after'));
+            const after = target?.classList.contains('drop-after');
+            clear();
+            if (moved) {
+              const clearClick = () => { document.removeEventListener('click', suppress, true); document.removeEventListener('pointerdown', clearClick, true); };
+              const suppress = click => { if (click.pointerId === pointerId) { clearClick(); click.preventDefault(); click.stopImmediatePropagation(); } };
+              document.addEventListener('click', suppress, true);
+              document.addEventListener('pointerdown', clearClick, true);
+              if (commit && target) reorderModel(provider, sourceModel, target.dataset.model, after);
+            }
+          };
+          const cancel = cancelEvent => { if (cancelEvent?.pointerId != null && cancelEvent.pointerId !== pointerId) return; finish(); };
+          const up = upEvent => { if (upEvent.pointerId === pointerId) { if (moved) { x = upEvent.clientX; y = upEvent.clientY; markTarget(); } finish(true); } };
+          const key = keyEvent => { if (keyEvent.key === 'Escape') { keyEvent.preventDefault(); keyEvent.stopPropagation(); cancel(); } };
+          document.addEventListener('pointermove', move);
+          document.addEventListener('pointerup', up);
+          document.addEventListener('pointercancel', cancel);
+          row.addEventListener('lostpointercapture', cancel);
+          document.addEventListener('keydown', key, true);
+          window.addEventListener('blur', cancel);
+          window.addEventListener('pagehide', cancel);
+        });
+      }
+    }
+    function renderEntryList(id, customItems, makeToggle) {
+      const detail = document.getElementById(id), list = document.getElementById(id+'-list');
+      if (!detail || !list) return;
+      const cards = [...detail.children], items = customItems || cfg[id === 'provs' ? 'aiProviders' : id === 'actions' ? 'actionItems' : id === 'mcps' ? 'mcpServers' : 'promptProfiles'] || [];
+      const state = entrySelection[id] ||= {id:null, index:0};
+      // Compare full config IDs, not visible cards: enabling a Pro module must
+      // not steal selection, while newly created entries should open directly.
+      const added = state.ids && cards.find(card => !state.ids.includes(card.dataset.id));
+      state.ids = items.map(item => item.id);
+      const current = added || cards.find(card => card.dataset.id === state.id) || cards[Math.min(state.index, cards.length-1)];
+      list.replaceChildren();
+      cards.forEach((card, index) => {
+        card.id = id+'-detail-'+index;
+        const row = document.createElement('div'); row.className = 'entry-row';
+        const button = document.createElement('button'); button.type='button'; button.className='entry-select'; button.dataset.id=card.dataset.id;
+        button.textContent=(card.querySelector('h4, summary')?.textContent) || card.dataset.id; button.setAttribute('aria-controls', card.id);
+        button.onclick=()=>{ selectEntry(id, card.dataset.id); document.getElementById('content').scrollTop=0; };
+        row.append(button);
+        const toggle = makeToggle?.(card, index);
+        if (toggle) row.append(toggle);
+        list.append(row);
+      });
+      if (current) selectEntry(id, current.dataset.id);
+      else { const empty=document.createElement('p');empty.className='entry-empty';I18n.bind(empty,'settings.empty');detail.append(empty); }
+      if (id === 'actions') enableActionDrag(list);
+    }
+    let tab = 'ai';
+    const tabIds = [...document.querySelectorAll('.nav [role=tab]')].map(button=>button.id.slice(4));
+    const visibleTabs = () => tabIds.filter(id=>{const capability=document.getElementById('tab-'+id).dataset.capability;return !capability || Modules.active(capability);});
+    const positions = Object.fromEntries(tabIds.map(id => [id, 0]));
+    function setTab(next) {
+      if (!visibleTabs().includes(next)) next=visibleTabs()[0];
+      positions[tab] = document.getElementById('content').scrollTop;
+      tab = next;
+      for (const id of tabIds) {
+        document.getElementById('panel-'+id).hidden = id !== next;
+        const button = document.getElementById('tab-'+id);
+        button.setAttribute('aria-selected', String(id === next));
+        button.tabIndex = id === next ? 0 : -1;
+      }
+      document.getElementById('content').scrollTop = positions[next];
+      if (next === 'general') refreshContextStatus();
+      Extensions.call('settings.activate', next);
+    }
+    async function refreshContextStatus() {
+      const el = document.getElementById('ctx-status');
+      if (!el) return;
+      try {
+        const s = await invoke('get_context_status');
+        if (!s || !s.running) { el.textContent = I18n.t('ctx.off'); return; }
+        let text = I18n.t('ctx.addr', {addr: s.address || ''});
+        const extAge = s.extensionSnapshotAgeSecs;
+        text += extAge != null && extAge < 30
+          ? ' · ' + I18n.t('ctx.extRecent', {secs: extAge})
+          : ' · ' + I18n.t('ctx.extNone');
+        if (s.lastCapture) text += ' · ' + I18n.t('ctx.lastCapture', {source: s.lastCapture.source, secs: s.lastCapture.ageSecs});
+        el.textContent = text;
+      } catch (e) { el.textContent = I18n.t('ctx.off'); }
+    }
+    document.querySelector('.nav').addEventListener('keydown', event => {
+      const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+      if (!step && event.key !== 'Home' && event.key !== 'End') return;
+      const available=visibleTabs();
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? available.length-1 : (available.indexOf(tab)+step+available.length)%available.length;
+      event.preventDefault(); setTab(available[index]); document.getElementById('tab-'+tab).focus();
+    });
+
+    async function load() {
+      await Promise.all([Modules.ready(),I18n.ready()]);
+      cfg = await invoke('get_config');
+      renderLanguage();
+      refreshContextStatus();
+      document.getElementById('auto-copy-chat').checked=!!cfg.autoCopyChatSelection;
+      document.getElementById('auto-copy-action').checked=!!cfg.autoCopyActionSelection;
+      render();
+      renderMcp();
+      renderActions();
+      renderProfiles();
+      renderObsidian();
+      renderScreenshot();
+      renderShortcuts();
+    }
+    function iconMarkup(name) {
+      const paths = {
+        trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+        up:'<path d="m6 14 6-6 6 6"/>', down:'<path d="m6 10 6 6 6-6"/>',
+        folder:'<path d="M3 7V4h6l2 3h10v13H3z"/>',
+        check:'<path d="m5 12 4 4L19 6"/>', refresh:'<path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/>',
+        play:'<path d="m8 4 12 8-12 8z"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+        power:'<path d="M18.36 6.64a9 9 0 1 1-12.72 0"/><path d="M12 2v10"/>',
+        reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/>', clear:'<path d="m6 6 12 12M18 6 6 18"/>',
+        keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M7 16h10"/>'
+      };
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name] || paths.check)+'</svg>';
+    }
+    function iconButton(icon, label, className = 'ghost') {
+      const button = document.createElement('button'); button.type = 'button';
+      button.className = className+' icon-button'; button.title = label; button.setAttribute('aria-label', label); button.innerHTML = iconMarkup(icon);
+      if (/^[a-z][\w-]*\./.test(label)) { I18n.bind(button,label,{},'title'); I18n.bind(button,label,{},'aria-label'); }
+      return button;
+    }
+    function decorateIcons(scope = document) {
+      for (const button of scope.querySelectorAll('button[data-icon]')) {
+        button.classList.add('icon-button'); button.innerHTML = iconMarkup(button.dataset.icon);
+      }
+    }
+    function entryToggle(isOn, onToggle) {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'entry-toggle';
+      const sync = () => {
+        const on = !!isOn();
+        button.setAttribute('aria-pressed', String(on));
+        I18n.bind(button, on ? 'common.disable' : 'common.enable', {}, 'title');
+        I18n.bind(button, on ? 'common.disable' : 'common.enable', {}, 'aria-label');
+      };
+      button.onclick = () => { onToggle(); sync(); scheduleAutoSave(); };
+      sync();
+      return button;
+    }
+    function shortcutEntries() {
+      return [
+        {id:'chat-hotkey',label:I18n.t('shortcuts.chat'),description:I18n.t('shortcuts.chatHelp'),defaultValue:'CommandOrControl+Shift+Space',get:()=>cfg.chatHotkey ?? 'CommandOrControl+Shift+Space',set:value=>cfg.chatHotkey=value},
+        {id:'action-hotkey',label:I18n.t('shortcuts.action'),description:I18n.t('shortcuts.actionHelp'),defaultValue:'CommandOrControl+Alt+Space',get:()=>cfg.actionHotkey ?? 'CommandOrControl+Alt+Space',set:value=>cfg.actionHotkey=value},
+        ...WindowInteractions.entries.map(entry=>({id:entry.command,label:I18n.t(entry.label),description:I18n.t('shortcuts.local'),command:entry.command,defaultValue:entry.defaultValue,get(){return WindowInteractions.hotkey(cfg,entry)},set(hotkey){cfg.shortcuts=(cfg.shortcuts||[]).filter(item=>item.command!==entry.command);cfg.shortcuts.push({id:entry.command,command:entry.command,hotkey})}})),
+        ...(cfg.actionItems||[]).map((action,index)=>({id:'action-shortcut-'+action.id,label:(index+1)+' · '+(action.name||action.id),command:'run-action',actionId:action.id,enabled:action.enabled!==false,defaultValue:'',get(){return (cfg.shortcuts||[]).find(item=>item.command==='run-action'&&item.actionId===action.id)?.hotkey||''},set(hotkey){cfg.shortcuts=(cfg.shortcuts||[]).filter(item=>!(item.command==='run-action'&&item.actionId===action.id));if(hotkey)cfg.shortcuts.push({id:'action-'+action.id,command:'run-action',actionId:action.id,hotkey})}})),
+        ...(Extensions.call('settings.shortcuts') || []),
+      ];
+    }
+    function shortcutIdentity(value) {
+      return String(value || '').split('+').map(part=>part.trim().toLowerCase()).map(part=>({commandorcontrol:'ctrl',cmdorctrl:'ctrl',control:'ctrl',ctrl:'ctrl',option:'alt',super:'meta',command:'meta',cmd:'meta',win:'meta',spacebar:'space',esc:'escape',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right'}[part] || part.replace(/^key([a-z])$/,'$1').replace(/^digit([0-9])$/,'$1'))).filter(Boolean).sort().join('+');
+    }
+    function shortcutDisplay(value) {
+      return String(value || '').replace(/CommandOrControl|CmdOrCtrl|Control/gi,'Ctrl').replace(/Super|Meta|Command/gi,'Win').replace(/Key([A-Z])\b/g,'$1').replace(/Digit([0-9])\b/g,'$1');
+    }
+    function shortcutFromEvent(event) {
+      if (event.isComposing || event.repeat || ['Control','Shift','Alt','Meta','AltGraph'].includes(event.key)) return null;
+      const code = event.code || '';
+      const named = {Space:'Space',ArrowUp:'Up',ArrowDown:'Down',ArrowLeft:'Left',ArrowRight:'Right',Backspace:'Backspace',Delete:'Delete',Insert:'Insert',Home:'Home',End:'End',PageUp:'PageUp',PageDown:'PageDown',Enter:'Enter',Backquote:'Backquote',Minus:'Minus',Equal:'Equal',BracketLeft:'BracketLeft',BracketRight:'BracketRight',Backslash:'Backslash',Semicolon:'Semicolon',Quote:'Quote',Comma:'Comma',Period:'Period',Slash:'Slash'};
+      const key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit[0-9]$/.test(code) ? code.slice(5) : /^F(?:[1-9]|1[0-9]|2[0-4])$/.test(code) ? code : named[code];
+      if (!key) throw Error(I18n.t('shortcuts.unsupported'));
+      if (!event.ctrlKey && !event.altKey && !event.metaKey && !/^F\d+$/.test(key)) throw Error(I18n.t('shortcuts.modifier'));
+      return [event.ctrlKey && 'Control',event.altKey && 'Alt',event.shiftKey && 'Shift',event.metaKey && 'Super',key].filter(Boolean).join('+');
+    }
+    function validateShortcuts() {
+      const entries = shortcutEntries(); let valid = true;
+      for (const entry of entries) {
+        const field = document.getElementById(entry.id); if (!field) continue;
+        const identity = shortcutIdentity(entry.get());
+        const conflict = entry.enabled !== false && identity && entries.find(other=>other.id!==entry.id && other.enabled !== false && shortcutIdentity(other.get())===identity);
+        const error = conflict ? I18n.t('shortcuts.conflict',{name:conflict.label}) : '';
+        field.setCustomValidity(error); document.getElementById(entry.id+'-error').textContent = error;
+        field.setAttribute('aria-invalid',String(!!error));
+        if (error) valid = false;
+      }
+      return valid;
+    }
+    async function setShortcutRecording(recording) {
+      await invoke('set_shortcut_recording', {recording});
+    }
+    function localizeShortcuts() {
+      // Preserve focused fields and their in-flight native recording handshake.
+      for(const entry of shortcutEntries()) {
+        const field=document.getElementById(entry.id);if(!field)continue;
+        const row=field.parentElement,label=row.querySelector('label');
+        label.textContent=entry.label+(entry.enabled===false?I18n.t('common.disabled'):'');
+        const description=entry.description||I18n.t(entry.command==='run-action'?'shortcuts.run':'shortcuts.toggle',{name:entry.label});
+        row.title=label.title=description+' ('+(field.value||I18n.t('shortcuts.notSet'))+')';label.setAttribute('aria-description',row.title);
+        field.placeholder=I18n.t(document.activeElement===field?'shortcuts.record':'shortcuts.notSet');
+      }
+      validateShortcuts();
+    }
+    window.addEventListener('blur', () => { setShortcutRecording(false).catch(()=>{}); });
+    window.addEventListener('pagehide', () => { setShortcutRecording(false).catch(()=>{}); });
+    function renderShortcuts() {
+      const focused = document.activeElement?.id;
+      const list = document.getElementById('shortcut-list'); list.replaceChildren();
+      for (const entry of shortcutEntries()) {
+        const row = document.createElement('div'); row.className = 'shortcut-row';
+        const label = document.createElement('label'); label.htmlFor = entry.id; label.textContent = entry.label+(entry.enabled===false?I18n.t('common.disabled'):'');
+        const description = entry.description || I18n.t(entry.command === 'run-action' ? 'shortcuts.run' : 'shortcuts.toggle',{name:entry.label});
+        const key = shortcutDisplay(entry.get());
+        row.title = label.title = description+' ('+(key || I18n.t('shortcuts.notSet'))+')';
+        label.setAttribute('aria-description',row.title);
+        const field = document.createElement('input'); field.id = entry.id; field.type = 'text'; field.readOnly = true; field.autocomplete = 'off'; field.spellcheck = false;
+        let recordingReady = false;
+        field.value = shortcutDisplay(entry.get()); field.placeholder = I18n.t('shortcuts.notSet'); field.setAttribute('aria-describedby',entry.id+'-error');
+        const error = document.createElement('span'); error.id = entry.id+'-error'; error.className = 'shortcut-error'; error.setAttribute('aria-live','polite');
+        const update = value => { entry.set(value); field.value = shortcutDisplay(value); field.placeholder = I18n.t('shortcuts.notSet'); row.title = label.title = description+' ('+(field.value || I18n.t('shortcuts.notSet'))+')'; label.setAttribute('aria-description',row.title); validateShortcuts(); I18n.bind(document.getElementById('shortcuts-status'),'shortcuts.pending'); scheduleAutoSave(); };
+        field.onfocus = async () => {
+          field.placeholder = I18n.t('shortcuts.record');
+          try { await setShortcutRecording(true); recordingReady = document.activeElement === field; }
+          catch (_) { error.textContent = I18n.t('shortcuts.recordFailed'); }
+        };
+        field.onblur = () => { recordingReady = false; field.placeholder = I18n.t('shortcuts.notSet'); setShortcutRecording(false).catch(()=>{}); };
+        field.onkeydown = event => {
+          event.stopPropagation();
+          if (event.key === 'Tab') return;
+          event.preventDefault();
+          if (event.key === 'Escape') { field.blur(); return; }
+          if (!recordingReady) { error.textContent = I18n.t('shortcuts.wait'); return; }
+          try { const value = shortcutFromEvent(event); if (value) update(value); }
+          catch (reason) { error.textContent = reason.message; }
+        };
+        const reset = iconButton('reset','shortcuts.reset'); reset.onclick = () => update(entry.defaultValue);
+        const clear = iconButton('clear','shortcuts.disable'); clear.onclick = () => update('');
+        row.append(label,field,reset,clear,error); list.append(row);
+      }
+      validateShortcuts();
+      if (focused && list.querySelector('#'+focused)) document.getElementById(focused).focus();
+    }
+
+    /* @pro-slot settings-pro-7 *//* @end-pro-slot settings-pro-7 */
+
+    async function copyDiagnostics() {
+      const msg = document.getElementById('msg');
+      try {
+        const d = await invoke('get_diagnostics');
+        const c = d.config || {}, m = d.modules || {}, b = d.contextBridge || {};
+        const lines = [
+          `${d.app?.name || 's2ai'} ${d.app?.version || '?'} (${d.os?.family || '?'}/${d.os?.arch || '?'})`,
+          `exe: ${d.app?.exe || '?'}`,
+          `data: ${d.app?.dataRoot || '?'}`,
+          `locale: ${JSON.stringify(c.uiLocale ?? null)} providers=${c.aiProviders ?? 0} profiles=${c.promptProfiles ?? 0} actions=${c.actionItems ?? 0} mcp=${c.mcpServers ?? 0} shortcuts=${c.shortcuts ?? 0}`,
+          `license: ${m.license?.state || '?'}${m.license?.expiresAt ? ' expires=' + new Date(m.license.expiresAt * 1000).toISOString().slice(0, 10) : ''} edition=${m.edition || '?'} dev=${!!m.development}`,
+          `modules: ${(m.modules || []).map(x => `${x.id}(${x.enabled ? 'on' : 'off'}${x.active ? ',active' : ''}${x.reason ? ',' + x.reason : ''})`).join(' ') || 'none'}`,
+          `context bridge: ${b.running ? 'running ' + (b.address || '') : 'not running'} extSnapshotAge=${b.extensionSnapshotAgeSecs ?? 'none'}s lastCapture=${b.lastCapture ? b.lastCapture.source + ' ' + b.lastCapture.ageSecs + 's ago' : 'none'}`,
+        ];
+        const text = lines.join(String.fromCharCode(10));
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+        msg.textContent = I18n.t('settings.diagCopied');
+      } catch (e) {
+        msg.textContent = I18n.error(e);
+      }
+    }
+    async function loadStorage() {
+      try {
+        const storage = await invoke('get_storage_info');
+        storageSnapshot = storage;
+        document.getElementById('storage-mode').textContent = I18n.t('settings.mode',{mode:I18n.t(storage.portable?'settings.portable':'settings.normal')});
+        document.getElementById('storage-data').textContent = storage.dataDirectory;
+        document.getElementById('storage-webview').textContent = storage.webviewDirectory;
+        document.getElementById('open-data').disabled = false;
+      } catch (error) {
+        document.getElementById('storage-mode').textContent = I18n.error(error);
+      }
+      loadMigrationHint();
+    }
+    let migrationHint = null;
+    let migrationChecked = null;
+    let migrationBusy = false;
+    function migrationMessage(text, kind = '') {
+      const element = document.getElementById('migration-result');
+      element.textContent = text;
+      element.className = 'msg' + (kind ? ' ' + kind : '');
+    }
+    function migrationSummaryText(summary) {
+      const providers = summary.providers.length
+        ? '\n' + summary.providers.map(p => '· ' + (p.name || p.id) + ' | ' + p.model + ' | ' + p.baseUrl + I18n.t(p.hasKey?'import.keyYes':'import.keyNo')).join('\n')
+        : '';
+      return I18n.t('import.summary',{path:summary.sourcePath,kind:I18n.t(summary.sourceKind==='portable'?'import.portable':'import.folder'),modified:summary.modifiedMs?I18n.date(summary.modifiedMs,{dateStyle:'medium',timeStyle:'medium'}):I18n.t('common.unknown'),providers:summary.providers.length,details:providers,actions:summary.actionCount,enabled:summary.enabledActions,profiles:summary.profileCount,mcp:summary.mcpCount,obsidian:I18n.t(summary.obsidianEnabled?'common.enabled':'import.inactive')});
+    }
+    async function loadMigrationHint() {
+      const hint = document.getElementById('migration-hint');
+      const normal = document.getElementById('migration-use-normal');
+      try {
+        migrationHint = await invoke('config_migration_hint');
+        const normalSummary = migrationHint.normalSummary;
+        const current = migrationHint.currentSummary;
+        const missing = normalSummary && (!current ||
+          normalSummary.providers.some(p => !current.providers.some(c => c.id === p.id)) ||
+          normalSummary.actionCount > current.actionCount ||
+          normalSummary.profileCount > current.profileCount ||
+          normalSummary.mcpCount > current.mcpCount);
+        if (!missing) { hint.hidden = true; normal.hidden = true; return; }
+        I18n.bind(document.getElementById('migration-hint-text'),'import.hint',{providers:normalSummary.providers.length,actions:normalSummary.actionCount,profiles:normalSummary.profileCount});
+        hint.hidden = false;
+        normal.hidden = false;
+      } catch (error) {
+        hint.hidden = true;
+        normal.hidden = true;
+      }
+    }
+    function useNormalMigration() {
+      if (!migrationHint?.normalSummary) return;
+      const folder = migrationHint.normalConfigPath.replace(/[\\/]config\.json$/i, '');
+      document.getElementById('migration-folder').value = folder;
+      checkMigration();
+    }
+    function setMigrationBusy(busy) {
+      migrationBusy = busy;
+      for (const id of ['migration-choose', 'migration-check']) document.getElementById(id).disabled = busy;
+      document.getElementById('migration-apply').disabled = busy || !migrationChecked;
+      document.getElementById('migration-use-normal').disabled = busy;
+    }
+    async function chooseMigrationFolder() {
+      if (migrationBusy) return;
+      try {
+        const folder = await invoke('choose_config_folder');
+        if (typeof folder !== 'string') return;
+        document.getElementById('migration-folder').value = folder;
+        migrationChecked = null;
+        document.getElementById('migration-summary').hidden = true;
+        document.getElementById('migration-apply').disabled = true;
+        migrationMessage('');
+      } catch (error) { migrationMessage(I18n.error(error), 'err'); }
+    }
+    async function checkMigration() {
+      if (migrationBusy) return;
+      const folder = document.getElementById('migration-folder').value.trim();
+      if (!folder) { migrationMessage(I18n.t('import.chooseLegacy'), 'err'); return; }
+      setMigrationBusy(true);
+      migrationChecked = null;
+      document.getElementById('migration-summary').hidden = true;
+      document.getElementById('migration-apply').disabled = true;
+      migrationMessage(I18n.t('import.inspecting'));
+      try {
+        const summary = await invoke('inspect_config_import', { folder });
+        if (document.getElementById('migration-folder').value.trim() !== folder) return;
+        migrationChecked = folder;
+        const element = document.getElementById('migration-summary');
+        element.textContent = migrationSummaryText(summary);
+        element.hidden = false;
+        migrationMessage(I18n.t('import.checked'), 'ok');
+      } catch (error) {
+        migrationMessage(I18n.error(error), 'err');
+      } finally { setMigrationBusy(false); }
+    }
+    async function applyMigration() {
+      if (migrationBusy) return;
+      const folder = document.getElementById('migration-folder').value.trim();
+      if (!folder || folder !== migrationChecked) { migrationMessage(I18n.t('import.changed'), 'err'); migrationChecked = null; document.getElementById('migration-apply').disabled = true; return; }
+      if (!window.confirm(I18n.t('import.confirmConfig',{folder}))) return;
+      setMigrationBusy(true);
+      migrationMessage(I18n.t('import.importing'));
+      try {
+        const outcome = await invoke('import_config', { folder });
+        cfg = outcome.config;
+        document.getElementById('auto-copy-chat').checked = !!cfg.autoCopyChatSelection;
+        document.getElementById('auto-copy-action').checked = !!cfg.autoCopyActionSelection;
+        renderShortcuts();
+        render(); renderMcp(); renderActions(); renderProfiles(); renderObsidian(); renderScreenshot();
+        migrationChecked = null;
+        const imported = outcome.summary;
+        migrationMessage(I18n.t('import.done',{providers:imported.providers.length,actions:imported.actionCount,profiles:imported.profileCount,mcp:imported.mcpCount})+
+          (imported.providers.length ? '' : I18n.t('import.noProviders'))+
+          I18n.t(outcome.backupPath?'import.backup':'import.noBackup',{path:outcome.backupPath})+I18n.t('import.restart'), 'ok');
+        I18n.bind(document.getElementById('msg'),'settings.imported');
+        document.getElementById('msg').className = 'msg ok';
+      } catch (error) {
+        migrationMessage(I18n.error(error), 'err');
+      } finally { setMigrationBusy(false); loadStorage(); }
+    }
+
+    let dataImportChecked=null,dataImportBusy=false;
+    const dataImportField=()=>document.getElementById('data-import-folder');
+    const dataImportResult=()=>document.getElementById('data-import-result');
+    function dataImportSummary(summary){return I18n.t('import.source',{path:summary.sourceDirectory})+'\n'+summary.files.map(file=>file.name+' · '+I18n.t(file.action==='replace'?'import.replace':'import.keep')+I18n.t(file.sourcePresent?'import.bytes':'import.absent',{count:I18n.number(file.bytes)})).join('\n')+'\n'+(summary.notes||[]).join('\n')+'\n'+I18n.t('import.excluded',{items:(summary.excluded||[]).join(', ')});}
+    function setDataImportBusy(value){dataImportBusy=value;for(const id of ['choose','inspect'])document.getElementById('data-import-'+id).disabled=value;document.getElementById('data-import-stage').disabled=value||!dataImportChecked;}
+    dataImportField().oninput=()=>{dataImportChecked=null;document.getElementById('data-import-stage').disabled=true;document.getElementById('data-import-summary').hidden=true;};
+    async function chooseDataImport(){if(dataImportBusy)return;try{const folder=await invoke('choose_config_folder');if(typeof folder==='string'){dataImportField().value=folder;dataImportField().oninput();}}catch(error){dataImportResult().textContent=I18n.error(error)}}
+    async function inspectDataImport(){
+      if(dataImportBusy)return;const folder=dataImportField().value.trim();if(!folder){dataImportResult().textContent=I18n.t('import.choose');return}dataImportChecked=null;setDataImportBusy(true);
+      try{const summary=await invoke('inspect_data_import',{folder});if(dataImportField().value.trim()!==folder)return;dataImportChecked={folder,summary};const panel=document.getElementById('data-import-summary');panel.textContent=dataImportSummary(summary);panel.hidden=false;dataImportResult().textContent=I18n.t('import.stagedHelp');}catch(error){dataImportResult().textContent=I18n.error(error)}finally{setDataImportBusy(false)}
+    }
+    async function stageDataImport(){
+      if(dataImportBusy)return;const checked=dataImportChecked;if(!checked||dataImportField().value.trim()!==checked.folder)return;
+      if(!confirm(I18n.t('import.confirmData',{summary:dataImportSummary(checked.summary)})))return;
+      setDataImportBusy(true);try{const receipt=await invoke('stage_data_import',{folder:checked.folder});dataImportChecked=null;document.getElementById('data-import-summary').textContent=dataImportSummary(receipt.summary);dataImportResult().textContent=I18n.t('import.staged',{id:receipt.id,path:receipt.stagePath});}catch(error){dataImportResult().textContent=I18n.error(error)}finally{setDataImportBusy(false)}
+    }
+    async function openDataDirectory() {
+      try { await invoke('open_data_directory'); }
+      catch (error) {
+        const message = document.getElementById('msg');
+        message.removeAttribute('data-i18n');message.textContent = I18n.error(error);
+        message.className = 'msg err';
+      }
+    }
+    function renderProfiles() {
+      if(!cfg.promptProfiles)return;
+      const list = document.getElementById('profiles'); list.replaceChildren();
+      cfg.promptProfiles.forEach((p,i) => {
+        if(!Modules.permits(p))return;
+        const card = document.createElement('section'); card.className='prov'; card.dataset.id=p.id;
+        const summary = document.createElement('h4'); summary.textContent=p.name || p.id; card.append(summary);
+        const remove = iconButton('trash','profile.delete','del');
+        remove.onclick=()=>{cfg.promptProfiles.splice(i,1); if(cfg.defaultProfileId===p.id) cfg.defaultProfileId=null; renderProfiles();scheduleAutoSave()}; card.append(remove);
+        const metaGrid = document.createElement('div'); metaGrid.className = 'profile-meta'; card.append(metaGrid);
+        const defLabel=document.createElement('label'), radio=document.createElement('input'); defLabel.className='profile-default'; radio.type='radio'; radio.name='default-profile'; radio.checked=cfg.defaultProfileId===p.id;
+        radio.onchange=()=>cfg.defaultProfileId=p.id; defLabel.append(radio,uiText('common.default')); card.append(defLabel);
+        for(const [key,title] of [['name','common.name'],['systemPrompt','profile.system'],['userPromptTemplate','profile.template']]) {
+          const label=document.createElement('label'); label.append(uiText(title));
+          const field=document.createElement(key==='systemPrompt'||key==='userPromptTemplate'?'textarea':'input');
+          field.dataset.field=key; field.value=p[key]||''; if(field.tagName==='TEXTAREA') field.rows=3;
+          if(key==='userPromptTemplate')field.placeholder='{{text}}';
+          field.oninput=()=>{p[key]=field.value; summary.textContent=p.name||p.id;renameEntry('profiles',p.id,summary.textContent)}; label.append(field);
+          if(key==='name') metaGrid.append(label);
+          else card.append(label);
+        }
+        /* @pro-slot settings-pro-8 *//* @end-pro-slot settings-pro-8 */
+        if (!card.querySelector('[data-group=resources]')) {
+          const resources=document.createElement('div');resources.dataset.group='resources';
+          const resourcesTitle=document.createElement('h4');I18n.bind(resourcesTitle,'profile.resources');resources.append(resourcesTitle);card.append(resources);
+          const mcpList=document.createElement('div');resources.append(mcpList);
+          renderMcpSelection(p,mcpList);
+        }
+        const actionsGroup=document.createElement('div');actionsGroup.dataset.group='actions';actionsGroup.className='action-choices';
+        const actionsTitle=document.createElement('h4');I18n.bind(actionsTitle,'profile.actions');actionsGroup.append(actionsTitle);card.append(actionsGroup);
+        const actionList=document.createElement('div');actionsGroup.append(actionList);
+        function fillActions() {
+          actionList.replaceChildren();p.actionIds=p.actionIds||[];
+          const ids=[...p.actionIds,...cfg.actionItems.filter(a=>!a.searchEngine && a.obsidianCapture == null && !p.actionIds.includes(a.id)).map(a=>a.id)];
+          for(const id of ids) {
+            const action=cfg.actionItems.find(a=>a.id===id), row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');box.type='checkbox';box.dataset.action=id;box.checked=p.actionIds.includes(id);
+            if(action && !Modules.permits(action))continue;
+            const local = action?.obsidianCapture != null;
+            box.disabled = local && !box.checked;
+            box.onchange=()=>{p.actionIds=p.actionIds.filter(a=>a!==id);if(box.checked && !local)p.actionIds.push(id);fillActions()};
+            label.append(box,' '+(action?.name||id));if(local||!action?.enabled)label.append(uiText(local?'profile.selectionOnly':'common.unavailable'));row.append(label);
+            if(box.checked)for(const [text,step] of [['common.up',-1],['common.down',1]]) {
+              const b=iconButton(step<0?'up':'down',text), index=p.actionIds.indexOf(id);b.disabled=index+step<0||index+step>=p.actionIds.length;
+              b.onclick=()=>{p.actionIds.splice(index,1);p.actionIds.splice(index+step,0,id);fillActions();scheduleAutoSave()};row.append(b,' ');
+            }
+            actionList.append(row);
+          }
+        }
+        fillActions();
+        list.append(card);
+      });
+      renderEntryList('profiles');
+    }
+    function addProfile() {
+      cfg.promptProfiles.push({id:'profile-'+crypto.randomUUID(),name:I18n.t('profile.new'),systemPrompt:'',mcpServerIds:[]}); renderProfiles();scheduleAutoSave();
+      const field=document.querySelector('#profiles > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
+    }
+    function renderActions() {
+      cancelActionDrag?.();
+      const list = document.getElementById('actions');
+      list.replaceChildren();
+      cfg.actionItems.forEach((action, i) => {
+        if(!Modules.permits(action))return;
+        const card = document.createElement('section'); card.className = 'prov'; card.dataset.id = action.id;
+        const summary = document.createElement('h4'); summary.textContent = action.name || action.id; card.append(summary);
+        const remove = iconButton('trash','settings.deleteAction','del'); remove.disabled = action.isBuiltIn;
+        remove.onclick = () => { cfg.actionItems.splice(i, 1); renderActions();scheduleAutoSave(); }; card.append(remove);
+        const name = document.createElement('input'); name.value = action.name; I18n.bind(name,'settings.actionName',{},'placeholder'); I18n.bind(name,'settings.actionName',{},'aria-label'); name.oninput = () => { action.name = name.value; summary.textContent = action.name || action.id; renameEntry('actions',action.id,summary.textContent); localizeShortcuts(); }; card.append(name);
+        /* @pro-slot settings-pro-9 *//* @end-pro-slot settings-pro-9 */
+        if (!Extensions.call('settings.actionEditor',action,card)) {
+          const label = document.createElement('label'), field = document.createElement(action.searchEngine ? 'input' : 'textarea');
+          const search = field.tagName === 'INPUT'; label.append(uiText(search ? 'settings.searchUrl' : 'settings.prompt'));
+          field.placeholder=search?'name|https://…{{queryString}}':'{{text}} · {{context}}';
+          if (!search) field.rows = 4;
+          field.value = (search ? action.searchEngine : action.prompt) || '';
+          field.oninput = () => action[search ? 'searchEngine' : 'prompt'] = field.value;
+          label.append(field); card.append(label);
+          if (!search) {
+            // Freeform is an action kind, not a per-action toggle: only offer
+            // it while the card carries no prompt text (new/empty actions or
+            // existing freeform ones), so checking it can never silently
+            // discard an authored prompt.
+            const hasPrompt = () => !!(action.prompt && String(action.prompt).trim());
+            if (!hasPrompt() || action.freeform) {
+              const ffLabel = document.createElement('label'), ff = document.createElement('input');
+              ff.type = 'checkbox'; ff.dataset.field = 'freeform'; ff.checked = !!action.freeform;
+              field.disabled = ff.checked;
+              ff.onchange = () => {
+                action.freeform = ff.checked;
+                field.disabled = ff.checked;
+                if (ff.checked) {
+                  if (hasPrompt()) { action.freeformPromptBackup = action.prompt; action.prompt = ''; field.value = ''; }
+                } else if (action.freeformPromptBackup) {
+                  action.prompt = action.freeformPromptBackup; delete action.freeformPromptBackup; field.value = action.prompt;
+                }
+              };
+              ffLabel.append(ff, uiText('settings.freeform'));
+              card.append(ffLabel);
+            }
+          }
+        }
+        if (action.obsidianCapture == null && !action.searchEngine) {
+          const label=document.createElement('label');label.append(uiText('common.briefing'));
+          const field=document.createElement('textarea');field.dataset.field='briefing';field.rows=3;field.maxLength=2000;field.value=action.briefing||'';
+          I18n.bind(field,'settings.briefingHelp',{},'placeholder');
+          field.oninput=()=>action.briefing=field.value.trim()?field.value:null;
+          label.append(field);card.append(label);renderActionBackend(action, card);
+        }
+        for (const [title, delta] of [['common.up', -1], ['common.down', 1]]) {
+          const button = iconButton(delta<0?'up':'down',title); button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
+          button.dataset.reorder = delta < 0 ? 'up' : 'down';
+          button.onclick = () => reorderAction(action.id, cfg.actionItems[i + delta].id, delta > 0, button.dataset.reorder); card.append(button, ' ');
+        }
+        list.append(card);
+      });
+      renderEntryList('actions', null, card => {
+        const action = cfg.actionItems.find(item => item.id === card.dataset.id);
+        const toggle = action && entryToggle(() => action.enabled !== false, () => { action.enabled = action.enabled === false; localizeShortcuts(); });
+        if (toggle) toggle.dataset.for = card.dataset.id;
+        return toggle;
+      });
+      renderShortcuts();
+    }
+    function renderMcpSelection(value, parent, onChange = () => {}) {
+      const heading=document.createElement('label');heading.textContent='MCP';parent.append(heading);
+      const note=document.createElement('p');I18n.bind(note,'mcp.selectHelp');parent.append(note);
+      const error=document.createElement('p');error.hidden=true;error.setAttribute('role','alert');parent.append(error);
+      const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));
+      for(const id of value.mcpServerIds||[])if(!servers.has(id))servers.set(id,{id,name:id,enabled:false});
+      const boxes=[];
+      for(const server of servers.values()) {
+        const label=document.createElement('label'),box=document.createElement('input');
+        box.type='checkbox';box.dataset.server=server.id;
+        box.checked=value.agentLoop===true && (value.mcpServerIds||[]).includes(server.id);
+        box.disabled=!server.enabled && !box.checked;boxes.push(box);
+        box.onchange=()=>{
+          const selected=boxes.filter(item=>item.checked).map(item=>item.dataset.server);
+          const fixed=value.mcpRetrieval?.serverId;
+          if(selected.length && fixed && !selected.includes(fixed)) {
+            box.checked=!box.checked;I18n.bind(error,'mcp.keepRetrieval');error.hidden=false;return;
+          }
+          error.hidden=true;value.agentLoop=selected.length>0;
+          value.mcpServerIds=selected.length?selected:fixed?[fixed]:[];
+          onChange();
+        };
+        label.append(box,' '+(server.name||server.id));
+        if(!server.enabled)label.append(uiText('mcp.inactive'));
+        parent.append(label);
+      }
+      if(!servers.size)parent.append(uiText('profile.addMcp'));
+    }
+    function renderCoreActionMcp(action, card) {
+      const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));
+      for(const id of action.mcpServerIds||[]) if(!servers.has(id)) servers.set(id,{id,name:id,enabled:false});
+      const modeLabel=document.createElement('label'); modeLabel.append(uiText('mcp.mode'));
+      const mode=document.createElement('select'); mode.dataset.field='mcp-mode';
+      mode.add(I18n.bind(new Option('','auto'),'mcp.auto')); mode.add(I18n.bind(new Option('','retrieve'),'mcp.retrieve')); mode.value=action.mcpRetrieval?'retrieve':'auto'; modeLabel.append(mode);
+      const panel=document.createElement('div');
+      const serverLabel=document.createElement('label'); serverLabel.append(uiText('mcp.retrievalServer'));
+      const server=document.createElement('select'); server.dataset.field='retrieval-server'; serverLabel.append(server);
+      const toolLabel=document.createElement('label'); toolLabel.append(uiText('mcp.retrievalTool'));
+      const tool=document.createElement('select'); tool.dataset.field='retrieval-tool'; toolLabel.append(tool);
+      const read=iconButton('refresh','mcp.readTools','test');
+      const info=document.createElement('pre'); info.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:140px;overflow:auto';
+      const argsLabel=document.createElement('label'); argsLabel.append(uiText('mcp.arguments'));
+      const args=document.createElement('textarea'); args.rows=6; args.dataset.field='retrieval-arguments'; argsLabel.append(args);
+      const hint=document.createElement('p'); I18n.bind(hint,'mcp.argumentsHelp');
+      function fillTools(tools=[]) {
+        tool.replaceChildren(I18n.bind(new Option('',''),'mcp.chooseTool'));
+        for(const t of tools) tool.add(new Option(t.name,t.name));
+        const selected=action.mcpRetrieval?.toolName||'';
+        if(selected && !tools.some(t=>t.name===selected)) tool.add(new Option(selected,selected));
+        tool.value=selected;
+      }
+      function refreshServers() {
+        const selected=action.mcpRetrieval?.serverId||''; server.replaceChildren(I18n.bind(new Option('',''),'mcp.chooseServer'));
+        for(const id of action.mcpServerIds||[]) server.add(new Option(servers.get(id)?.name||id,id));
+        if(selected && !(action.mcpServerIds||[]).includes(selected)) server.add(new Option(selected+I18n.t('mcp.unlinked'),selected));
+        server.value=selected;
+      }
+      renderMcpSelection(action,card,refreshServers);
+      if(!servers.size){const add=document.createElement('button');add.className='ghost';I18n.bind(add,'mcp.addFirst');add.onclick=()=>setTab('mcp');card.append(add)}
+      function showMode() { panel.hidden=!action.mcpRetrieval; args.value=JSON.stringify(action.mcpRetrieval?.arguments||{},null,2);args.setCustomValidity('');refreshServers();fillTools() }
+      mode.onchange=()=>{action.mcpRetrieval=mode.value==='retrieve'?{serverId:(action.mcpServerIds||[])[0]||'',toolName:'',arguments:{}}:null;showMode()};
+      server.onchange=()=>{action.mcpRetrieval.serverId=server.value;action.mcpRetrieval.toolName='';fillTools();info.textContent=''};
+      tool.onchange=()=>action.mcpRetrieval.toolName=tool.value;
+      args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error(I18n.t('mcp.object'));action.mcpRetrieval.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity(I18n.t('mcp.invalidJson',{detail:e.message}))}};
+      read.onclick=async()=>{read.disabled=true;info.textContent=I18n.t('common.loading');try{const tools=await invoke('list_mcp_tools',{serverId:server.value});fillTools(tools);info.textContent=tools.map(t=>t.name+' — '+t.description+'\n'+JSON.stringify(t.inputSchema)).join('\n\n')}catch(e){info.textContent=I18n.error(e)+'\n'+I18n.t('mcp.saveFirst')}finally{read.disabled=false}};
+      panel.append(serverLabel,toolLabel,read,info,argsLabel,hint);card.append(modeLabel,panel);showMode();
+    }
+    function renderCoreMcpAnswer(action, panel, direct = action.mcpAnswer) {
+      const help=document.createElement('p');I18n.bind(help,'mcp.directHelp');panel.append(help);
+      const serverLabel=document.createElement('label');serverLabel.append(uiText('mcp.server'));
+      const server=document.createElement('select');server.dataset.field='answer-server';
+      const servers=new Map((cfg.mcpServers||[]).map(s=>[s.id,s]));if(!servers.has(direct.serverId))servers.set(direct.serverId,{id:direct.serverId,name:direct.serverId,enabled:false});
+      for(const s of servers.values())server.add(new Option((s.name||s.id)+(s.enabled?'':I18n.t('common.unavailable')),s.id));
+      server.value=direct.serverId;server.onchange=()=>direct.serverId=server.value;serverLabel.append(server);panel.append(serverLabel);
+      const toolLabel=document.createElement('label');toolLabel.append(uiText('mcp.toolName'));
+      const tool=document.createElement('input');tool.dataset.field='answer-tool';tool.value=direct.toolName;tool.oninput=()=>direct.toolName=tool.value;toolLabel.append(tool);panel.append(toolLabel);
+      const read=iconButton('refresh','mcp.readTools','test');
+      const status=document.createElement('p');status.setAttribute('role','status');
+      read.onclick=async()=>{read.disabled=true;try{const tools=await invoke('list_mcp_tools',{serverId:direct.serverId});status.textContent=tools.map(t=>t.name).join(', ')||I18n.t('mcp.noTools')}catch(e){status.textContent=I18n.error(e)}finally{read.disabled=false}};panel.append(read,status);
+      const argLabel=document.createElement('label');argLabel.append(uiText('mcp.toolArguments'));
+      const args=document.createElement('textarea');args.dataset.field='answer-arguments';args.rows=6;args.value=JSON.stringify(direct.arguments,null,2);
+      args.oninput=()=>{try{const value=JSON.parse(args.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error(I18n.t('mcp.object'));direct.arguments=value;args.setCustomValidity('')}catch(e){args.setCustomValidity(I18n.t('mcp.invalidJson',{detail:e.message}))}};argLabel.append(args);panel.append(argLabel);
+    }
+    function renderActionBackend(action, card, profile = false, onChange = () => {}) {
+      if (Extensions.call('settings.actionBackend', action, card, profile, onChange) !== undefined) return;
+      if (profile || !Modules.permits(action)) return;
+      const label=document.createElement('label'); label.append(uiText('settings.backend'));
+      const backend=document.createElement('select'); backend.dataset.field='backend';
+      backend.add(new Option('AI API','api'));
+      backend.add(I18n.bind(new Option('','mcp'),'mcp.direct'));
+      backend.value=action.mcpAnswer?'mcp':'api'; label.append(backend); card.append(label);
+      const panel=document.createElement('div'); card.append(panel);
+      const direct=action.mcpAnswer||{serverId:(cfg.mcpServers||[]).find(s=>s.enabled)?.id||'',toolName:'',arguments:{}};
+      backend.onchange=()=>{action.mcpAnswer=backend.value==='mcp'?direct:null;showBackend();onChange();};
+      function showBackend() {
+        panel.replaceChildren();
+        if (action.mcpAnswer) {
+          renderCoreMcpAnswer(action, panel, direct);return;
+        }
+        renderCoreActionMcp(action, panel);
+      }
+      showBackend();
+    }
+    function renderObsidian(...args) { return Extensions.call('settings.obsidian',...args); }
+    function renderScreenshot(...args) { return Extensions.call('settings.screenshot',...args); }
+    /* @pro-slot settings-pro-10 *//* @end-pro-slot settings-pro-10 */
+    function addAction(cliExample = false) {
+      document.getElementById('actions-add-menu')?.hidePopover?.();
+      const action=Extensions.createAction(cliExample ? 'cli-example' : 'default');
+      /* @pro-slot settings-pro-11 *//* @end-pro-slot settings-pro-11 */
+      cfg.actionItems.push(action); renderActions();scheduleAutoSave();
+      const field=document.querySelector('#actions > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();field.select();
+    }
+    const providerModels = new Map();
+    function render() {
+      const root = document.getElementById('provs'); root.replaceChildren();
+      cfg.aiProviders.forEach((provider, index) => {
+        const card = document.createElement('section'); card.className = 'prov'; card.dataset.id = provider.id;
+        const title = document.createElement('h4'); title.textContent = provider.name || I18n.t('provider.new'); card.append(title);
+        const remove = iconButton('trash','provider.delete','del'); remove.onclick = () => delProv(index); card.append(remove);
+        for (const [key,labelText,type] of [['name','common.name','text'],['baseUrl','Base URL','text'],['apiKey','provider.key','password']]) {
+          const label = document.createElement('label'); if(labelText.includes('.'))label.append(uiText(labelText));else label.textContent=labelText; const field = document.createElement('input'); field.type = type; field.value = provider[key] || '';
+          if (key === 'baseUrl') field.placeholder = 'https://api.openai.com/v1';
+          field.onchange = () => { provider[key] = field.value; if (key === 'name') { title.textContent = provider.name || I18n.t('provider.new'); renameEntry('provs',provider.id,title.textContent); } if (key !== 'model') providerModels.delete(provider.id); }; label.append(field); card.append(label);
+        }
+        const defaultLabel = document.createElement('label'), radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'def'; radio.checked = cfg.defaultProviderId === provider.id; radio.onchange = () => setDefault(provider.id); defaultLabel.append(radio,uiText('provider.setDefault')); card.append(defaultLabel);
+        const load = document.createElement('button'); load.className = 'test'; I18n.bind(load,'provider.readModels'); load.onclick = () => loadModels(index); card.append(load);
+        const models = document.createElement('div'); models.className = 'models'; models.id = 'models-'+index;
+        card.append(models);
+        const heading=document.createElement('h3');heading.style.marginTop='20px';I18n.bind(heading,'provider.shortList');card.append(heading);
+        const hint=document.createElement('p');hint.className='hint';I18n.bind(hint,'provider.shortListHint');card.append(hint);
+        const shortList=provider.shortListModels||[provider.model].filter(Boolean);provider.shortListModels=shortList;
+        shortList.forEach((model,position)=>{
+          const row=document.createElement('div');row.className='model-bar';row.dataset.model=model;
+          const label=document.createElement('label'),def=document.createElement('input');def.type='radio';def.name='model-default-'+provider.id;def.checked=provider.model===model;
+          I18n.bind(def,'provider.setDefault',{},'aria-label');
+          def.onchange=()=>{provider.model=model;scheduleAutoSave();};label.append(def,' '+model);row.append(label);
+          const removeModel=iconButton('trash','common.delete');removeModel.onclick=()=>{shortList.splice(position,1);if(provider.model===model)provider.model=shortList[0]||'';render();scheduleAutoSave();};row.append(removeModel);card.append(row);
+        });
+        const addModel=value=>{const model=value.trim();if(!model)return;if(!shortList.includes(model))shortList.push(model);if(!provider.model)provider.model=model;render();scheduleAutoSave();};
+        const manual=document.createElement('div');manual.className='model-bar';
+        const input=document.createElement('input');input.type='text';input.dataset.field='shortListModel';I18n.bind(input,'provider.modelId',{},'placeholder');I18n.bind(input,'provider.modelId',{},'aria-label');
+        const add=document.createElement('button');add.className='test';I18n.bind(add,'provider.addModel');add.onclick=()=>addModel(input.value);
+        input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();addModel(input.value);}};manual.append(input,add);card.append(manual);
+        const list = providerModels.get(provider.id) || [];
+        const bar = document.createElement('div'); bar.className = 'model-bar'; bar.hidden = !list.length;
+        const select = document.createElement('select');
+        select.append(new Option(list.length ? I18n.t('provider.model') : '', ''));
+        for (const model of list) select.append(new Option(model, model));
+        const choose = document.createElement('button');
+        choose.className = 'test'; I18n.bind(choose,'provider.addModel');
+        choose.onclick = () => addModel(select.value);
+        bar.append(select, choose); card.append(bar);
+        root.append(card);
+      });
+      renderEntryList('provs');
+      enableModelDrag();
+    }
+    async function loadModels(index) {
+      document.getElementById('models-'+index).textContent = I18n.t('common.loading');
+      try { const models = await invoke('test_provider',{provider:cfg.aiProviders[index]}); providerModels.set(cfg.aiProviders[index].id, models); render(); I18n.bind(document.getElementById('models-'+index),models.length?'provider.connected':'provider.noModels',{count:models.length}); }
+      catch (error) { document.getElementById('models-'+index).textContent = I18n.error(error); }
+    }
+    function u(i, k, v) {
+      const provider = cfg.aiProviders[i];
+      /* @pro-slot settings-pro-12 *//* @end-pro-slot settings-pro-12 */
+      provider[k] = v;
+      document.querySelectorAll('#provs h4')[i].textContent = provider.name || I18n.t('provider.new');
+      renameEntry('provs',provider.id,provider.name || I18n.t('provider.new'));
+    }
+    function setDefault(id) {
+      /* @pro-slot settings-pro-13 *//* @end-pro-slot settings-pro-13 */
+      cfg.defaultProviderId = id;
+    }
+    function addProv() {
+      cfg.aiProviders.push({ id: 'prov'+Date.now(), name: '', baseUrl: '', apiKey: '', model: '', shortListModels: [] });
+      render();
+      scheduleAutoSave();
+      const field=document.querySelector('#provs > .prov:last-child input');field.scrollIntoView({block:'center'});field.focus();
+    }
+    function delProv(i) { cfg.aiProviders.splice(i, 1); render();scheduleAutoSave(); }
+    async function test(i) {
+      const el = document.getElementById('models-'+i);
+      el.textContent = '…';
+      try {
+        const models = await invoke('test_provider', { provider: cfg.aiProviders[i] });
+        el.textContent = models.length ? '✓ ' + models.join(', ') : '✓ '+I18n.t('provider.noModels');
+      } catch(e) { el.textContent = I18n.error(e); }
+    }
+    let autoSaveTimer = null;
+    let saveQueue = Promise.resolve();
+    function scheduleAutoSave() {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => { save(true); }, 300);
+    }
+    if (typeof document.getElementById('content')?.addEventListener === 'function') {
+      for (const type of ['input', 'change']) {
+        document.getElementById('content').addEventListener(type, event => {
+          const t = event.target;
+          if (!t || t.closest?.('[data-save-separately], [data-id="import-config"], [data-id="import-data"]')) return;
+          scheduleAutoSave();
+        });
+      }
+    }
+    async function save(auto = false) {
+      clearTimeout(autoSaveTimer);
+      // Serialize writes. Later saves snapshot the latest draft only after prior writes settle.
+      const previous = saveQueue;
+      let release;saveQueue = new Promise(resolve=>{release=resolve});
+      await previous;
+      try {
+        if (!validateShortcuts()) { if (!auto) setTab('shortcuts'); throw Error(I18n.t('shortcuts.duplicate')); }
+        for(const field of document.querySelectorAll('#actions textarea, #actions input, #profiles textarea, #profiles input, #mcps textarea, #shortcut-list input')) if(!field.checkValidity()) {
+          if (!auto) {
+            const card=field.closest('.prov'), id=card?.parentElement.id;
+            if(id==='actions'||id==='profiles'||id==='mcps'){setTab(id==='mcps'?'mcp':id);selectEntry(id,card.dataset.id);}
+            if(field.closest('#panel-shortcuts')) setTab('shortcuts');
+            for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+            field.focus();
+          }
+          throw Error(field.validationMessage);
+        }
+        for(const action of cfg.actionItems.filter(a=>Modules.permits(a))) {
+          if(action.mcpAnswer && (!action.mcpAnswer.serverId || !action.mcpAnswer.toolName.trim())) throw Error(I18n.t('mcp.selectDirect',{name:action.name}));
+          if(!action.pi && !action.opencode && !action.cli && !action.mcpAnswer && action.mcpRetrieval && (!(action.mcpServerIds||[]).includes(action.mcpRetrieval.serverId)||!action.mcpRetrieval.toolName)) throw Error(I18n.t('mcp.selectRetrieval',{name:action.name}));
+        }
+        /* @pro-slot settings-pro-14 *//* @end-pro-slot settings-pro-14 */
+        const saved = JSON.parse(JSON.stringify(cfg));
+        for(let index=0;index<(saved.actionItems||[]).length;index++)if(Modules.permits(cfg.actionItems[index]))delete saved.actionItems[index].freeformPromptBackup;
+        await invoke('save_config', { config: saved });
+        await I18n.refresh();
+        if (window.parent !== window && window.parent.refreshProfiles) window.parent.refreshProfiles();
+        I18n.bind(document.getElementById('msg'),'common.saved');
+        I18n.bind(document.getElementById('ui-locale-status'),'common.saved');
+        document.getElementById('msg').className = 'msg ok';
+        const shortcutStatus = document.getElementById('shortcuts-status');
+        if (shortcutStatus) { I18n.bind(shortcutStatus,'shortcuts.applied'); shortcutStatus.className = 'msg ok'; }
+      } catch(e) {
+        document.getElementById('msg').removeAttribute('data-i18n');
+        document.getElementById('msg').textContent = I18n.error(e,'settings.saveFailed');
+        document.getElementById('ui-locale-status').removeAttribute('data-i18n');
+        document.getElementById('ui-locale-status').textContent = I18n.error(e,'settings.saveFailed');
+        document.getElementById('msg').className = 'msg err';
+        const shortcutStatus = document.getElementById('shortcuts-status');
+        if (shortcutStatus) { shortcutStatus.removeAttribute('data-i18n');shortcutStatus.textContent = I18n.error(e); shortcutStatus.className = 'msg err'; }
+      } finally { release(); }
+    }
+
+    function renderMcp() {
+      const mcpsEl = document.getElementById('mcps'); if (!mcpsEl) return;
+      document.getElementById('mcps').innerHTML = (cfg.mcpServers||[]).map((s, i) => `
+        <section class="prov" data-id="${escapeHtml(s.id)}">
+          <h4></h4>
+          <button class="del" data-icon="trash" data-i18n-title="mcp.delete" data-i18n-aria-label="mcp.delete" onclick="delMcp(${i})">×</button>
+          <div class="row">
+            <input placeholder="id" value="${escapeHtml(s.id)}" onchange="um(${i},'id',this.value)"/>
+            <input data-i18n-placeholder="common.name" value="${escapeHtml(s.name)}" onchange="um(${i},'name',this.value)"/>
+          </div>
+          <label>Transport
+            <select onchange="um(${i},'transport',this.value)">
+              <option value="http" ${s.transport==='http'?'selected':''}>http</option>
+              <option value="sse" ${s.transport==='sse'?'selected':''}>sse</option>
+              <option value="stdio" ${s.transport==='stdio'?'selected':''}>stdio</option>
+            </select>
+          </label>
+          <label>URL<input value="${escapeHtml(s.url)}" onchange="um(${i},'url',this.value)" placeholder="http://localhost:3000/mcp"/></label>
+          <button class="test" data-i18n="mcp.test" onclick="testMcp(${i})"></button>
+          <div class="models" id="mtest-${i}"></div>
+        </section>`).join('');
+      document.querySelectorAll('#mcps h4').forEach((s,i) => s.textContent = cfg.mcpServers[i].name || cfg.mcpServers[i].id || I18n.t('mcp.new'));
+      document.querySelectorAll('#mcps > .prov').forEach((card,i)=>{
+        const server=cfg.mcpServers[i], details=document.createElement('details'),summary=document.createElement('summary');I18n.bind(summary,'mcp.mapping');details.append(summary);
+        const help=document.createElement('p');I18n.bind(help,'mcp.mappingHelp');details.append(help);
+        const field=document.createElement('textarea');field.rows=8;field.dataset.field='result-mappings';field.value=JSON.stringify(server.resultMappings||{},null,2);
+        field.oninput=()=>{try{const value=JSON.parse(field.value);if(!value||Array.isArray(value)||typeof value!=='object')throw Error(I18n.t('mcp.mappingObject'));for(const m of Object.values(value)){if(!m||Array.isArray(m)||typeof m!=='object')throw Error(I18n.t('mcp.mappingTool'));for(const [k,v]of Object.entries(m)){if(!['textPointer','sourcesPointer','titlePointer','uriPointer','excerptPointer'].includes(k)||typeof v!=='string'||(v!==''&&!v.startsWith('/')))throw Error(I18n.t('mcp.mappingPointer'))}}server.resultMappings=value;field.setCustomValidity('')}catch(e){field.setCustomValidity(I18n.t('mcp.mappingInvalid',{detail:e.message}))}};details.append(field);card.append(details);
+      });
+      document.querySelectorAll('#mcps > .prov').forEach((card,i)=>{
+        const s=cfg.mcpServers[i];if(s.transport!=='stdio')return;
+        const label=document.createElement('label');label.append(uiText('mcp.launch'));
+        const field=document.createElement('textarea');field.rows=8;field.dataset.field='stdio-config';field.value=JSON.stringify({command:s.command||'',args:s.args||[],env:s.env||{}},null,2);
+        field.oninput=()=>{try{const value=JSON.parse(field.value);if(typeof value.command!=='string'||!Array.isArray(value.args)||value.args.some(a=>typeof a!=='string')||!value.env||Array.isArray(value.env)||typeof value.env!=='object'||Object.values(value.env).some(v=>typeof v!=='string'))throw Error(I18n.t('mcp.launchObject'));Object.assign(s,value);field.setCustomValidity('')}catch(e){field.setCustomValidity(I18n.t('mcp.stdioInvalid',{detail:e.message}))}};label.append(field);card.insertBefore(label,card.querySelector('button.test'));
+      });
+      decorateIcons(document.getElementById('mcps'));
+      I18n.apply(document.getElementById('mcps'));
+      renderEntryList('mcps', null, card => {
+        const server = cfg.mcpServers.find(item => item.id === card.dataset.id);
+        const toggle = server && entryToggle(() => !!server.enabled, () => { server.enabled = !server.enabled; renderProfiles(); renderActions(); });
+        if (toggle) toggle.dataset.for = card.dataset.id;
+        return toggle;
+      });
+    }
+    function um(i, k, v) {
+      const server = cfg.mcpServers[i];
+      const prevId = server.id;
+      server[k] = v;
+      const title = server.name || server.id || I18n.t('mcp.new');
+      document.querySelectorAll('#mcps h4')[i].textContent = title;
+      if (k === 'id') {
+        const card = document.querySelectorAll('#mcps > .prov')[i];
+        if (card) card.dataset.id = server.id;
+        const row = [...(document.getElementById('mcps-list')?.children || [])][i];
+        const btn = row?.querySelector('.entry-select');
+        if (btn) btn.dataset.id = server.id;
+        const toggle = row?.querySelector('.entry-toggle');
+        if (toggle) toggle.dataset.for = server.id;
+        if (entrySelection.mcps?.id === prevId) entrySelection.mcps.id = server.id;
+      }
+      renameEntry('mcps', server.id, title);
+      if(k==='transport')renderMcp();
+      renderProfiles(); renderActions();
+    }
+    function addMcp() {
+      cfg.mcpServers = cfg.mcpServers || [];
+      cfg.mcpServers.push({ id:'mcp'+Date.now(), name:'', enabled:true, transport:'http', url:'' });
+      renderMcp();
+      renderProfiles();
+      renderActions();
+      scheduleAutoSave();
+      const field = document.querySelector('#mcps > .prov:last-child input');
+      if (field) { field.scrollIntoView({block:'center'}); field.focus(); }
+    }
+    function delMcp(i) { cfg.mcpServers.splice(i,1); renderMcp(); renderProfiles(); renderActions();scheduleAutoSave(); }
+    async function testMcp(i) {
+      const el = document.getElementById('mtest-'+i);
+      el.textContent = '…';
+      try {
+        const n = await invoke('test_mcp_server', { cfg: cfg.mcpServers[i] });
+        I18n.bind(el,'mcp.toolCount',{count:n});
+      } catch(e) { el.textContent = I18n.error(e); }
+    }
+    function refreshConnStatus(...args) { return Extensions.call('settings.connection',...args); }
+    function refreshBots(...args) { return Extensions.call('settings.bots',...args); }
+    /* @pro-slot settings-pro-15 *//* @end-pro-slot settings-pro-15 */
+    I18n.apply();
+    renderEntryList('general', generalItems);
+    I18n.subscribe(localizeSettings);
+    decorateIcons();
+    loadStorage();
+    load().catch(error => {
+      const message = document.getElementById('msg');
+      message.textContent = I18n.error(error,'settings.loadFailed');
+      message.className = 'msg err';
+    });
+    /* @pro-slot settings-pro-17 *//* @end-pro-slot settings-pro-17 */
+    let settingsCapabilities = null;
+    Modules.subscribe(snapshot=>{
+      Extensions.call('settings.capabilities',snapshot);
+      const capabilities = JSON.stringify(Modules.ids.map(id=>[id,Modules.active(id)]));
+      // Saving config also broadcasts modules-changed. An unchanged capability
+      // set must not replace focused editors or cancel an in-progress drag.
+      if (capabilities === settingsCapabilities) return;
+      settingsCapabilities = capabilities;
+      if(!visibleTabs().includes(tab))setTab(visibleTabs()[0]);
+      if(cfg.actionItems){renderActions();renderProfiles();renderMcp();renderObsidian();renderScreenshot();renderShortcuts();}
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"default capability set","local":true,"windows":["main","toolbar","action","chat","screenshot","notepad"],"permissions":["core:default","core:event:default","core:window:default","core:window:allow-start-dragging","core:window:allow-close"]}}

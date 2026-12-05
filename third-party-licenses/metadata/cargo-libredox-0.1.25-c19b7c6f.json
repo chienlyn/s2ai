@@ -1,0 +1,45 @@
+{
+  "id": "cargo-libredox-0.1.25-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "libredox",
+  "version": "0.1.25",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "61ff90caf6077a803a240f62fdbe88645a890bbca49ef8174c3cb0404362171d",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/libredox/libredox-0.1.25.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#61ff90caf6077a803a240f62fdbe88645a890bbca49ef8174c3cb0404362171d",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-libredox-0.1.25-c19b7c6f/Cargo.toml",
+      "sha256": "d401f86848ee735bd64f533190547b54ff4eaaadcb5d15af5e85430a28fb4ca2",
+      "bytes": 1423,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-libredox-0.1.25-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "0afa54dac5ebab24ab25b8464f871bcfb0fcd4db62eb9e4d95d84d10588b28c7",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-libredox-0.1.25-c19b7c6f/LICENSE",
+      "sha256": "8d073a6a80d1ef2d2fc2bc6c809aa221161bf1906c76d4aeef55fd2b999d9413",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://gitlab.redox-os.org/redox-os/libredox.git",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

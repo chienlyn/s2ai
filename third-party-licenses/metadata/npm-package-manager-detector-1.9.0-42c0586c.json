@@ -1,0 +1,38 @@
+{
+  "id": "npm-package-manager-detector-1.9.0-42c0586c",
+  "ecosystem": "npm",
+  "name": "package-manager-detector",
+  "version": "1.9.0",
+  "location": "node_modules/package-manager-detector",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/package-manager-detector/-/package-manager-detector-1.9.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/package-manager-detector/-/package-manager-detector-1.9.0.tgz",
+  "integrity": "sha512-zAMfbta9nPA8AKkA4WdmNAT8R8s6Dk0/xwPsqNnRidMFcLo1YkLuPDTgs2f64XdzS8vbLNnoJ+uUIkgbz7oRHA==",
+  "lockIdentity": "sha512-zAMfbta9nPA8AKkA4WdmNAT8R8s6Dk0/xwPsqNnRidMFcLo1YkLuPDTgs2f64XdzS8vbLNnoJ+uUIkgbz7oRHA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-package-manager-detector-1.9.0-42c0586c/package.json",
+      "sha256": "54068806306f453f41d4b3d7b357e654fd23ec556e5d6bae2c1372a2cc5bf56a",
+      "bytes": 1499,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-package-manager-detector-1.9.0-42c0586c/LICENSE",
+      "sha256": "05c365176db3cc00e951c44b921c809c75b8e99d2d724f7daf00381e26fb0850",
+      "bytes": 1102,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/antfu-collective/package-manager-detector.git",
+  "attributionMetadata": {
+    "author": "Anthony Fu <anthonyfu117@hotmail.com>",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

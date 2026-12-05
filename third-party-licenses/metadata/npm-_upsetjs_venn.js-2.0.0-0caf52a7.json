@@ -1,0 +1,48 @@
+{
+  "id": "npm-_upsetjs_venn.js-2.0.0-0caf52a7",
+  "ecosystem": "npm",
+  "name": "@upsetjs/venn.js",
+  "version": "2.0.0",
+  "location": "node_modules/@upsetjs/venn.js",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/@upsetjs/venn.js/-/venn.js-2.0.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/@upsetjs/venn.js/-/venn.js-2.0.0.tgz",
+  "integrity": "sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==",
+  "lockIdentity": "sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-_upsetjs_venn.js-2.0.0-0caf52a7/package.json",
+      "sha256": "85b7f745cd064a9647133512750a867c556140bc23f8eb962a191810ac53f892",
+      "bytes": 2765,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-_upsetjs_venn.js-2.0.0-0caf52a7/LICENSE",
+      "sha256": "6a3508febf2cfccfee96597394543a6154a4bb0b1f91f28404be42c09e9fcb54",
+      "bytes": 1106,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/upsetjs/venn.js.git",
+  "attributionMetadata": {
+    "author": {
+      "name": "Ben Frederickson",
+      "email": "ben@benfrederickson.com",
+      "url": "https://www.benfrederickson.com"
+    },
+    "contributors": [
+      {
+        "name": "Samuel Gratzl",
+        "email": "samu@sgratzl.com",
+        "url": "https://wwww.sgratzl.com"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

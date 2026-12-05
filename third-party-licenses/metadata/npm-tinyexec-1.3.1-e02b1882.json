@@ -1,0 +1,38 @@
+{
+  "id": "npm-tinyexec-1.3.1-e02b1882",
+  "ecosystem": "npm",
+  "name": "tinyexec",
+  "version": "1.3.1",
+  "location": "node_modules/tinyexec",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.3.1.tgz",
+  "archiveUrl": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.3.1.tgz",
+  "integrity": "sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==",
+  "lockIdentity": "sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-tinyexec-1.3.1-e02b1882/package.json",
+      "sha256": "f6d914909fee06059ce78f6f3390e12b163d900eb109cbbe6482cfddcbca8be7",
+      "bytes": 1511,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-tinyexec-1.3.1-e02b1882/LICENSE",
+      "sha256": "f95f668fe64081ddb4153b322e34fdd719b991285ed08177d5ad7133b7988d92",
+      "bytes": 1065,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/tinylibs/tinyexec.git",
+  "attributionMetadata": {
+    "author": "James Garbutt (https://github.com/43081j)",
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

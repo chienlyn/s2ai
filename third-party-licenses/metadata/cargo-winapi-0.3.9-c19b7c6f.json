@@ -1,0 +1,52 @@
+{
+  "id": "cargo-winapi-0.3.9-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "winapi",
+  "version": "0.3.9",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/winapi/winapi-0.3.9.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419",
+  "license": "MIT/Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-winapi-0.3.9-c19b7c6f/Cargo.toml",
+      "sha256": "d25b7c71c515a1869c75b3ff957bf845386bec03bcb407532e3726919f0b36c7",
+      "bytes": 7144,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-winapi-0.3.9-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "93fbb5eaeac7f0b9c6ef4ccfea0fb0603ef6a5295421c79eb9bf68bcf2dd5af4",
+      "bytes": 74,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-winapi-0.3.9-c19b7c6f/LICENSE-APACHE",
+      "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "bytes": 11357,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-winapi-0.3.9-c19b7c6f/LICENSE-MIT",
+      "sha256": "ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b",
+      "bytes": 1073,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/retep998/winapi-rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

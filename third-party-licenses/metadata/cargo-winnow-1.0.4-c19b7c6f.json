@@ -1,0 +1,45 @@
+{
+  "id": "cargo-winnow-1.0.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "winnow",
+  "version": "1.0.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/winnow/winnow-1.0.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-winnow-1.0.4-c19b7c6f/Cargo.toml",
+      "sha256": "cff392f2e5af8a662aed09551f50bbe74eafa5a53dc051c62add73ea82a3cab0",
+      "bytes": 7573,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-winnow-1.0.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "b17833bf8bfd15c326173e05cd375736811c98adcd97dfa37e571adc33f36fc0",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-winnow-1.0.4-c19b7c6f/LICENSE-MIT",
+      "sha256": "cb5aedb296c5246d1f22e9099f925a65146f9f0d6b4eebba97fd27a6cdbbab2d",
+      "bytes": 1023,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/winnow-rs/winnow",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

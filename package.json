@@ -1,0 +1,25 @@
+{
+  "package": {
+    "productName": "s2ai",
+    "version": "0.7.15"
+  },
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "build:core": "node scripts/build.cjs --edition=core",
+    "build:pro": "node scripts/build.cjs --edition=pro",
+    "test:modules-ui": "node tests/test-modules-ui.cjs",
+    "test:modules-core": "node tests/test-modules-ui.cjs --core-only",
+    "test:action-settings": "node tests/test-action-settings.cjs",
+    "test:core-boundary": "node scripts/verify-core-boundary.cjs",
+    "test:free-mcp": "node tests/test-free-mcp-ui.cjs"
+  },
+  "tauri": {},
+  "dependencies": {
+    "mermaid": "12.2.0"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "esbuild": "0.25.12"
+  }
+}

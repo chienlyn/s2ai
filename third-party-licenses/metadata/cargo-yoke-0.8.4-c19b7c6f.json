@@ -1,0 +1,44 @@
+{
+  "id": "cargo-yoke-0.8.4-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "yoke",
+  "version": "0.8.4",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/yoke/yoke-0.8.4.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+  "license": "Unicode-3.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-yoke-0.8.4-c19b7c6f/Cargo.toml",
+      "sha256": "2a20f6b442c41ee8ee5df4c43f2d9cf5e6c973daa899a75bb5a87c9972b0ced5",
+      "bytes": 3632,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-yoke-0.8.4-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a116ea8c0d8ad51d45ebf26f1d7ed3512004cd66d2ad4e917d9a5702469882ea",
+      "bytes": 104,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-yoke-0.8.4-c19b7c6f/LICENSE",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+      "bytes": 2195,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/unicode-org/icu4x",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

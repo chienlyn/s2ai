@@ -1,0 +1,52 @@
+{
+  "id": "cargo-iana-time-zone-haiku-0.1.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "iana-time-zone-haiku",
+  "version": "0.1.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/iana-time-zone-haiku/iana-time-zone-haiku-0.1.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-iana-time-zone-haiku-0.1.2-c19b7c6f/Cargo.toml",
+      "sha256": "8f06eca1c0e108d0422687eeb87030520ae7bd956efc92352599cc9cf079d9a3",
+      "bytes": 932,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-iana-time-zone-haiku-0.1.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e35aa42766bae2002cba8470471a6d73c1916a4b33cf5f99930927ece3ee28d4",
+      "bytes": 99,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-iana-time-zone-haiku-0.1.2-c19b7c6f/LICENSE-APACHE",
+      "sha256": "696759d65dfe558ff7d9f031c76db19ec5c0767470fb67c4e8d990820d1e99c9",
+      "bytes": 10832,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-iana-time-zone-haiku-0.1.2-c19b7c6f/LICENSE-MIT",
+      "sha256": "da28ccc6b158fc2d8cccc74e99794b1cff1d29bd7bbeb019442fcf0c04c6cad9",
+      "bytes": 1059,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/strawlab/iana-time-zone",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

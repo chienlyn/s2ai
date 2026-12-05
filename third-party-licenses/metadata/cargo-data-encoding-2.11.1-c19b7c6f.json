@@ -1,0 +1,44 @@
+{
+  "id": "cargo-data-encoding-2.11.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "data-encoding",
+  "version": "2.11.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/data-encoding/data-encoding-2.11.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-data-encoding-2.11.1-c19b7c6f/Cargo.toml",
+      "sha256": "d024c81d5919502c1c69e48a6325da1091521c95622057bea10d8963b7be5344",
+      "bytes": 1533,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-data-encoding-2.11.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "52d240c4ef5876e1acd40182ff0195a662247e172de124d83f2cc81ee6d57b41",
+      "bytes": 97,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-data-encoding-2.11.1-c19b7c6f/LICENSE",
+      "sha256": "b68ad1a3367b825447089e1f8d6829b97f47a89eb78d2f4ebaef4672f5606186",
+      "bytes": 1121,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/ia0/data-encoding",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

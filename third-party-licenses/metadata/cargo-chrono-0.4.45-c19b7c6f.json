@@ -1,0 +1,45 @@
+{
+  "id": "cargo-chrono-0.4.45-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "chrono",
+  "version": "0.4.45",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/chrono/chrono-0.4.45.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-chrono-0.4.45-c19b7c6f/Cargo.toml",
+      "sha256": "89b7bdca1f8745c0894ff039971c04fc51e444becbc9eb87598509a32955b1b5",
+      "bytes": 3509,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-chrono-0.4.45-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "244fd598a9696162d4a6f4ceaeb1b77e5dffe730bc9efac0ac8a1d291f566ca6",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.txt",
+      "path": "texts/cargo-chrono-0.4.45-c19b7c6f/LICENSE.txt",
+      "sha256": "946c9835d8034d24404f8cfec5f4654cee5dad17e944afc3d06d742cf2882831",
+      "bytes": 12307,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/chronotope/chrono",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

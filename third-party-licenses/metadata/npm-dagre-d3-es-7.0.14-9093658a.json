@@ -1,0 +1,55 @@
+{
+  "id": "npm-dagre-d3-es-7.0.14-9093658a",
+  "ecosystem": "npm",
+  "name": "dagre-d3-es",
+  "version": "7.0.14",
+  "location": "node_modules/dagre-d3-es",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/dagre-d3-es/-/dagre-d3-es-7.0.14.tgz",
+  "archiveUrl": "https://registry.npmjs.org/dagre-d3-es/-/dagre-d3-es-7.0.14.tgz",
+  "integrity": "sha512-P4rFMVq9ESWqmOgK+dlXvOtLwYg0i7u0HBGJER0LZDJT2VHIPAMZ/riPxqJceWMStH5+E61QxFra9kIS3AqdMg==",
+  "lockIdentity": "sha512-P4rFMVq9ESWqmOgK+dlXvOtLwYg0i7u0HBGJER0LZDJT2VHIPAMZ/riPxqJceWMStH5+E61QxFra9kIS3AqdMg==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-dagre-d3-es-7.0.14-9093658a/package.json",
+      "sha256": "24643bcd30aef3932d4776eae974005354e34eb1036c24e6090b8a38b05fcc8e",
+      "bytes": 1646,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE.md",
+      "path": "texts/npm-dagre-d3-es-7.0.14-9093658a/LICENSE.md",
+      "sha256": "d01eb84ccce437dbf5fd40853bceea0f287930920acea066597a4a25ead63858",
+      "bytes": 1328,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "git+https://github.com/tbo47/dagre-es.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": [
+      {
+        "name": "Thibaut Lassalle",
+        "url": "https://tbo47.github.io/"
+      },
+      {
+        "name": "Alois Klink",
+        "url": "https://github.com/aloisklink"
+      },
+      {
+        "name": "David Newell",
+        "url": "https://github.com/rustedgrail"
+      },
+      {
+        "name": "Sidharth Vinod",
+        "url": "https://github.com/sidharthv96"
+      }
+    ]
+  },
+  "sourceKind": "local-node_modules"
+}

@@ -1,0 +1,51 @@
+{
+  "id": "cargo-hybrid-array-0.4.15-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "hybrid-array",
+  "version": "0.4.15",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17",
+  "lockInputs": [
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "extra-pro-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/hybrid-array/hybrid-array-0.4.15.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-hybrid-array-0.4.15-c19b7c6f/Cargo.toml",
+      "sha256": "0f4ca21a2707a25425c1b7f8977a7534bd350c0c650cdea4c49497397a5a8aa8",
+      "bytes": 3146,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-hybrid-array-0.4.15-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "46216c9d972151d6bdba44c9ea8ad60ad732b39456662c52ac3a74458efc065f",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-hybrid-array-0.4.15-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+      "bytes": 10849,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-hybrid-array-0.4.15-c19b7c6f/LICENSE-MIT",
+      "sha256": "70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9",
+      "bytes": 1082,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/RustCrypto/hybrid-array",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

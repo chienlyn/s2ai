@@ -1,0 +1,12 @@
+{
+  "aiProviders": [
+    {
+      "id": "cli-proxy",
+      "name": "t14 cli-proxy (test)",
+      "baseUrl": "http://100.96.86.101:8317/v1",
+      "apiKey": "",
+      "model": "deepseek-flash"
+    }
+  ],
+  "defaultProviderId": "cli-proxy"
+}

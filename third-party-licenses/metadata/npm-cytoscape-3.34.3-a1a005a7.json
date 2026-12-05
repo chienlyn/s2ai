@@ -1,0 +1,45 @@
+{
+  "id": "npm-cytoscape-3.34.3-a1a005a7",
+  "ecosystem": "npm",
+  "name": "cytoscape",
+  "version": "3.34.3",
+  "location": "node_modules/cytoscape",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/cytoscape/-/cytoscape-3.34.3.tgz",
+  "archiveUrl": "https://registry.npmjs.org/cytoscape/-/cytoscape-3.34.3.tgz",
+  "integrity": "sha512-yfYGhRcGAntq6YBD583j4n0Eg3jIxvWmZtz/5uz9UYkeIStSlMxuUja+ec5j3iBD8nv1rwaOAYMW09tBdkSeaQ==",
+  "lockIdentity": "sha512-yfYGhRcGAntq6YBD583j4n0Eg3jIxvWmZtz/5uz9UYkeIStSlMxuUja+ec5j3iBD8nv1rwaOAYMW09tBdkSeaQ==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-cytoscape-3.34.3-a1a005a7/package.json",
+      "sha256": "b3bc3f05d732c7e269f4cbd29be5e23f8ea04c4091a536b5a5219b2384025e26",
+      "bytes": 5125,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-cytoscape-3.34.3-a1a005a7/LICENSE",
+      "sha256": "eb319c6e6f233607f71e8e2f450391751883cfc0eeb3ca7ef574c13d1d9c2203",
+      "bytes": 1082,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "license-update.mjs",
+      "path": "texts/npm-cytoscape-3.34.3-a1a005a7/license-update.mjs",
+      "sha256": "4a5a644717fc90d678e8fbbc537a08452d0566726710eef47b196abd6363e635",
+      "bytes": 1416,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/cytoscape/cytoscape.js.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

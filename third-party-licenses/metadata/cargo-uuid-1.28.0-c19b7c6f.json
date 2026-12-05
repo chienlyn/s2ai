@@ -1,0 +1,51 @@
+{
+  "id": "cargo-uuid-1.28.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "uuid",
+  "version": "1.28.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "7cc1186384beb7dd8eedea376413fd654937285ea6c9cfbb928dc3043ea4b606",
+  "lockInputs": [
+    "src-tauri/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/uuid/uuid-1.28.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#7cc1186384beb7dd8eedea376413fd654937285ea6c9cfbb928dc3043ea4b606",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-uuid-1.28.0-c19b7c6f/Cargo.toml",
+      "sha256": "04a485f945867c24db0ccf2fa3429f69b7a5eb9ec809c959067de4cf9f34a078",
+      "bytes": 4975,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-uuid-1.28.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d1ee4bc4233cb13fb2dd80eae313c55c9a59dc5245e205df7f3e190c42baea81",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-uuid-1.28.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-uuid-1.28.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+      "bytes": 1157,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/uuid-rs/uuid",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

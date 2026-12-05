@@ -1,0 +1,66 @@
+{
+  "id": "cargo-encoding_rs-0.8.42-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "encoding_rs",
+  "version": "0.8.42",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8e985e0451871ad22fb8d2b6b076e2028a502a0d3950998c2c5c0a4f9b5d9679",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/encoding_rs/encoding_rs-0.8.42.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8e985e0451871ad22fb8d2b6b076e2028a502a0d3950998c2c5c0a4f9b5d9679",
+  "license": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-encoding_rs-0.8.42-c19b7c6f/Cargo.toml",
+      "sha256": "ad8b14108d47cbcbb2ae80ba3acdb8c5099b8aaea65a759e8b0c8d17ab0f122a",
+      "bytes": 3095,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-encoding_rs-0.8.42-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f80069686f31d425c33a4790f1084d8fed082e759fe7c2c0701d1844b4cbc57a",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "COPYRIGHT",
+      "path": "texts/cargo-encoding_rs-0.8.42-c19b7c6f/COPYRIGHT",
+      "sha256": "11789f45bb180841cd362a5eee6789c68ddb573a11105e30768c308a6add0190",
+      "bytes": 713,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-encoding_rs-0.8.42-c19b7c6f/LICENSE-APACHE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-encoding_rs-0.8.42-c19b7c6f/LICENSE-MIT",
+      "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c",
+      "bytes": 1053,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-WHATWG",
+      "path": "texts/cargo-encoding_rs-0.8.42-c19b7c6f/LICENSE-WHATWG",
+      "sha256": "838118388fe5c2e7f1dbbaeed13e1c7f3ebf88be91319c7c1d77c18e987d1a50",
+      "bytes": 1501,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/hsivonen/encoding_rs",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

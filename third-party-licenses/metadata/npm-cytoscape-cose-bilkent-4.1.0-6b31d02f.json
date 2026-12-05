@@ -1,0 +1,38 @@
+{
+  "id": "npm-cytoscape-cose-bilkent-4.1.0-6b31d02f",
+  "ecosystem": "npm",
+  "name": "cytoscape-cose-bilkent",
+  "version": "4.1.0",
+  "location": "node_modules/cytoscape-cose-bilkent",
+  "scope": "core-and-pro-renderer-runtime-superset",
+  "source": "https://registry.npmjs.org/cytoscape-cose-bilkent/-/cytoscape-cose-bilkent-4.1.0.tgz",
+  "archiveUrl": "https://registry.npmjs.org/cytoscape-cose-bilkent/-/cytoscape-cose-bilkent-4.1.0.tgz",
+  "integrity": "sha512-wgQlVIUJF13Quxiv5e1gstZ08rnZj2XaLHGoFMYXz7SkNfCDOOteKBE6SYRfA9WxxI/iBc3ajfDoc6hb/MRAHQ==",
+  "lockIdentity": "sha512-wgQlVIUJF13Quxiv5e1gstZ08rnZj2XaLHGoFMYXz7SkNfCDOOteKBE6SYRfA9WxxI/iBc3ajfDoc6hb/MRAHQ==",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "package.json",
+      "path": "texts/npm-cytoscape-cose-bilkent-4.1.0-6b31d02f/package.json",
+      "sha256": "4c35d10eb2a9aae4a113d3b452bb0de10ccf00a1d13ca31cf03b90fe2b6cb6b1",
+      "bytes": 1558,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/npm-cytoscape-cose-bilkent-4.1.0-6b31d02f/LICENSE",
+      "sha256": "440fc58a56a12814e417d2b341da89b050da052dc75bdb235607d37ec5fe74ef",
+      "bytes": 1084,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/cytoscape/cytoscape.js-cose-bilkent.git",
+  "attributionMetadata": {
+    "author": null,
+    "contributors": null
+  },
+  "sourceKind": "local-node_modules"
+}

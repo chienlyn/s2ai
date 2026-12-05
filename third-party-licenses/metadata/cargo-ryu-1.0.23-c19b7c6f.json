@@ -1,0 +1,52 @@
+{
+  "id": "cargo-ryu-1.0.23-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "ryu",
+  "version": "1.0.23",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/ryu/ryu-1.0.23.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f",
+  "license": "Apache-2.0 OR BSL-1.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-ryu-1.0.23-c19b7c6f/Cargo.toml",
+      "sha256": "410de3eae58a75b9d2558d0a4e3ed43c2c8317781ffbd30a7cbe4aebaa833e1a",
+      "bytes": 2412,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-ryu-1.0.23-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "ec5fd614270b6b3413b6b5bc5aa5f6af1d780535b87bec8d30afe70b5a111bf5",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-ryu-1.0.23-c19b7c6f/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "bytes": 9723,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-BOOST",
+      "path": "texts/cargo-ryu-1.0.23-c19b7c6f/LICENSE-BOOST",
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+      "bytes": 1338,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/dtolnay/ryu",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

@@ -1,0 +1,52 @@
+{
+  "id": "cargo-time-0.3.55-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "time",
+  "version": "0.3.55",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/time/time-0.3.55.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-time-0.3.55-c19b7c6f/Cargo.toml",
+      "sha256": "cc10e8f4bdbda88efd94e5df3636c909a12df9780d198e41b75acab3ba25045a",
+      "bytes": 6997,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-time-0.3.55-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "52ddc75e025e5e488ee5634022e9424f78498b538ca669c722c8d999bcd8e020",
+      "bytes": 98,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-Apache",
+      "path": "texts/cargo-time-0.3.55-c19b7c6f/LICENSE-Apache",
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "bytes": 10174,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-time-0.3.55-c19b7c6f/LICENSE-MIT",
+      "sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc",
+      "bytes": 1057,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/time-rs/time",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

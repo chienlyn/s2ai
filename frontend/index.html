@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><title>__PRODUCT_NAME__</title><script src="i18n.js"></script><script src="i18n-messages.js"></script><script src="modules.js"></script><script src="extension-registry.js"></script>
+<script src="window-interactions.js"></script>
+<!-- @pro-slot module-extensions --><!-- @end-pro-slot module-extensions -->
+</head>
+<body>
+  <div id="app">
+    <h3>__PRODUCT_NAME__</h3>
+    <p data-i18n="index.trigger"></p>
+    <p id="status" data-i18n="index.starting"></p>
+    <button data-i18n="index.openChat" onclick="window.invoke ? invoke('show_chat') : alert('invoke missing')"></button>
+    <button data-i18n="common.settings" onclick="window.invoke ? invoke('show_settings') : alert('invoke missing')"></button>
+    <button data-i18n="index.test" onclick="log('button click works')"></button>
+    <pre id="log" style="font-size:11px;color:#888"></pre>
+  </div>
+  <script>
+    function log(m) {
+      document.getElementById('log').textContent =
+        `[${I18n.date(Date.now(),{timeStyle:'medium'})}] ${m}\n` +
+        document.getElementById('log').textContent;
+    }
+    window.log = log;
+    // diagnostic: is Tauri injected?
+    log('__TAURI__: ' + (window.__TAURI__ ? 'present, keys: ' + Object.keys(window.__TAURI__).join(',') : 'MISSING'));
+    function fail(error){const el=document.getElementById('status');el.removeAttribute('data-i18n');el.textContent=I18n.error(error);}
+    if (!window.__TAURI__) { fail('__TAURI__ not injected'); }
+    else {
+      const invoke = Modules.invoke;
+      const { listen } = window.__TAURI__.event;
+      window.invoke = invoke;
+      window.listen = listen;
+      invoke('get_context_status').then(s => log('context bridge: ' + JSON.stringify(s)), e => log('context bridge FAILED: ' + e));
+      invoke('start_hook').then(
+        () => I18n.bind(document.getElementById('status'),'index.active'),
+        fail
+      );
+      listen('selection', (e) => {
+        const { x, y, text } = e.payload;
+        log('selection: ' + text.slice(0, 80));
+        invoke('show_toolbar', { x, y });
+      });
+      listen('ai-event', (e) => log('ai-event: ' + JSON.stringify(e.payload).slice(0, 120)));
+    }
+  </script>
+</body>
+</html>

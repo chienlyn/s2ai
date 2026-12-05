@@ -1,0 +1,45 @@
+{
+  "id": "cargo-redox_users-0.5.3-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "redox_users",
+  "version": "0.5.3",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/redox_users/redox_users-0.5.3.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-redox_users-0.5.3-c19b7c6f/Cargo.toml",
+      "sha256": "86c04fa8f68d414fccc9b7c556c143c56db4cbfba5a2fb8506d5637abd6d2fcb",
+      "bytes": 1513,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-redox_users-0.5.3-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "830e55d87d77780065c92afd10f3ee305136110e671891c03d890e5f6bb43704",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-redox_users-0.5.3-c19b7c6f/LICENSE",
+      "sha256": "e6a8ae2d796083783efc94b1e66271aa2929dc4dfb231d34239aa9c7db8396db",
+      "bytes": 1080,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://gitlab.redox-os.org/redox-os/users",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

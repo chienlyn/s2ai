@@ -1,0 +1,52 @@
+{
+  "id": "cargo-autocfg-1.5.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "autocfg",
+  "version": "1.5.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/autocfg/autocfg-1.5.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+  "license": "Apache-2.0 OR MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-autocfg-1.5.1-c19b7c6f/Cargo.toml",
+      "sha256": "ed7c832b4250c3be736e040d68688c2b83a5b164a93ef533e61532cbe0d44e99",
+      "bytes": 1581,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-autocfg-1.5.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "5713fb5e9d7124071a4fb0d0f8f80535560c7cef1995c42fe168af1c2627a050",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-autocfg-1.5.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-autocfg-1.5.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac",
+      "bytes": 1054,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/cuviper/autocfg",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

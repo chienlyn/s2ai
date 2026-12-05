@@ -1,0 +1,45 @@
+{
+  "id": "cargo-tracing-0.1.44-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "tracing",
+  "version": "0.1.44",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/tracing/tracing-0.1.44.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100",
+  "license": "MIT",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-tracing-0.1.44-c19b7c6f/Cargo.toml",
+      "sha256": "b7e201be4f3872fe25da1fa45aa404c8751a661755d4883fdbb5c0c558303e6d",
+      "bytes": 4847,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-tracing-0.1.44-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "e3812fbb3fb259f00c279faa9a044355113802daac267ab6e8dffcfd659cdc8e",
+      "bytes": 101,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-tracing-0.1.44-c19b7c6f/LICENSE",
+      "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+      "bytes": 1062,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/tokio-rs/tracing",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

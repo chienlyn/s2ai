@@ -1,0 +1,59 @@
+{
+  "id": "cargo-typenum-1.20.1-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "typenum",
+  "version": "1.20.1",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/typenum/typenum-1.20.1.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-typenum-1.20.1-c19b7c6f/Cargo.toml",
+      "sha256": "00785a81eae34b3298dfdde78a6bd96fe3ec000de46edd509bd13b7cab7a9870",
+      "bytes": 1697,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-typenum-1.20.1-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "d7d4eb889276ea2345b766f1d6723ae01ee3ed1ad3bbce5f81192bca9c098e94",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-typenum-1.20.1-c19b7c6f/LICENSE",
+      "sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a",
+      "bytes": 17,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-typenum-1.20.1-c19b7c6f/LICENSE-APACHE",
+      "sha256": "516b24e051bf5630880ebbd55c40a25ce9552ebaf8970a53e8976eb70e522406",
+      "bytes": 10835,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-typenum-1.20.1-c19b7c6f/LICENSE-MIT",
+      "sha256": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f",
+      "bytes": 1083,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/paholg/typenum",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

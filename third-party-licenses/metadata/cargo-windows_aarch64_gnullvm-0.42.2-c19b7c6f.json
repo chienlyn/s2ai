@@ -1,0 +1,52 @@
+{
+  "id": "cargo-windows_aarch64_gnullvm-0.42.2-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "windows_aarch64_gnullvm",
+  "version": "0.42.2",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/windows_aarch64_gnullvm/windows_aarch64_gnullvm-0.42.2.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8",
+  "license": "MIT OR Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-windows_aarch64_gnullvm-0.42.2-c19b7c6f/Cargo.toml",
+      "sha256": "32ff800c5b6609e881c4ca55d3e003de4746d0cf8193b2d95526c764db5f0a8b",
+      "bytes": 777,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-windows_aarch64_gnullvm-0.42.2-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "a126a90229040c6c26c845be32fe55ebf6a830c901f2bc2110703b71639223bd",
+      "bytes": 124,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "license-apache-2.0",
+      "path": "texts/cargo-windows_aarch64_gnullvm-0.42.2-c19b7c6f/license-apache-2.0",
+      "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+      "bytes": 11351,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "license-mit",
+      "path": "texts/cargo-windows_aarch64_gnullvm-0.42.2-c19b7c6f/license-mit",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/microsoft/windows-rs",
+  "licenseFile": null,
+  "sourceKind": "checksum-verified-download"
+}

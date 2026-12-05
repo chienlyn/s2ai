@@ -1,0 +1,45 @@
+{
+  "id": "cargo-cssparser-0.37.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "cssparser",
+  "version": "0.37.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "8c9cdaae01d5ed7882b04d795e7f752f46ff52d2fa3b50a20d28c464510bba98",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/cssparser/cssparser-0.37.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#8c9cdaae01d5ed7882b04d795e7f752f46ff52d2fa3b50a20d28c464510bba98",
+  "license": "MPL-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-cssparser-0.37.0-c19b7c6f/Cargo.toml",
+      "sha256": "0ac783c96e15668a9efd9e43c9218953c49bf1441779ea622d065d7b643c7697",
+      "bytes": 1887,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-cssparser-0.37.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "f962147af040486a7d5e1159d3724d7e2bd4050cf0265f1e0087a263e2a915e0",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE",
+      "path": "texts/cargo-cssparser-0.37.0-c19b7c6f/LICENSE",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "bytes": 16726,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/servo/rust-cssparser",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}

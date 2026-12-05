@@ -1,0 +1,52 @@
+{
+  "id": "cargo-hyper-tls-0.6.0-c19b7c6f",
+  "ecosystem": "cargo",
+  "name": "hyper-tls",
+  "version": "0.6.0",
+  "source": "registry+https://github.com/rust-lang/crates.io-index",
+  "checksum": "70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0",
+  "lockInputs": [
+    "src-tauri/Cargo.lock",
+    "extra-cargo-lock/Cargo.lock"
+  ],
+  "scope": "core-cargo-lock-superset-unresolved-features",
+  "archiveUrl": "https://static.crates.io/crates/hyper-tls/hyper-tls-0.6.0.crate",
+  "lockIdentity": "registry+https://github.com/rust-lang/crates.io-index#70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0",
+  "license": "MIT/Apache-2.0",
+  "files": [
+    {
+      "sourcePath": "Cargo.toml",
+      "path": "texts/cargo-hyper-tls-0.6.0-c19b7c6f/Cargo.toml",
+      "sha256": "a6c37b683eda329abcbe9fd9eba554ad9fac442c1a44dbd5c801aa1e6af3071a",
+      "bytes": 1531,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": ".cargo_vcs_info.json",
+      "path": "texts/cargo-hyper-tls-0.6.0-c19b7c6f/.cargo_vcs_info.json",
+      "sha256": "52e1eceda71038f931f2f52d6de3fa08a7bb25041c6d0c996236ac8f76c297b3",
+      "bytes": 94,
+      "kind": "metadata"
+    },
+    {
+      "sourcePath": "LICENSE-APACHE",
+      "path": "texts/cargo-hyper-tls-0.6.0-c19b7c6f/LICENSE-APACHE",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "bytes": 10847,
+      "kind": "license"
+    },
+    {
+      "sourcePath": "LICENSE-MIT",
+      "path": "texts/cargo-hyper-tls-0.6.0-c19b7c6f/LICENSE-MIT",
+      "sha256": "7b033f57f23fffca5bee9406cf453ce31e919c1b867df54bfa7487e73d8c9c1f",
+      "bytes": 1058,
+      "kind": "license"
+    }
+  ],
+  "missing": [],
+  "warnings": [],
+  "upstreamSources": [],
+  "repository": "https://github.com/hyperium/hyper-tls",
+  "licenseFile": null,
+  "sourceKind": "local-cargo-registry"
+}
