@@ -435,7 +435,7 @@ async function main() {
     'Actual enabled Rust dependencies depend on the final build lockfile, target, feature set and capabilities.',
     'No exact core/pro Rust dependency attribution is claimed until that feature graph is resolved.',
     'Including a component in this superset does not assert that it is linked into either edition.',
-    `First-party components excluded: ${firstParty.join(', ') || '(none detected)'}. Public core Apache-2.0 and private assembly terms are separate; this notice grants no private-source license.`,
+    `First-party components excluded: ${firstParty.join(', ') || '(none detected)'}. Public core GPL-3.0 and private assembly terms are separate; this notice grants no private-source license.`,
     '',
     'LICENSE EVIDENCE AND LIMITATIONS',
     'License expressions below are copied from package/crate metadata; they are not replaced with an assumed MIT license.',

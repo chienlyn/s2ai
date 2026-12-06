@@ -144,4 +144,8 @@ s2ai/
 
 ## License
 
-`s2ai` is open-source software licensed under the standard **[Apache License 2.0](LICENSE)** (permissive, commercial-friendly, with explicit patent grant). Third-party notices are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+`s2ai` is open-source software licensed under the **[GNU General Public License v3.0 (GPL-3.0-only)](LICENSE)**. Third-party notices are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+## Contributions
+
+This is a personal open-source project and does not accept external pull requests. You are welcome to fork the repository and maintain your own version under the terms of the GPL-3.0 license.

@@ -2,7 +2,7 @@
 name = "select2ai-tauri"
 version = "0.7.15"
 edition = "2021"
-license = "Apache-2.0"
+license = "GPL-3.0-only"
 
 [lib]
 name = "select2ai_core"
