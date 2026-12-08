@@ -75,7 +75,7 @@
     #session-mcp-choices label { display:flex; align-items:center; gap:6px; padding:4px 0; overflow-wrap:anywhere; }
     #session-mcp-error { color:#cf1322; }
     .top { display:none !important; }
-    .profile-quick { position:fixed; inset:auto; margin:0; width:440px; max-width:calc(100vw - 28px); padding:12px; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 16px #0001; background:#fafafc; color:#555; }
+    .profile-quick { position:fixed; inset:auto; margin:0; width:fit-content; max-width:min(440px, calc(100vw - 28px)); padding:10px; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 16px #0001; background:#fafafc; color:#555; }
     .profile-quick:not(:popover-open) { display:none; }
     .profile-quick h3 { display:none; }
     #profile-choices { display:flex; flex-wrap:wrap; gap:6px; max-height:112px; overflow:auto; padding:2px; align-items:center; }
@@ -351,7 +351,7 @@
       if (busy || taskBusy || profileSwitching) return;
       closeSessionMcp();
       const gen = ++remoteOpenGen;
-      bot = null; sid = null; requestId = null; actionSession = false; actionContext = null; profileSnapshot = null;
+      bot = null; window.__hupoLeaveGroup?.(); sid = null; requestId = null; actionSession = false; actionContext = null; profileSnapshot = null;
       messageTasks.reset(); artifacts.reset();
       pendingAttachments = []; renderAttachChips();
       remoteConv = { backendId: backend.id, backendName: backend.name, convId: conv.id, title: conv.title || conv.id };
@@ -406,7 +406,8 @@
     function effectiveProfile() { return profileSnapshot || actionContext?.profile || chatConfig?.promptProfiles.find(p=>p.id===document.getElementById('profile').value) || null; }
     const messageTasks=MessageActions.mount({root:document.getElementById('msgs'),contentSelector:'.m > .c',windowKind:'chat',
       getSessionId:()=>sid,getProfileId:()=>document.getElementById('profile').value||null,getProfile:effectiveProfile,getConfig:()=>chatConfig,
-      canRun:()=>!busy && !inBot() && Modules.permits(actionSession?actionContext:effectiveProfile()),onBusyChange:value=>{taskBusy=value;updateControls()},onComplete:()=>loadList().catch(showError),onError:showError});
+      canRun:()=>!busy && Modules.permits(actionSession?actionContext:effectiveProfile()),onBusyChange:value=>{taskBusy=value;updateControls()},onComplete:()=>loadList().catch(showError),onError:showError});
+    window.__hupoRunMessageAction=(actionId,text)=>{const t=String(text||'').trim();if(!actionId||!t)return;return invoke('run_message_action',{sessionId:sid||null,profileId:document.getElementById('profile')?.value||null,actionId,selectedText:t}).catch(showError);};
     function maybeShowTrayHint() {
       const el = document.getElementById('tray-hint');
       if (!el || !chatConfig || chatConfig.uiHints?.trayDismissed) return;
@@ -460,7 +461,7 @@
       syncHistoryFilterBar();
       const backend=(actionSession?actionContext:p)||{};
       const ids=backend?.mcpServerIds||[];
-      const api=!backend.pi && !backend.opencode && !backend.cli && !backend.mcpAnswer && !p?.pi && !p?.opencode && !p?.cli && backend.actionSnapshot?.obsidianCapture == null && Modules.permits(backend);
+      const api=!backend.pi && !backend.opencode && !backend.cli && !backend.customBackendId && !backend.mcpAnswer && !p?.pi && !p?.opencode && !p?.cli && !p?.customBackendId && backend.actionSnapshot?.obsidianCapture == null && Modules.permits(backend);
       const allowed=api && (backend.agentLoop===true || (actionSession && p?.agentLoop===true));
       const authorized=[...(allowed?ids:[]),...(backend?.retrieval && ids.includes(backend.retrieval.serverId)?[backend.retrieval.serverId]:[])];
       const servers=(chatConfig?.mcpServers||[]).filter(s=>s.enabled && authorized.includes(s.id));
@@ -538,9 +539,11 @@
       if(panel.matches(':popover-open')){closeProfilePicker();return;}
       closeSessionApi();closeSessionMcp();profileInfo();
       const rect=spacer.getBoundingClientRect();
-      panel.style.left=Math.max(14,Math.min(rect.left,innerWidth-Math.min(440,innerWidth-28)-14))+'px';
       panel.style.bottom=Math.max(14,innerHeight-rect.top+6)+'px';
-      panel.showPopover();panel.querySelector('button[aria-pressed="true"]')?.focus();
+      panel.showPopover();
+      const w=panel.offsetWidth||Math.min(440,innerWidth-28);
+      panel.style.left=Math.max(14,Math.min(rect.left,innerWidth-w-14))+'px';
+      panel.querySelector('button[aria-pressed="true"]')?.focus();
     }
     const profileSpacer=document.getElementById('status-spacer');
     profileSpacer.setAttribute('role','button');profileSpacer.tabIndex=0;
@@ -751,7 +754,8 @@
         window.I18n?.bind(button,key,{},'title'); window.I18n?.bind(button,key,{},'aria-label');
       }
       window.I18n?.bind(document.getElementById('session-status'),'chat.sessionStatus',{},'aria-label');
-      window.I18n?.bind(document.getElementById('artifacts-button'),'chat.artifacts',{},'aria-label');
+      const artBtnEl = document.getElementById('artifacts-button');
+      if (artBtnEl) window.I18n?.bind(artBtnEl,'chat.artifacts',{},'aria-label');
       window.I18n?.bind(document.getElementById('status-spacer'),'chat.newProfile',{},'aria-label');
       historyLabels(); renderProgress();
       document.querySelectorAll('#msgs .m.user > .role, #msgs .m.assistant > .role').forEach(element => {
@@ -770,7 +774,7 @@
         const rightToggle = document.getElementById('wb-toggle-right');
         if (rightToggle) { rightToggle.click(); return; }
         const button=document.getElementById('artifacts-button');
-        if (!button.hidden) button.click(); else artifacts.openNotes();
+        if (button && !button.hidden) button.click(); else artifacts.openNotes();
       },
       'toggle-wide-reader':() => {
         showChat();
@@ -869,7 +873,7 @@
       closeProfilePicker();
       closeSessionMcp();
       messageTasks.reset();profileSnapshot=null;
-      bot = null; botConvs.clear(); requestId = null;
+      bot = null; window.__hupoLeaveGroup?.(); botConvs.clear(); requestId = null;
       sid = null; remoteConv = null;
       pendingAttachments = []; renderAttachChips();
       artifacts.reset();
@@ -1161,7 +1165,7 @@
       try {
         const s = await invoke('get_session', { id });
         if (!s) { await loadList(); historyNotice('deleted', historyT('history.deleted','会话已删除')); return; }
-        bot = null; remoteConv = null;
+        bot = null; window.__hupoLeaveGroup?.(); remoteConv = null;
         actionSession=s.source==='action'; actionContext=s.actionContext;
         profileSnapshot=s.profileSnapshot;
         sid=id;
@@ -1178,6 +1182,9 @@
         const rendered = [];
         for (const [index, m] of (s.messages || []).entries()) if (m.role === 'user' || m.role === 'assistant') {
           const element = addMsg(m.role, m.content, true, true); element.dataset.messageIndex = index;
+          if (Array.isArray(m.toolTrace) && m.toolTrace.length) {
+            element.dataset.toolTrace = JSON.stringify(m.toolTrace);
+          }
           rendered.push(element.renderComplete);
         }
         await Promise.all(rendered);
@@ -1386,13 +1393,18 @@
     function renderAssistant(message,complete) {
       const text=message.answerText;
       if(!complete)return MarkdownView.render(message.querySelector('.c'),text);
-      const id=sid,blocks=MarkdownView.artifactBlocks(text),keys=blocks.length?artifacts.registerMessage(id,message.dataset.artifactKey,blocks):[];
-      const opts = {
-        openArtifact: index => {
-          if (sid === id) artifacts.open(keys[index]).catch(showError);
-        },
-      };
-      const rc = remoteConv;
+      const id=sid;
+      const opts = {};
+      if (id) {
+        const blocks=MarkdownView.artifactBlocks(text).filter(b => b.language !== 'mermaid');
+        const keys=blocks.length?artifacts.registerMessage(id,message.dataset.artifactKey,blocks):[];
+        if (keys.length) {
+          opts.openArtifact = index => {
+            if (sid === id) artifacts.open(keys[index]).catch(showError);
+          };
+        }
+      }
+      const rc = remoteConv || (typeof window.__hupoActiveBotRemote === 'function' ? window.__hupoActiveBotRemote() : null);
       if (rc?.backendId) {
         opts.allowRemoteImagePaths = true;
         opts.loadImage = path => {

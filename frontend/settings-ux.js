@@ -1,4 +1,4 @@
-/* Settings UX Enhancements for s2ai (overlay-only)
+/* Settings UX Enhancements for hupo-web (overlay-only)
  * - Sticky page headers with auto/manual save mode badges
  * - Sidebar quick-search (Ctrl+K) with bilingual keyword index + crisp SVG icons
  * - Non-blocking toast notification manager (window.HupoUX.toast)

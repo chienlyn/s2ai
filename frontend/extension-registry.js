@@ -20,6 +20,14 @@
     if (!descriptor || typeof descriptor.matches !== 'function' || !descriptor.labels) throw Error('Invalid backend extension');
     add(backends, name, Object.freeze({...descriptor, labels:Object.freeze({...descriptor.labels})}));
   }
+  function resolveApiModel(context, config) {
+    const providers = config?.aiProviders || [];
+    const pid = context?.providerId || context?.profile?.providerId || config?.defaultProviderId;
+    const provider = providers.find(p => p && p.id === pid) || providers.find(p => p && p.id === config?.defaultProviderId) || providers[0];
+    const model = String(context?.modelOverride || context?.profile?.modelOverride || provider?.model || '').trim();
+    const name = String(provider?.name || '').trim();
+    return { model, name };
+  }
   function backendLabel(surface, context, details = {}) {
     if (!Modules.permits(context)) return surface === 'chat' ? text('backend.readOnly','历史后端不可用（只读）') : text('backend.unavailable','历史后端不可用');
     for (const backend of backends.values()) if (backend.matches(context)) {
@@ -28,7 +36,8 @@
     }
     if (surface === 'message') return 'API';
     if (surface === 'chat') return 'API · '+(details.apiModel || text('backend.noModel','未配置模型'));
-    return 'API · '+(details.config?.aiProviders?.find(provider => provider.id === details.config.defaultProviderId)?.name || text('backend.default','默认接口'));
+    const { model, name } = resolveApiModel(context, details.config);
+    return model ? (name ? `${name} · ${model}` : `API · ${model}`) : 'API · '+(name || text('backend.default','默认接口'));
   }
   function cliAction(context) {
     if (!Modules.permits(context)) return false;
@@ -58,7 +67,11 @@
     message:context => context.backendName || 'MCP · '+context.mcpAnswer.serverId+' / '+context.mcpAnswer.toolName
   }});
   registerBackend('mcp-tools', {matches:context => !!context?.mcpServerIds?.length && !!(context.agentLoop || context.retrieval),labels:{
-    action:(context,{item}) => 'MCP · '+(item?.mcpSummary || context.mcpServerIds.join(', '))+' · '+(context.retrieval ? text('backend.retrieve','先检索再回答') : text('backend.onDemand','按需调用'))
+    action:(context,{config,item}) => {
+      const { model } = resolveApiModel(context, config);
+      const mcp = 'MCP ('+(item?.mcpSummary || context.mcpServerIds.join(', '))+' · '+(context.retrieval ? text('backend.retrieve','先检索再回答') : text('backend.onDemand','按需调用'))+')';
+      return model ? `${model} · ${mcp}` : mcp;
+    }
   }});
   Object.defineProperty(window, 'Extensions', {value:Object.freeze({version:1,registerHook,call,registerBackend,backendLabel,cliAction,registerActionKind,createAction,registerToolbar,mountToolbar}),writable:false,configurable:false});
 })();

@@ -48,7 +48,8 @@
     function actions() {
       const config = o.getConfig() || {};
       const profile = o.getProfile() || config.promptProfiles?.find(p => p.id === config.defaultProfileId);
-      return (profile?.actionIds || []).map(id => config.actionItems?.find(a => a.id === id))
+      const ids = Array.isArray(config.messageActionIds) ? config.messageActionIds : (profile?.actionIds || []);
+      return ids.map(id => config.actionItems?.find(a => a.id === id))
         .filter(a => a && a.enabled !== false && Modules.permits(a) && a.obsidianCapture == null && !a.searchEngine && a.type !== 'browser');
     }
     function backend(ctx) {

@@ -5,12 +5,19 @@ mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'stric
 const revisions = new WeakMap();
 let diagramId = 0;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const formatInline = s => esc(s)
-  .replace(/`([^`]+)`/g, '<code>$1</code>')
-  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-  .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
-  .replace(/\[(\d+)\]\(#mcp-source-(\d+)\)/g, '<a href="#mcp-source-$2" data-source-number="$2">[$1]</a>');
+const formatInline = s => {
+  const codeSpans = [];
+  const text = esc(s)
+    .replace(/`([^`]+)`/g, (_, c) => '\u0001' + (codeSpans.push(c) - 1) + '\u0001')
+    .replace(/&lt;mark&gt;([\s\S]*?)&lt;\/mark&gt;/gi, '<mark>$1</mark>')
+    .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
+    .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+    .replace(/\[(\d+)\]\(#mcp-source-(\d+)\)/g, '<a href="#mcp-source-$2" data-source-number="$2">[$1]</a>');
+  return text.replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${codeSpans[i]}</code>`);
+};
 
 // Only closed fences are deliverables. Offsets let the chat replace them without
 // changing the saved answer or interpreting prose as a generated document.
@@ -37,7 +44,7 @@ export async function render(element, text, complete = false, options = {}) {
   revisions.set(element, revision);
   const links = [];
   if (options.openArtifact) {
-    const blocks = artifactBlocks(text);
+    const blocks = artifactBlocks(text).filter(b => b.language !== 'mermaid');
     for (let i=blocks.length-1;i>=0;i--) {
       const block=blocks[i];
       links[i]=block;
@@ -142,13 +149,20 @@ export async function render(element, text, complete = false, options = {}) {
       continue;
     }
     flushTable();
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flushList(); output.push('<hr/>'); continue; }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     if (heading) { flushList(); const level = heading[1].length + 1; output.push(`<h${level}>${inline(heading[2])}</h${level}>`); continue; }
     const item = line.match(/^\s*(?:([-*•])|\d+\.)\s+(.*)$/);
     if (item) {
       const tag = item[1] ? 'ul' : 'ol';
       if (list !== tag) { flushList(); list = tag; output.push(`<${tag}>`); }
-      output.push(`<li>${inline(item[2])}</li>`);
+      const task = item[1] && item[2].match(/^\[( |x|X)\]\s+(.*)$/);
+      if (task) {
+        const checked = task[1].toLowerCase() === 'x';
+        output.push(`<li class="md-task${checked ? ' is-done' : ''}"><input type="checkbox" disabled${checked ? ' checked' : ''}/><span>${inline(task[2])}</span></li>`);
+      } else {
+        output.push(`<li>${inline(item[2])}</li>`);
+      }
       continue;
     }
     flushList();
@@ -246,6 +260,15 @@ export async function render(element, text, complete = false, options = {}) {
       if (revisions.get(element) !== revision) return;
       holder.innerHTML = svg;
     } catch {
+      const normalized = source.replace(/-\.([^.\r\n]+)\.->/g, '-. $1 .->');
+      if (normalized !== source) {
+        try {
+          const { svg } = await mermaid.render(`diagram-${++diagramId}`, normalized);
+          if (revisions.get(element) !== revision) return;
+          holder.innerHTML = svg;
+          continue;
+        } catch {}
+      }
       // Keep readable source for invalid/unsupported diagrams.
     }
   }

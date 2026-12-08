@@ -1,6 +1,6 @@
 /**
  * s2ai Context Bridge - Background Service Worker
- * Pushes page selection context snapshots to the local s2ai bridge
+ * Pushes page selection context snapshots to the local s2ai / hupo-web bridge
  * over loopback IPv4 (127.0.0.1) using text/plain to avoid CORS preflight.
  */
 
@@ -23,7 +23,7 @@ async function pushContext(ctx) {
   try {
     if (await postTo(SELECT2AI_URL, payload)) {
       lastContext = ctx
-      return
+      return true
     }
   } catch (_) {
     // Primary port unavailable; fall through to secondary loopback port.
@@ -32,15 +32,38 @@ async function pushContext(ctx) {
     try {
       if (await postTo(FALLBACK_URL, payload)) {
         lastContext = ctx
+        return true
       }
     } catch (_) {
       // Local desktop app is not running; stay silent.
     }
   }
+  return false
 }
 
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'CONTEXT_UPDATE' && msg.data) {
     pushContext(msg.data)
+      .then((ok) => sendResponse({ ok }))
+      .catch(() => sendResponse({ ok: false }))
+    return true
   }
+  return false
 })
+
+async function injectOpenTabs() {
+  if (!chrome.scripting?.executeScript) return
+  try {
+    const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] })
+    for (const tab of tabs) {
+      if (!tab.id) continue
+      chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        files: ['content.js'],
+      }).catch(() => {})
+    }
+  } catch (_) {}
+}
+
+chrome.runtime.onInstalled.addListener(() => { injectOpenTabs() })
+chrome.runtime.onStartup.addListener(() => { injectOpenTabs() })

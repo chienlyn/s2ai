@@ -682,7 +682,7 @@
         const d = await invoke('get_diagnostics');
         const c = d.config || {}, m = d.modules || {}, b = d.contextBridge || {};
         const lines = [
-          `${d.app?.name || 's2ai'} ${d.app?.version || '?'} (${d.os?.family || '?'}/${d.os?.arch || '?'})`,
+          `hupo-web ${d.app?.version || '?'} (${d.os?.family || '?'}/${d.os?.arch || '?'})`,
           `exe: ${d.app?.exe || '?'}`,
           `data: ${d.app?.dataRoot || '?'}`,
           `locale: ${JSON.stringify(c.uiLocale ?? null)} providers=${c.aiProviders ?? 0} profiles=${c.promptProfiles ?? 0} actions=${c.actionItems ?? 0} mcp=${c.mcpServers ?? 0} shortcuts=${c.shortcuts ?? 0}`,
@@ -707,7 +707,9 @@
       try {
         const storage = await invoke('get_storage_info');
         storageSnapshot = storage;
-        document.getElementById('storage-mode').textContent = I18n.t('settings.mode',{mode:I18n.t(storage.portable?'settings.portable':'settings.normal')});
+        const modeEl = document.getElementById('storage-mode');
+        modeEl.removeAttribute('data-i18n');
+        modeEl.textContent = I18n.t('settings.mode',{mode:I18n.t(storage.portable?'settings.portable':'settings.normal')});
         document.getElementById('storage-data').textContent = storage.dataDirectory;
         document.getElementById('storage-webview').textContent = storage.webviewDirectory;
         document.getElementById('open-data').disabled = false;
@@ -953,11 +955,6 @@
           I18n.bind(field,'settings.briefingHelp',{},'placeholder');
           field.oninput=()=>action.briefing=field.value.trim()?field.value:null;
           label.append(field);card.append(label);renderActionBackend(action, card);
-        }
-        for (const [title, delta] of [['common.up', -1], ['common.down', 1]]) {
-          const button = iconButton(delta<0?'up':'down',title); button.disabled = i + delta < 0 || i + delta >= cfg.actionItems.length;
-          button.dataset.reorder = delta < 0 ? 'up' : 'down';
-          button.onclick = () => reorderAction(action.id, cfg.actionItems[i + delta].id, delta > 0, button.dataset.reorder); card.append(button, ' ');
         }
         list.append(card);
       });

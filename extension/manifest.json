@@ -1,9 +1,10 @@
 {
   "name": "Select2AI Context Bridge",
   "description": "向 s2ai 提供网页选区上下文（DOM 段落提取）",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "manifest_version": 3,
-  "host_permissions": ["http://127.0.0.1/*"],
+  "permissions": ["scripting"],
+  "host_permissions": ["http://127.0.0.1/*", "http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"
   },

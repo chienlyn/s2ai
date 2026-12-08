@@ -14,12 +14,14 @@
  */
 (() => {
   'use strict';
+  if (window.__s2aiContextBridgeVersion === '0.2.1') return;
+  window.__s2aiContextBridgeVersion = '0.2.1';
 
   const MAX_CONTEXT_CHARS = 20000;
   const NEIGHBOURS_PER_SIDE = 2;
   const DEBOUNCE_MS = 120;
-  const BLOCK_SELECTOR = 'p, li, td, th, dt, dd, blockquote, pre, h1, h2, h3, h4, h5, h6, figcaption';
-  const REGION_SELECTOR = 'article, section, main, aside, nav, body';
+  const BLOCK_SELECTOR = 'p, li, td, th, dt, dd, blockquote, pre, h1, h2, h3, h4, h5, h6, figcaption, [data-testid="tweetText"]';
+  const REGION_SELECTOR = 'article, [role="article"], section, main, aside, nav, body';
   const NON_CONTENT_SELECTOR = 'script, style, noscript, template, textarea';
   const SENSITIVE_AUTOCOMPLETE = /(password|cc-number|cc-csc|cc-exp|one-time-code)/i;
 
