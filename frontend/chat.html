@@ -864,6 +864,7 @@
       document.querySelectorAll('.delete').forEach(b => b.disabled = occupied || botPending);
       document.getElementById('inp').disabled = !!bot?.botArchived || !available;
       document.getElementById('inp').placeholder = bot?.botArchived ? chatT('archived','已归档 bot — 会话只读') : !available ? chatT('unavailable','所需能力不可用，历史只读') : '';
+      Extensions.call('chat.myhConversation', remoteConv);
     }
 
     async function newSession(profileId = null) {

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const hooks = new Map(), backends = new Map(), actionKinds = new Map(), toolbars = new Map();
-  const hookNames = new Set(['modules.beforeInvoke','settings.activate','settings.capabilities','settings.shortcuts','settings.actionBackend','settings.obsidian','settings.screenshot','settings.mcp','settings.connection','settings.bots','settings.actionEditor','chat.inBot','chat.pendingBlocksSend','chat.pendingShowsStop','chat.send','chat.stop']);
+  const hookNames = new Set(['modules.beforeInvoke','settings.activate','settings.capabilities','settings.shortcuts','settings.actionBackend','settings.obsidian','settings.screenshot','settings.mcp','settings.connection','settings.bots','settings.actionEditor','chat.inBot','chat.pendingBlocksSend','chat.pendingShowsStop','chat.send','chat.stop','chat.myhConversation']);
   const text = (key, fallback) => {
     const value = window.I18n?.t(key);
     return value && value !== '['+key+']' ? value : fallback;
