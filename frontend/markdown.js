@@ -1,14 +1,39 @@
 import mermaid from 'mermaid';
+import katex from 'katex';
 
 mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', suppressErrorRendering: true });
 
 const revisions = new WeakMap();
 let diagramId = 0;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const renderMath = (tex, displayMode = false) => {
+  try {
+    const html = katex.renderToString(String(tex || '').trim(), {
+      displayMode,
+      throwOnError: false,
+      strict: 'ignore',
+      trust: false,
+    });
+    return displayMode ? `<div class="md-math-block">${html}</div>` : html;
+  } catch {
+    return esc(displayMode ? `$$${tex}$$` : `$${tex}$`);
+  }
+};
 const formatInline = s => {
   const codeSpans = [];
-  const text = esc(s)
-    .replace(/`([^`]+)`/g, (_, c) => '\u0001' + (codeSpans.push(c) - 1) + '\u0001')
+  const mathSpans = [];
+  let raw = s.replace(/`([^`]+)`/g, (_, c) => '\u0001' + (codeSpans.push(esc(c)) - 1) + '\u0001');
+  raw = raw.replace(/\\\$/g, '\u0003');
+  raw = raw
+    .replace(/\$\$([^\n]+?)\$\$/g, (full, m) => m.trim() ? '\u0002' + (mathSpans.push(renderMath(m, true)) - 1) + '\u0002' : full)
+    .replace(/\\\[([^\n]+?)\\\]/g, (full, m) => m.trim() ? '\u0002' + (mathSpans.push(renderMath(m, true)) - 1) + '\u0002' : full)
+    .replace(/\\\(([^\n]+?)\\\)/g, (full, m) => m.trim() ? '\u0002' + (mathSpans.push(renderMath(m, false)) - 1) + '\u0002' : full)
+    .replace(/(?<![\\$\w])\$(?!\s)((?:[^$\\\n]|\\.)+?)(?<!\s)\$(?!\d)/g, (full, m) => {
+      if (/^\d[\d,.\s]*$/.test(m) && !/[\\^_{}=+\-*/<>]/.test(m)) return full;
+      return '\u0002' + (mathSpans.push(renderMath(m, false)) - 1) + '\u0002';
+    });
+  const text = esc(raw)
+    .replace(/\u0003/g, '$')
     .replace(/&lt;mark&gt;([\s\S]*?)&lt;\/mark&gt;/gi, '<mark>$1</mark>')
     .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
     .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
@@ -16,7 +41,9 @@ const formatInline = s => {
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
     .replace(/\[(\d+)\]\(#mcp-source-(\d+)\)/g, '<a href="#mcp-source-$2" data-source-number="$2">[$1]</a>');
-  return text.replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${codeSpans[i]}</code>`);
+  return text
+    .replace(/\u0002(\d+)\u0002/g, (_, i) => mathSpans[i])
+    .replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${codeSpans[i]}</code>`);
 };
 
 // Only closed fences are deliverables. Offsets let the chat replace them without
@@ -60,7 +87,7 @@ export async function render(element, text, complete = false, options = {}) {
     return formatInline(source).replace(/\u0000(\d+)\u0000/g, (_, index) => images[index] ? `<img data-artifact-image="${index}" alt="${esc(images[index].alt)}"/>` : '');
   };
   const output = [], diagrams = [];
-  let code = null, language = '', fenceMarker = '', list = null, table = [], quote = null;
+  let code = null, language = '', fenceMarker = '', mathBlock = null, mathEnd = '', list = null, table = [], quote = null;
   const CALLOUT_RE = /^\[!(note|tip|info|warning|caution|important|quote|summary|abstract|todo|example|question|success|failure|danger|bug)\]([+-])?\s*(.*)$/i;
   const renderQuoteBody = lines => {
     const parts = [];
@@ -108,6 +135,13 @@ export async function render(element, text, complete = false, options = {}) {
     output.push(`<table><thead><tr>${cells(head, 'th')}</tr></thead><tbody>${rows.map(row => `<tr>${cells(row, 'td')}</tr>`).join('')}</tbody></table>`);
     table = [];
   };
+  const flushMath = () => {
+    if (mathBlock === null) return;
+    const body = mathBlock.join('\n').trim();
+    if (body) output.push(renderMath(body, true));
+    mathBlock = null;
+    mathEnd = '';
+  };
   const flushCode = () => {
     if (code === null) return;
     const source = code.join('\n');
@@ -133,6 +167,31 @@ export async function render(element, text, complete = false, options = {}) {
       continue;
     }
     if (code !== null) { code.push(line); continue; }
+    const trimmed = line.trim();
+    if (mathBlock !== null) {
+      if (trimmed === mathEnd) {
+        flushMath();
+      } else if (trimmed.endsWith(mathEnd)) {
+        mathBlock.push(trimmed.slice(0, -mathEnd.length));
+        flushMath();
+      } else {
+        mathBlock.push(line);
+      }
+      continue;
+    }
+    if ((trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length > 4) ||
+        (trimmed.startsWith('\\[') && trimmed.endsWith('\\]') && trimmed.length > 4)) {
+      flushQuote(); flushList(); flushTable();
+      output.push(renderMath(trimmed.slice(2, -2), true));
+      continue;
+    }
+    if (trimmed === '$$' || trimmed === '\\[' || trimmed.startsWith('$$') && !trimmed.slice(2).includes('$$') || trimmed.startsWith('\\[') && !trimmed.slice(2).includes('\\]')) {
+      flushQuote(); flushList(); flushTable();
+      mathEnd = trimmed.startsWith('$$') ? '$$' : '\\]';
+      const rest = trimmed.slice(2).trim();
+      mathBlock = rest ? [rest] : [];
+      continue;
+    }
     const sourceAnchor = line.match(/^<a id="mcp-source-(\d+)"><\/a>$/);
     if (sourceAnchor) { flushQuote(); flushList(); flushTable(); output.push(`<span data-mcp-source="${sourceAnchor[1]}"></span>`); continue; }
     const quoteLine = line.match(/^\s*>\s?(.*)$/);
@@ -168,7 +227,7 @@ export async function render(element, text, complete = false, options = {}) {
     flushList();
     if (line.trim()) output.push(`<p>${inline(line)}</p>`);
   }
-  flushQuote(); flushList(); flushTable(); flushCode();
+  flushQuote(); flushList(); flushTable(); flushMath(); flushCode();
   element.classList.add('md');
   element.innerHTML = output.join('\n');
   for (const link of element.querySelectorAll('[data-artifact-link]')) link.onclick=()=>options.openArtifact(Number(link.dataset.artifactLink));

@@ -187,7 +187,7 @@
     'val.obsConflict':['Obsidian 摘录动作不能同时配置普通 AI 动作、搜索或 MCP 字段，请删除冲突字段','An Obsidian capture action cannot also configure AI action, search, or MCP fields; remove the conflicting fields'],
     'val.obsNotePathEmpty':['摘录 notePath 不允许空字符串，请删除字段表示继承','Capture notePath cannot be an empty string; remove the field to inherit'],
     'val.obsNotePathOutsideVault':['摘录目标为绝对路径但不在配置的 vault 内；请填 vault 内相对路径','Capture target is an absolute path outside the configured vault; enter a vault-relative path'],
-    'val.obsFormat':['摘录格式必须为 quote 或 plain','Capture format must be quote or plain'],
+    'val.obsFormat':['摘录格式必须为 quote、plain 或 scrap','Capture format must be quote, plain, or scrap'],
     'val.obsCreateBool':['摘录创建策略必须为布尔值','Capture create flag must be a boolean'],
     'val.obsCollapsedBool':['摘录 collapsed 必须为布尔值','Capture collapsed must be a boolean'],
     'val.needPi':['请为“{name}”填写 Pi 启动文件','Set the Pi launcher for “{name}”'],

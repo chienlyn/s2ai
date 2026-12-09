@@ -187,11 +187,25 @@ function build(options = {}) {
   fs.mkdirSync(output,{recursive:true});
   for(const [file,source] of rendered)fs.writeFileSync(path.join(output,file),source);
   esbuild.buildSync({entryPoints:[path.join(root,'frontend','markdown.js')],bundle:true,format:'iife',globalName:'MarkdownView',outfile:path.join(output,'markdown.js'),logLevel:options.quiet?'silent':'info'});
-  for (const file of fs.readdirSync(output)) {
+  const katexDist = path.join(root, 'node_modules', 'katex', 'dist');
+  if (fs.existsSync(path.join(katexDist, 'katex.min.css'))) {
+    fs.copyFileSync(path.join(katexDist, 'katex.min.css'), path.join(output, 'katex.min.css'));
+    const katexFonts = path.join(katexDist, 'fonts');
+    if (fs.existsSync(katexFonts)) {
+      const outFonts = path.join(output, 'fonts');
+      fs.mkdirSync(outFonts, { recursive: true });
+      for (const f of fs.readdirSync(katexFonts)) {
+        if (f.endsWith('.woff2')) fs.copyFileSync(path.join(katexFonts, f), path.join(outFonts, f));
+      }
+    }
+  }
+  for (const entry of fs.readdirSync(output, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = entry.name;
     const source=fs.readFileSync(path.join(output,file),'utf8');
     for(const script of scripts(source,file))esbuild.transformSync(script,{loader:'js',target:'es2022'});
   }
-  const assets=fs.readdirSync(output).sort().map(file=>({path:file,sha256:hash(fs.readFileSync(path.join(output,file)))}));
+  const assets=fs.readdirSync(output, { withFileTypes: true }).filter(e=>e.isFile()).map(e=>e.name).sort().map(file=>({path:file,sha256:hash(fs.readFileSync(path.join(output,file)))}));
   const metadata={schemaVersion:1,edition,productName,features:edition==='pro'?['pro']:[],assets,assetsSha256:hash(JSON.stringify(assets))};
   fs.writeFileSync(path.join(output,'build-variant.json'),JSON.stringify(metadata,null,2)+'\n');
   return metadata;

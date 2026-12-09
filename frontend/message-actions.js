@@ -50,7 +50,7 @@
       const profile = o.getProfile() || config.promptProfiles?.find(p => p.id === config.defaultProfileId);
       const ids = Array.isArray(config.messageActionIds) ? config.messageActionIds : (profile?.actionIds || []);
       return ids.map(id => config.actionItems?.find(a => a.id === id))
-        .filter(a => a && a.enabled !== false && Modules.permits(a) && a.obsidianCapture == null && !a.searchEngine && a.type !== 'browser');
+        .filter(a => a && a.enabled !== false && Modules.permits(a) && !a.searchEngine && a.type !== 'browser');
     }
     function backend(ctx) {
       return Extensions.backendLabel('message',ctx);
@@ -115,9 +115,31 @@
       try {await Modules.ready();Modules.require(action);Modules.require(o.getConfig()?.actionItems?.find(a=>a.id===action.id));} catch(error) {o.onError?.(error);return;}
       // Recheck the current config too: an already-open menu can outlive a config refresh.
       const current = o.getConfig()?.actionItems?.find(a => a.id === action.id);
-      if (action.obsidianCapture != null || current?.obsidianCapture != null) {
+      const cap = current?.obsidianCapture ?? action.obsidianCapture;
+      if (cap != null) {
         closeMenu();
-        try { o.onError?.(I18n.t('message.localUnsupported')); } catch (_) { console.warn('MessageActions error callback failed'); }
+        try {
+          const cfg = o.getConfig() || {};
+          const args = {
+            actionId: action.id,
+            selectedText,
+            requestId: typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : ('ma-' + Date.now() + '-' + Math.random().toString(36).slice(2)),
+          };
+          if (cap.ai != null) {
+            const providerId = cap.ai.providerId ?? cfg.defaultProviderId;
+            const provider = cfg.aiProviders?.find(p => p.id === providerId);
+            if (!provider) throw new Error(I18n.t('hupomnema.tbar.noProvider') || '未找到可用 AI 提供商');
+            args.allowAi = true;
+            args.aiTarget = { providerId: provider.id, baseUrl: provider.baseUrl, model: provider.model };
+          }
+          const receipt = await invoke('run_action', args);
+          if (typeof window.__hupoShowToast === 'function') {
+            const target = receipt?.relativePath ? ` → ${receipt.relativePath}` : '';
+            window.__hupoShowToast(`${action.name || action.id} 已写入${target}`);
+          }
+        } catch (error) {
+          try { o.onError?.(error); } catch (_) { console.warn('MessageActions error callback failed'); }
+        }
         return;
       }
       if (active || !o.canRun()) return;
