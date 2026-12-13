@@ -47,6 +47,9 @@
     .tray-hint button:hover { background:#f0e6c8; }
     #history-retry { margin:0 10px 7px; align-self:flex-start; border:0; background:none; color:#5265ad; font:inherit; font-size:12px; cursor:pointer; }
     .slist { flex:1; min-height:0; overflow-y:auto; }
+    .history-pin { background:none; border:0; color:inherit; cursor:pointer; opacity:0; padding:2px; }
+    .history-pin[aria-pressed=true], .history-pin:focus-visible, .sitem:hover .history-pin { opacity:1; }
+    #history-backend-filter { margin:3px 8px; padding:4px; font:inherit; font-size:12px; border:1px solid #8884; border-radius:6px; background:transparent; color:inherit; }
     .history-day > summary { display:flex; align-items:center; gap:6px; padding:8px 12px; color:#777; font-size:11px; cursor:pointer; list-style:none; }
     .history-day > summary::-webkit-details-marker { display:none; }
     .history-day > summary::before { content:'▸'; width:9px; flex:none; }
@@ -158,6 +161,7 @@
     </div>
     <div id="history-notice" class="history-notice" role="status" aria-live="polite" hidden></div>
     <button id="history-retry" type="button" hidden onclick="loadList().catch(showError)">重试</button>
+    <select id="history-backend-filter" aria-label="按后端筛选本机历史" hidden onchange="loadList().catch(showError)"></select>
     <div class="slist" id="slist" role="tabpanel" aria-labelledby="history-chat"></div>
   </div>
   <div class="main">
@@ -922,6 +926,21 @@
       }
       element.append(document.createTextNode(text.slice(start)));
     }
+    const localPinKey = row => 'chat.pin.v1.'+JSON.stringify([row.source,row.id]);
+    function pinnedHere(row) { try { return localStorage.getItem(localPinKey(row)) === '1'; } catch { return false; } }
+    function addPin(item, row) {
+      const btn=document.createElement('button');btn.type='button';btn.className='history-pin';
+      const pinned=pinnedHere(row);
+      btn.textContent=pinned?'◆':'◇'; btn.title=pinned?'取消本机置顶':'本机置顶';
+      btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(pinned));
+      btn.onclick=e=>{
+        e.stopPropagation();
+        try { if(pinned)localStorage.removeItem(localPinKey(row));else localStorage.setItem(localPinKey(row),'1'); }
+        catch { showError('本机置顶保存失败');return; }
+        loadList().catch(showError);
+      };
+      item.append(btn);
+    }
     function historyItem(row, query) {
       const item = document.createElement('div'); item.className = 'sitem' + (row.id === sid ? ' on' : ''); item.dataset.id = row.id;
       const open = document.createElement('button'); open.type = 'button'; open.className = 'history-open';
@@ -948,12 +967,14 @@
         try { await invoke('delete_session', {id:row.id}); if (sid === row.id) await newSession(); else await loadList(); }
         catch (error) { showError(error); del.disabled = false; }
       };
-      item.append(open, del); return item;
+      item.append(open); addPin(item,row); item.append(del); return item;
     }
     async function renderHistory(gen) {
       const source = historySource, query = historyQuery(), key = historyKey();
       syncHistoryFilterBar();
       try {
+      const filter=document.getElementById('history-backend-filter');
+      if(filter)filter.hidden=true;
       const myhB = (source === 'chat' && historyProfileFilter === 'current') ? activeMyhBackend() : null;
       const frag = document.createDocumentFragment();
       let nextBotConvs = null;
@@ -1011,6 +1032,8 @@
             const hay = ((c.title || '') + ' ' + (c.id || '') + ' ' + (c.category || '')).toLowerCase();
             return hay.includes(qLow);
           });
+          const pinRow = c => ({source:['remote',myhB.id], id:c.id});
+          convs.sort((a,b)=>Number(pinnedHere(pinRow(b)))-Number(pinnedHere(pinRow(a))));
           localRows = convs;
           for (const c of convs) {
             const item = document.createElement('div');
@@ -1040,7 +1063,7 @@
               openRemoteMyhConv(myhB, c);
             };
             item.onkeydown = historyKeydown;
-            item.append(open);
+            item.append(open); addPin(item,pinRow(c));
             if (Number(c.unread) > 0) {
               const badge = document.createElement('span');
               badge.className = 'myh-unread';
@@ -1088,11 +1111,23 @@
           const curPid = document.getElementById('profile')?.value || '';
           localRows = localRows.filter(row => (row.profileId || '') === curPid);
         }
+        const backendFilter=document.getElementById('history-backend-filter');
+        if (backendFilter) {
+          const old=backendFilter.value;
+          const label=r=>r.backendLabel || r.model || '未标记';
+          const values=[...new Set(localRows.map(label))];
+          backendFilter.replaceChildren(new Option('全部后端',''),...values.map(v=>new Option(v,v)));
+          backendFilter.hidden=values.length<2 || historyProfileFilter!=='all' || source!=='chat';
+          if(!backendFilter.hidden && values.includes(old)) {
+            backendFilter.value=old;localRows=localRows.filter(r=>label(r)===old);
+          }
+        }
         if (query) {
           for (const row of localRows) frag.append(historyItem(row, query));
         } else {
           const groups = new Map();
-          for (const row of [...localRows].sort((a, b) => b.updatedAt - a.updatedAt)) {
+          for (const row of localRows.filter(pinnedHere)) frag.append(historyItem(row,''));
+          for (const row of localRows.filter(row=>!pinnedHere(row)).sort((a, b) => b.updatedAt - a.updatedAt)) {
             const date = new Date(row.updatedAt);
             const day = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
             if (!groups.has(day)) groups.set(day, []);
@@ -1215,10 +1250,18 @@
       pendingAttachments.push(a);
       return true;
     }
+    let attachmentReads = 0;
+    function attachmentReader() {
+      const target = pendingAttachments, profile = document.getElementById('profile').value;
+      return () => target === pendingAttachments && profile === document.getElementById('profile').value && !inBot();
+    }
     async function pickAttachments() {
       if (busy || taskBusy || inBot()) return;
       try {
-        const picked = await invoke('pick_attachments');
+        const current=attachmentReader();
+        attachmentReads++;
+        const picked = await invoke('pick_attachments').finally(()=>{attachmentReads--;});
+        if(!current())return;
         for (const a of picked || []) { if (!tryAddAttachment(a)) break; }
         renderAttachChips(); updateControls();
       } catch(e) { showError(e); }
@@ -1265,15 +1308,15 @@
     }
     async function addFiles(list) {
       if (!attachmentsAllowed()) return;
-      let added = false;
-      for (const file of list || []) {
-        try {
-          const a = await fileToAttachment(file);
-          if (!tryAddAttachment(a)) break;
-          added = true;
-        } catch(e) { showError(e); break; }
-      }
-      if (added) { renderAttachChips(); updateControls(); }
+      const current=attachmentReader();
+      attachmentReads++;
+      try {
+        for (const entry of Array.from(list || [])) {
+          const a = await fileToAttachment(entry.file || entry, entry.name);
+          if (!current() || !tryAddAttachment(a)) break;
+        }
+      } catch(e) { if (current()) showError(e); }
+      finally { attachmentReads--; if (current()) { renderAttachChips(); updateControls(); } }
     }
     function wireAttachmentPasteDrop() {
       const inp = document.getElementById('inp');
@@ -1292,17 +1335,7 @@
           const ext = (it.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
           captured.push({ file, name: 'pasted-' + stamp + '.' + ext });
         }
-        (async () => {
-          let added = false;
-          for (const c of captured) {
-            try {
-              const a = await fileToAttachment(c.file, c.name);
-              if (!tryAddAttachment(a)) break;
-              added = true;
-            } catch(e) { showError(e); break; }
-          }
-          if (added) { renderAttachChips(); updateControls(); }
-        })();
+        void addFiles(captured);
       });
       // File drops must never navigate the webview — but preventDefault only
       // for file drags, otherwise native text drag-and-drop into the input
@@ -1340,7 +1373,14 @@
         chip.append(icon, n, x); box.append(chip);
       });
     }
+    function restoreChatAttachments(files) {
+      if (files.length + pendingAttachments.length > ATTACH_MAX) {
+        showError('附件数量超过上限，请先移除部分附件后再恢复'); return false;
+      }
+      pendingAttachments.push(...files); renderAttachChips(); updateControls(); return true;
+    }
     async function send() {
+      if (attachmentReads) { showError('正在读取附件，请稍后发送'); return; }
       try {await Modules.ready();if(!inBot())Modules.require(actionSession?actionContext:effectiveProfile());} catch(error) {showError(error);return;}
       if (inBot()) return Extensions.call('chat.send');
       const inp = document.getElementById('inp');
@@ -1348,9 +1388,15 @@
       const atts = pendingAttachments.slice();
       if ((!text && !atts.length) || busy || taskBusy || profileSwitching) return;
       const remote = activeMyhBackend();
-      if (remote && !effectiveProfile()?.customBackendPreset && !atts.length &&
-          Extensions.call('chat.remoteSubmit', remote, text, remoteConv)) {
-        inp.value = ''; updateControls(); return;
+      if (remote) {
+        try {
+          const handled = !effectiveProfile()?.customBackendPreset &&
+            Extensions.call('chat.remoteSubmit', remote, text, remoteConv, atts);
+          if (handled) {
+            inp.value = ''; pendingAttachments = []; renderAttachChips(); updateControls(); return;
+          }
+          if (atts.length) { showError('此发送方式不支持附件，请切换到普通对话。附件已保留。'); return; }
+        } catch (error) { showError(error); return; }
       }
       busy = true; piReady=false; requestId = crypto.randomUUID(); updateControls(); showError(); progressBegin();
       inp.value = '';
