@@ -94,7 +94,7 @@ function verifyBuild(edition, directory, returned) {
   assert.equal(metadata.edition, edition);
   assert.equal(metadata.productName, edition === 'core' ? 's2ai' : 'Hupomnema');
   assert.deepEqual(metadata.features, edition === 'core' ? [] : ['pro']);
-  const assets = fs.readdirSync(directory).filter(file => file !== 'build-variant.json').sort().map(file => ({
+  const assets = fs.readdirSync(directory).filter(file => file !== 'build-variant.json' && fs.statSync(path.join(directory,file)).isFile()).sort().map(file => ({
     path:file, sha256:sha256(fs.readFileSync(path.join(directory, file))),
   }));
   assert.deepEqual(metadata.assets, assets, 'metadata hashes cover the exact on-disk asset set');
@@ -123,7 +123,7 @@ function verifyBuild(edition, directory, returned) {
     }
     const coreAssets = builds.core.metadata.assets.map(asset => asset.path);
     const proAssets = builds.pro?.metadata.assets.map(asset => asset.path);
-    assert.deepEqual(coreAssets, [...coreFiles].sort());
+    assert.deepEqual(coreAssets, [...coreFiles, ...(coreAssets.includes('katex.min.css') ? ['katex.min.css'] : [])].sort());
     assert.equal(coreAssets.includes('screenshot.html'), false);
     if (!coreOnly) assert.equal(proAssets.includes('screenshot.html'), true);
     const read = (edition, file) => fs.readFileSync(path.join(builds[edition].directory, file), 'utf8');

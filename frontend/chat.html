@@ -362,6 +362,7 @@
       profileInfo();
       updateControls();
 
+      if (Extensions.call('chat.remoteOpen', backend, conv)) return;
       const cacheKey = backend.id + ':' + conv.id;
       const calcSig = arr => arr.length + ':' + (arr.length ? String(arr[arr.length - 1]?.content || '').length : 0);
       let cached = remoteConvCache.get(cacheKey) || null;
@@ -1346,6 +1347,11 @@
       const text = inp.value.trim();
       const atts = pendingAttachments.slice();
       if ((!text && !atts.length) || busy || taskBusy || profileSwitching) return;
+      const remote = activeMyhBackend();
+      if (remote && !effectiveProfile()?.customBackendPreset && !atts.length &&
+          Extensions.call('chat.remoteSubmit', remote, text, remoteConv)) {
+        inp.value = ''; updateControls(); return;
+      }
       busy = true; piReady=false; requestId = crypto.randomUUID(); updateControls(); showError(); progressBegin();
       inp.value = '';
       document.getElementById('retrieval-panel').hidden = true;
