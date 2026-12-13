@@ -2,8 +2,6 @@
 (() => {
   'use strict';
   const entries = [
-    {command:'toggle-context',label:'shortcuts.context',defaultValue:''},
-    {command:'toggle-execution',label:'shortcuts.execution',defaultValue:''},
     {command:'close-action',label:'shortcuts.closeAction',defaultValue:''},
     {command:'toggle-artifacts',label:'shortcuts.artifacts',defaultValue:'Control+Shift+B'},
     {command:'toggle-wide-reader',label:'shortcuts.wideReader',defaultValue:'Control+Shift+W'},

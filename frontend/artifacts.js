@@ -90,7 +90,7 @@ window.ArtifactPanel = { mount({workspace, button, getSessionId, onError}) {
   }
   function updateButton(){button.hidden=!(rows.length||notesRows.length);}
   function visible(value) {panel.hidden=!value;workspace.classList.toggle('panel-open',value);button.setAttribute('aria-expanded',String(value));}
-  function reset() {session=null;rows=[];messageArtifacts.clear();selected=null;raw=false;closed=false;revision++;loading++;artifactText=null;files.replaceChildren();preview.replaceChildren();visible(false);updateButton();}
+  function reset() {session=null;rows=[];messageArtifacts.clear();selected=null;raw=false;closed=false;revision++;loading++;artifactText=null;files.replaceChildren();preview.replaceChildren();if(!panel.classList.contains('wb-mode-active'))visible(false);updateButton();}
   function registerMessage(id,key,blocks) {
     if(id!==getSessionId())return [];
     if(session!==id){reset();session=id;}
