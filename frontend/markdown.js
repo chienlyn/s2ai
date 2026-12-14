@@ -251,7 +251,7 @@ export async function render(element, text, complete = false, options = {}) {
       nodes.push(anchors[i]);
       let sib = anchors[i].nextElementSibling;
       let consumed = 0;
-      while (sib && consumed < 3 && !sib.matches('[data-mcp-source]') && sib.matches('p,ul,ol')) {
+      while (sib && consumed < 3 && !sib.matches('[data-mcp-source]') && sib.matches('p,ul,ol,blockquote')) {
         nodes.push(sib);
         sib = sib.nextElementSibling;
         consumed++;
